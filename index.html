@@ -525,19 +525,18 @@
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <p class="text-xs text-muted flex items-center gap-1.5">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-mustard shrink-0"></i>
-            <span>Imagem em alta resolução (1080×1920), pronta para Stories.</span>
-          </p>
-          <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" onclick="openAppThemeModal()" class="inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/50 border border-borderwarm text-charcoal px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0">
-              <i data-lucide="palette" class="w-3.5 h-3.5 text-sage"></i>
-              <span>Assinatura &amp; visual</span>
+        <!-- Story Visual Layout Selector -->
+        <div id="story-layout-picker">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-muted mb-2">Estilo do Card</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-layout="blur" onclick="setStoryLayout('blur')" class="layout-chip py-2 px-3 rounded-xl border text-xs font-semibold transition">
+              Capa Blur
             </button>
-            <button type="button" onclick="openEvalConfigModal()" class="inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/50 border border-borderwarm text-charcoal px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0">
-              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-terracotta"></i>
-              <span>Frases de avaliação</span>
+            <button type="button" data-layout="polaroid" onclick="setStoryLayout('polaroid')" class="layout-chip py-2 px-3 rounded-xl border text-xs font-semibold transition">
+              Polaroid
+            </button>
+            <button type="button" data-layout="revista" onclick="setStoryLayout('revista')" class="layout-chip py-2 px-3 rounded-xl border text-xs font-semibold transition">
+              Revista
             </button>
           </div>
         </div>
@@ -1392,6 +1391,7 @@
     let activeTab = 'estante';
     let storyMode = 'book';
     let storyTheme = 'creme';
+    let storyLayout = 'blur';
     let bookIdToDelete = null;
     let storyRenderSeq = 0;
     let storyCorsBlocked = false;
@@ -2894,6 +2894,72 @@
       return { ...base, fontDisplay: getActiveFont().canvas };
     }
 
+    function updateStoryCorsWarning(show) {
+      const warn = document.getElementById('story-cors-warning');
+      if (!warn) return;
+      warn.classList.toggle('hidden', !show);
+      if (show) safeIcons();
+    }
+
+    function setStoryTheme(theme) {
+      storyTheme = STORY_THEMES[theme] || theme === 'app' ? theme : 'creme';
+      document.querySelectorAll('.theme-chip').forEach(btn => {
+        const active = btn.dataset.theme === storyTheme;
+        btn.className = active
+          ? 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition border-terracotta bg-terracotta/10 text-charcoal ring-1 ring-terracotta'
+          : 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition border-borderwarm bg-cream text-muted hover:text-charcoal';
+      });
+      renderStoryPreview();
+    }
+
+    function getSelectedStoryBook() {
+      const sel = document.getElementById('story-book-select');
+      const selectedId = sel ? sel.value : '';
+      return books.find(b => b.id === selectedId) || books[0] || null;
+    }
+
+    function populateStoryQuotesForSelectedBook() {
+      const qSel = document.getElementById('story-quote-select');
+      const qInput = document.getElementById('story-quote-input');
+      if (!qSel || !qInput) return;
+      const book = getSelectedStoryBook();
+      const quotes = (book && Array.isArray(book.quotes)) ? book.quotes.filter(Boolean) : [];
+      if (!quotes.length) {
+        qSel.innerHTML = '<option value="">Nenhuma citação salva neste livro</option>';
+        qInput.value = (book && book.summary) ? book.summary : '';
+        return;
+      }
+      qSel.innerHTML = quotes.map((q, i) => `<option value="${i}">${escapeHTML(q.slice(0, 72))}${q.length > 72 ? '…' : ''}</option>`).join('');
+      qInput.value = quotes[0];
+    }
+
+    function onSelectSavedQuote(idxStr) {
+      const book = getSelectedStoryBook();
+      const qInput = document.getElementById('story-quote-input');
+      if (!book || !qInput) return;
+      const quotes = Array.isArray(book.quotes) ? book.quotes : [];
+      const idx = Number(idxStr);
+      if (!Number.isNaN(idx) && quotes[idx]) {
+        qInput.value = quotes[idx];
+        renderStoryPreview();
+      }
+    }
+
+    function onStoryBookChange() {
+      if (storyMode === 'quote') populateStoryQuotesForSelectedBook();
+      renderStoryPreview();
+    }
+
+    function openCurrentStoryBookEdit() {
+      const book = getSelectedStoryBook();
+      if (book) openBookModal(book.id);
+    }
+
+    function openCoverModalForCurrentStoryBook() {
+      const book = getSelectedStoryBook();
+      if (book) openCoverModalForBook(book.id);
+    }
+
     function toggleWrapupPeriodUI() {
       const period = (document.getElementById('story-wrapup-period') || {}).value || 'month';
       const mw = document.getElementById('story-month-wrap');
@@ -2914,62 +2980,19 @@
       document.getElementById('story-book-controls').classList.toggle('hidden', mode === 'wrapup');
       document.getElementById('story-wrapup-controls').classList.toggle('hidden', mode !== 'wrapup');
       document.getElementById('story-quote-controls').classList.toggle('hidden', mode !== 'quote');
+      const lp = document.getElementById('story-layout-picker');
+      if (lp) lp.classList.toggle('hidden', mode !== 'book');
       if (mode === 'quote') populateStoryQuotesForSelectedBook();
       renderStoryPreview();
     }
 
-    function onStoryBookChange() {
-      if (storyMode === 'quote') populateStoryQuotesForSelectedBook();
-      renderStoryPreview();
-    }
-
-    function populateStoryQuotesForSelectedBook() {
-      const selBookId = document.getElementById('story-book-select').value;
-      const b = books.find(x => x.id === selBookId);
-      const qSel = document.getElementById('story-quote-select');
-      const qInp = document.getElementById('story-quote-input');
-      if (!qSel || !qInp) return;
-      const quotes = b && Array.isArray(b.quotes) ? b.quotes : [];
-      if (!quotes.length) {
-        qSel.innerHTML = '<option value="">Nenhuma citação salva neste livro</option>';
-      } else {
-        qSel.innerHTML = quotes.map((q, idx) => `<option value="${idx}">${escapeHTML(q.slice(0, 75))}${q.length > 75 ? '…' : ''}</option>`).join('');
-        qInp.value = quotes[0];
-      }
-    }
-
-    function onSelectSavedQuote(idxStr) {
-      const selBookId = document.getElementById('story-book-select').value;
-      const b = books.find(x => x.id === selBookId);
-      const idx = Number(idxStr);
-      if (b && Array.isArray(b.quotes) && b.quotes[idx]) {
-        document.getElementById('story-quote-input').value = b.quotes[idx];
-        renderStoryPreview();
-      }
-    }
-
-    function openCurrentStoryBookEdit() {
-      const id = document.getElementById('story-book-select').value;
-      if (id) openBookModal(id);
-    }
-
-    function openCoverModalForCurrentStoryBook() {
-      const id = document.getElementById('story-book-select').value;
-      if (id) openCoverModalForBook(id);
-    }
-
-    function updateStoryCorsWarning(show) {
-      const box = document.getElementById('story-cors-warning');
-      if (box) box.classList.toggle('hidden', !show);
-    }
-
-    function setStoryTheme(theme) {
-      storyTheme = theme;
-      document.querySelectorAll('.theme-chip').forEach(btn => {
-        const active = btn.dataset.theme === theme;
+    function setStoryLayout(layout) {
+      storyLayout = layout;
+      document.querySelectorAll('.layout-chip').forEach(btn => {
+        const active = btn.dataset.layout === layout;
         btn.className = active
-          ? 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition border-terracotta bg-terracotta/10 text-charcoal ring-1 ring-terracotta'
-          : 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition border-borderwarm bg-cream text-muted hover:text-charcoal';
+          ? 'layout-chip py-2 px-3 rounded-xl border text-xs font-semibold transition border-terracotta bg-terracotta/10 text-charcoal ring-1 ring-terracotta'
+          : 'layout-chip py-2 px-3 rounded-xl border text-xs font-semibold transition border-borderwarm bg-cream text-muted hover:text-charcoal';
       });
       renderStoryPreview();
     }
@@ -3072,29 +3095,91 @@
         ctx.fillStyle = t.bg;
         ctx.fillRect(0, 0, W, H);
 
+        // Soft editorial glow orbs
+        const drawGlow = (gx, gy, r, hex, alpha) => {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
+          grad.addColorStop(0, hex);
+          grad.addColorStop(1, 'transparent');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        };
+        drawGlow(180, 260, 560, t.accent1, storyTheme === 'noturno' ? 0.16 : 0.10);
+        drawGlow(940, 1520, 620, t.accent2, storyTheme === 'noturno' ? 0.16 : 0.10);
+
+        // Delicate outer editorial frame
         ctx.strokeStyle = t.border;
-        ctx.lineWidth = 8;
-        drawRoundRect(ctx, 42, 42, W - 84, H - 84, 56);
+        ctx.lineWidth = 3;
+        drawRoundRect(ctx, 44, 44, W - 88, H - 88, 52);
         ctx.stroke();
 
+        // Corner subtle ticks
         ctx.fillStyle = t.sparkle;
-        ctx.font = 'bold 54px serif';
+        ctx.globalAlpha = 0.65;
+        ctx.font = '400 30px serif';
         ctx.textAlign = 'left';
-        ctx.fillText('✦', 100, 195);
-        ctx.fillText('✦', 920, 260);
-        ctx.fillStyle = t.accent1;
-        ctx.font = 'bold 38px serif';
-        ctx.fillText('✧', 145, 290);
-        ctx.fillText('✧', 865, 165);
+        ctx.fillText('✦', 82, 108);
+        ctx.textAlign = 'right';
+        ctx.fillText('✦', W - 82, 108);
+        ctx.globalAlpha = 1;
       }
 
-      function drawCardBox(y, h) {
+      function drawCardBox(y, h, r = 40) {
+        ctx.save();
+        ctx.shadowColor = storyTheme === 'noturno' ? 'rgba(0,0,0,0.35)' : 'rgba(44,42,41,0.06)';
+        ctx.shadowBlur = 36;
+        ctx.shadowOffsetY = 12;
         ctx.fillStyle = t.cardBg;
-        drawRoundRect(ctx, 90, y, W - 180, h, 36);
+        drawRoundRect(ctx, 84, y, W - 168, h, r);
         ctx.fill();
+        ctx.restore();
         ctx.strokeStyle = t.cardBorder;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 2;
+        drawRoundRect(ctx, 84, y, W - 168, h, r);
         ctx.stroke();
+      }
+
+      function drawCoverWithShadow(img, x, y, w, h, r = 24) {
+        ctx.save();
+        ctx.shadowColor = storyTheme === 'noturno' ? 'rgba(0,0,0,0.55)' : 'rgba(44,42,41,0.22)';
+        ctx.shadowBlur = 44;
+        ctx.shadowOffsetY = 20;
+        ctx.fillStyle = t.cardBg;
+        drawRoundRect(ctx, x, y, w, h, r);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        drawRoundRect(ctx, x, y, w, h, r);
+        ctx.clip();
+        ctx.drawImage(img, x, y, w, h);
+        // Subtle glossy edge highlight
+        const sheen = ctx.createLinearGradient(x, y, x + w * 0.35, y);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(x, y, w * 0.35, h);
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        drawRoundRect(ctx, x, y, w, h, r);
+        ctx.stroke();
+      }
+
+      function drawPillBadge(cx, cy, text, bgColor, fgColor, fontStr = '700 22px Inter, sans-serif') {
+        ctx.font = fontStr;
+        const tw = ctx.measureText(text).width;
+        const pw = tw + 48;
+        const ph = 52;
+        ctx.fillStyle = bgColor;
+        drawRoundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+        ctx.fill();
+        ctx.fillStyle = fgColor;
+        ctx.textAlign = 'center';
+        ctx.fillText(text, cx, cy + 8);
       }
 
       function drawStarPath(cx, cy, spikes, outerRadius, innerRadius) {
@@ -3426,110 +3511,351 @@
 
       const finishDrawBookCard = (coverImg = null) => {
         if (seq !== storyRenderSeq) return;
+
+        const rVal = normalizeRatingValue(book.rating);
+        const sumText = (book.summary || '').trim();
+        const moodText = (book.surto || '').trim();
+        const verdictText = (book.veredito || '').trim();
+        const metaParts = [];
+        if (book.pages) metaParts.push(`${book.pages} págs`);
+        if (book.days) metaParts.push(`${book.days}d`);
+        if (book.series) metaParts.push(`${book.series}${book.seriesNumber ? ` #${book.seriesNumber}` : ''}`);
+
+        const drawStarsRow = (cx, cy, starRadius, gap, emptyColor = 'rgba(255,255,255,0.28)') => {
+          if (rVal <= 0) return;
+          const startX = cx - gap * 2;
+          for (let s = 0; s < 5; s++) {
+            const fillAmt = rVal >= s + 1 ? 1 : rVal >= s + 0.5 ? 0.5 : 0;
+            if (fillAmt >= 1) {
+              drawStarPath(startX + s * gap, cy, 5, starRadius, starRadius * 0.45);
+              ctx.fillStyle = t.star;
+              ctx.fill();
+            } else {
+              drawStarPath(startX + s * gap, cy, 5, starRadius, starRadius * 0.45);
+              ctx.fillStyle = emptyColor;
+              ctx.fill();
+              if (fillAmt >= 0.5) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(startX + s * gap - starRadius - 4, cy - starRadius - 4, starRadius + 4, starRadius * 2 + 8);
+                ctx.clip();
+                drawStarPath(startX + s * gap, cy, 5, starRadius, starRadius * 0.45);
+                ctx.fillStyle = t.star;
+                ctx.fill();
+                ctx.restore();
+              }
+            }
+          }
+        };
+
+        // ========== LAYOUT 1: CAPA BLUR (BOOKSTAGRAM / SPOTIFY) ==========
+        if (storyLayout === 'blur') {
+          if (coverImg) {
+            ctx.save();
+            const scale = Math.max(W / coverImg.width, H / coverImg.height) * 1.15;
+            const dw = coverImg.width * scale;
+            const dh = coverImg.height * scale;
+            ctx.filter = 'blur(52px) saturate(1.25) brightness(0.68)';
+            ctx.drawImage(coverImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+            ctx.filter = 'none';
+            ctx.restore();
+          } else {
+            const grad = ctx.createLinearGradient(0, 0, W, H);
+            grad.addColorStop(0, t.accent1);
+            grad.addColorStop(1, '#1B1918');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          // Smooth dark gradient scrim for crisp legibility
+          const scrim = ctx.createLinearGradient(0, 0, 0, H);
+          scrim.addColorStop(0, 'rgba(15, 14, 13, 0.35)');
+          scrim.addColorStop(0.52, 'rgba(15, 14, 13, 0.25)');
+          scrim.addColorStop(0.75, 'rgba(15, 14, 13, 0.72)');
+          scrim.addColorStop(1, 'rgba(15, 14, 13, 0.92)');
+          ctx.fillStyle = scrim;
+          ctx.fillRect(0, 0, W, H);
+
+          // Subtle top status pill
+          const topLabel = `${(book.status || 'LIDO').toUpperCase()}${book.genre ? `  ·  ${book.genre.toUpperCase()}` : ''}`;
+          drawPillBadge(W / 2, 138, topLabel, 'rgba(255,255,255,0.16)', '#FFFFFF', '700 22px Inter, sans-serif');
+
+          // Hero floating cover
+          const cw = 520;
+          const ch = 770;
+          const cx = (W - cw) / 2;
+          const cy = 228;
+          if (coverImg) {
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.55)';
+            ctx.shadowBlur = 70;
+            ctx.shadowOffsetY = 30;
+            drawRoundRect(ctx, cx, cy, cw, ch, 28);
+            ctx.fillStyle = '#000';
+            ctx.fill();
+            ctx.restore();
+            drawCoverWithShadow(coverImg, cx, cy, cw, ch, 28);
+          } else {
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.45)';
+            ctx.shadowBlur = 60;
+            ctx.shadowOffsetY = 24;
+            ctx.fillStyle = 'rgba(255,255,255,0.14)';
+            drawRoundRect(ctx, cx, cy, cw, ch, 28);
+            ctx.fill();
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 3;
+            drawRoundRect(ctx, cx + 28, cy + 28, cw - 56, ch - 56, 18);
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `700 46px ${dispFont}`;
+            const pLines = wrapCanvasLines(ctx, book.title || '', cw - 90, 5);
+            let py = cy + 380 - (pLines.length * 56) / 2;
+            pLines.forEach(ln => { ctx.fillText(ln, W / 2, py); py += 56; });
+          }
+
+          if (book.stamp && book.stamp !== 'Nenhum') {
+            ctx.save();
+            ctx.translate(cx + cw - 20, cy + 44);
+            ctx.rotate(0.08);
+            const sTxt = book.stamp.toUpperCase();
+            ctx.font = '700 22px Inter, sans-serif';
+            const sw = ctx.measureText(sTxt).width + 46;
+            ctx.fillStyle = t.accent1;
+            drawRoundRect(ctx, -sw / 2, -28, sw, 56, 28);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.fillText(sTxt, 0, 8);
+            ctx.restore();
+          }
+
+          // Bottom editorial typography block
+          let y = 1110;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          const tSize = String(book.title || '').length > 32 ? 56 : 66;
+          ctx.font = `700 ${tSize}px ${dispFont}`;
+          const tLines = wrapCanvasLines(ctx, book.title || '', W - 150, 2);
+          tLines.forEach(ln => { ctx.fillText(ln, W / 2, y); y += tSize + 10; });
+
+          ctx.fillStyle = 'rgba(255,255,255,0.82)';
+          ctx.font = '500 34px Inter, sans-serif';
+          ctx.fillText(book.author || '', W / 2, y + 18);
+          y += 92;
+
+          if (rVal > 0) {
+            drawStarsRow(W / 2, y, 30, 78, 'rgba(255,255,255,0.28)');
+            y += 78;
+          }
+
+          if (sumText) {
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.font = 'italic 36px Georgia, serif';
+            const sLines = wrapCanvasLines(ctx, `“${sumText}”`, W - 180, 3);
+            sLines.forEach(ln => { ctx.fillText(ln, W / 2, y); y += 50; });
+            y += 28;
+          }
+
+          const chips = [];
+          if (moodText) chips.push(moodText);
+          if (verdictText) chips.push(verdictText);
+          if (chips.length) {
+            const chipText = chips.join('   ·   ');
+            drawPillBadge(W / 2, Math.min(y + 18, 1715), chipText, 'rgba(255,255,255,0.16)', '#FFFFFF', '600 26px Inter, sans-serif');
+          }
+
+          if (metaParts.length) {
+            ctx.fillStyle = 'rgba(255,255,255,0.68)';
+            ctx.font = '600 24px Inter, sans-serif';
+            ctx.fillText(metaParts.join('  ·  '), W / 2, 1796);
+          }
+          ctx.fillStyle = 'rgba(255,255,255,0.58)';
+          ctx.font = '700 22px Inter, sans-serif';
+          ctx.fillText(footerText, W / 2, 1854);
+          return;
+        }
+
+        // ========== LAYOUT 2: POLAROID MINIMAL ==========
+        if (storyLayout === 'polaroid') {
+          drawBackground();
+
+          // Slight tilted instant photo frame
+          const fx = 150;
+          const fy = 190;
+          const fw = W - 300;
+          const fh = 1090;
+          ctx.save();
+          ctx.translate(W / 2, fy + fh / 2);
+          ctx.rotate(-0.025);
+          ctx.shadowColor = storyTheme === 'noturno' ? 'rgba(0,0,0,0.48)' : 'rgba(44,42,41,0.16)';
+          ctx.shadowBlur = 46;
+          ctx.shadowOffsetY = 22;
+          ctx.fillStyle = '#FFFFFF';
+          drawRoundRect(ctx, -fw / 2, -fh / 2, fw, fh, 18);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(W / 2, fy + fh / 2);
+          ctx.rotate(-0.025);
+          const pad = 42;
+          const imgW = fw - pad * 2;
+          const imgH = fh - 235;
+          if (coverImg) {
+            drawRoundRect(ctx, -imgW / 2, -fh / 2 + pad, imgW, imgH, 8);
+            ctx.save();
+            ctx.clip();
+            ctx.drawImage(coverImg, -imgW / 2, -fh / 2 + pad, imgW, imgH);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = t.accent1;
+            drawRoundRect(ctx, -imgW / 2, -fh / 2 + pad, imgW, imgH, 8);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.font = `700 44px ${dispFont}`;
+            const pLines = wrapCanvasLines(ctx, book.title || '', imgW - 80, 5);
+            let py = -120 - (pLines.length * 52) / 2;
+            pLines.forEach(ln => { ctx.fillText(ln, 0, py); py += 52; });
+          }
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#2C2A29';
+          ctx.font = `700 42px ${dispFont}`;
+          const tLines = wrapCanvasLines(ctx, book.title || '', imgW - 20, 1);
+          ctx.fillText(tLines[0] || '', 0, fh / 2 - 118);
+          ctx.fillStyle = '#7A7269';
+          ctx.font = '500 28px Inter, sans-serif';
+          ctx.fillText(book.author || '', 0, fh / 2 - 66);
+          ctx.restore();
+
+          // Below polaroid: stars + summary + tags
+          let y = 1390;
+          if (rVal > 0) {
+            drawStarsRow(W / 2, y, 30, 76, t.cardBorder);
+            y += 86;
+          }
+          ctx.textAlign = 'center';
+          if (sumText) {
+            ctx.fillStyle = t.text;
+            ctx.font = 'italic 36px Georgia, serif';
+            const sLines = wrapCanvasLines(ctx, `“${sumText}”`, W - 180, 3);
+            sLines.forEach(ln => { ctx.fillText(ln, W / 2, y); y += 52; });
+            y += 28;
+          }
+          const tags = [moodText, verdictText].filter(Boolean);
+          if (tags.length) {
+            drawPillBadge(W / 2, Math.min(y + 18, 1715), tags.join('  ·  '), t.cardBg, t.accent1, '700 25px Inter, sans-serif');
+          }
+          if (metaParts.length) {
+            ctx.fillStyle = t.muted;
+            ctx.font = '600 24px Inter, sans-serif';
+            ctx.fillText(metaParts.join('  ·  '), W / 2, 1796);
+          }
+          ctx.fillStyle = t.muted;
+          ctx.font = '700 22px Inter, sans-serif';
+          ctx.fillText(footerText, W / 2, 1854);
+          return;
+        }
+
+        // ========== LAYOUT 3: REVISTA EDITORIAL ==========
         drawBackground();
 
-        ctx.textAlign = 'center';
-        ctx.fillStyle = t.titlePrimary;
-        ctx.font = `700 80px ${dispFont}`;
-        ctx.fillText('MEU LIVRO DO', W / 2, 200);
-        ctx.fillStyle = t.titleSecondary;
-        ctx.font = `700 88px ${dispFont}`;
-        ctx.fillText('MOMENTO', W / 2, 296);
+        // Bold left accent spine
+        ctx.fillStyle = t.accent1;
+        ctx.fillRect(0, 0, 26, H);
 
-        drawCardBox(360, 290);
         ctx.textAlign = 'left';
-        const textX = coverImg ? 330 : 130;
-        const maxInfoW = coverImg ? 600 : 800;
+        ctx.fillStyle = t.accent1;
+        ctx.font = '700 24px Inter, sans-serif';
+        ctx.fillText((book.status || 'LIDO').toUpperCase() + (book.genre ? `  /  ${book.genre.toUpperCase()}` : ''), 96, 148);
 
+        const cw = 480;
+        const ch = 710;
         if (coverImg) {
-          ctx.save();
-          drawRoundRect(ctx, 125, 390, 175, 230, 20);
-          ctx.clip();
-          ctx.drawImage(coverImg, 125, 390, 175, 230);
-          ctx.restore();
-          ctx.strokeStyle = t.cardBorder;
-          ctx.lineWidth = 3;
-          drawRoundRect(ctx, 125, 390, 175, 230, 20);
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = t.muted;
-        ctx.font = '700 26px Inter, sans-serif';
-        ctx.fillText('TÍTULO', textX, 428);
-        ctx.fillStyle = t.text;
-        ctx.font = `700 42px ${dispFont}`;
-        let titleText = book.title || '';
-        while (ctx.measureText(titleText).width > maxInfoW && titleText.length > 4) {
-          titleText = titleText.slice(0, -1);
-        }
-        if (titleText !== book.title) titleText += '…';
-        ctx.fillText(titleText, textX, 480);
-
-        ctx.fillStyle = t.muted;
-        ctx.font = '700 26px Inter, sans-serif';
-        ctx.fillText('AUTOR(A)', textX, 548);
-        ctx.fillStyle = t.titleSecondary;
-        ctx.font = '600 36px Inter, sans-serif';
-        let authorText = book.author || '';
-        while (ctx.measureText(authorText).width > maxInfoW && authorText.length > 4) {
-          authorText = authorText.slice(0, -1);
-        }
-        if (authorText !== book.author) authorText += '…';
-        ctx.fillText(authorText, textX, 598);
-
-        if (book.stamp && book.stamp !== 'Nenhum') {
-          ctx.save();
-          ctx.translate(805, 355);
-          ctx.rotate(0.08);
+          drawCoverWithShadow(coverImg, 96, 210, cw, ch, 20);
+        } else {
           ctx.fillStyle = t.accent1;
-          drawRoundRect(ctx, -185, -34, 370, 68, 34);
+          drawRoundRect(ctx, 96, 210, cw, ch, 20);
           ctx.fill();
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 26px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(book.stamp.toUpperCase(), 0, 9);
-          ctx.restore();
         }
 
-        // Nota Box
-        drawCardBox(685, 134);
+        // Vertical stamp / score on right of cover
         ctx.textAlign = 'left';
-        ctx.fillStyle = t.text;
-        ctx.font = '700 40px Inter, sans-serif';
-        ctx.fillText('Nota:', 130, 766);
-        const rVal = normalizeRatingValue(book.rating);
-        for (let s = 0; s < 5; s++) {
-          const fillAmt = rVal >= s + 1 ? 1 : rVal >= s + 0.5 ? 0.5 : 0;
-          drawThemedStar(330 + s * 98, 752, 5, 36, 16, fillAmt);
-        }
-        if (rVal > 0 && !Number.isInteger(rVal)) {
-          ctx.fillStyle = t.muted;
-          ctx.font = '700 32px Inter, sans-serif';
-          ctx.fillText(rVal.toFixed(1).replace('.', ','), 845, 764);
-        }
-
-        // Mood & Verdict Checklists
-        drawChecklistCard(854, 290, `${evalConfig.moodTitle}:`, evalConfig.moodOptions, book.surto || '', t.accent1);
-        drawChecklistCard(1178, 290, `${evalConfig.verdictTitle}:`, evalConfig.verdictOptions, book.veredito || '', t.accent2);
-
-        // Summary Box
-        drawCardBox(1502, 285);
-        ctx.textAlign = 'left';
-        ctx.fillStyle = t.text;
-        ctx.font = '700 36px Inter, sans-serif';
-        ctx.fillText('Resumo em 1 frase:', 130, 1564);
-
-        const sumText = (book.summary || '').trim() || 'Sem resumo cadastrado ainda.';
-        ctx.fillStyle = book.summary ? t.text : t.muted;
-        ctx.font = `${book.summary ? 'italic ' : ''}34px Georgia, serif`;
-        const sumLines = wrapCanvasLines(ctx, sumText, 810, 4);
-        sumLines.forEach((ln, idx) => ctx.fillText(ln, 130, 1624 + idx * 46));
-
-        // Footer Branding
-        ctx.textAlign = 'center';
         ctx.fillStyle = t.muted;
-        ctx.font = '600 26px Inter, sans-serif';
-        ctx.fillText(footerText, W / 2, 1848);
+        ctx.font = '700 22px Inter, sans-serif';
+        ctx.fillText('NOTA', 640, 310);
+        ctx.fillStyle = t.text;
+        ctx.font = `700 132px ${dispFont}`;
+        ctx.fillText(rVal > 0 ? (Number.isInteger(rVal) ? `${rVal}` : rVal.toFixed(1).replace('.', ',')) : '—', 636, 442);
+        if (rVal > 0) {
+          ctx.fillStyle = t.muted;
+          ctx.font = '600 30px Inter, sans-serif';
+          ctx.fillText('DE 5 ESTRELAS', 640, 496);
+          drawStarsRow(780, 560, 22, 58, t.cardBorder);
+        }
+        if (book.stamp && book.stamp !== 'Nenhum') {
+          ctx.fillStyle = t.accent2;
+          ctx.font = '700 26px Inter, sans-serif';
+          const stLines = wrapCanvasLines(ctx, `★ ${book.stamp}`, 340, 2);
+          stLines.forEach((ln, i) => ctx.fillText(ln, 640, 680 + i * 38));
+        }
+
+        let y = 1040;
+        ctx.fillStyle = t.text;
+        const tSize = String(book.title || '').length > 30 ? 58 : 70;
+        ctx.font = `700 ${tSize}px ${dispFont}`;
+        const tLines = wrapCanvasLines(ctx, book.title || '', W - 190, 2);
+        tLines.forEach(ln => { ctx.fillText(ln, 96, y); y += tSize + 12; });
+
+        ctx.fillStyle = t.accent2;
+        ctx.font = '600 34px Inter, sans-serif';
+        ctx.fillText(book.author || '', 96, y + 18);
+        y += 90;
+
+        ctx.strokeStyle = t.cardBorder;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(96, y - 16);
+        ctx.lineTo(W - 96, y - 16);
+        ctx.stroke();
+
+        if (sumText) {
+          ctx.fillStyle = t.text;
+          ctx.font = 'italic 38px Georgia, serif';
+          const sLines = wrapCanvasLines(ctx, `“${sumText}”`, W - 190, 4);
+          sLines.forEach(ln => { ctx.fillText(ln, 96, y + 52); y += 56; });
+          y += 72;
+        }
+        if (moodText) {
+          ctx.fillStyle = t.muted;
+          ctx.font = '700 22px Inter, sans-serif';
+          ctx.fillText(evalConfig.moodTitle.toUpperCase(), 96, y + 36);
+          ctx.fillStyle = t.accent1;
+          ctx.font = '700 34px Inter, sans-serif';
+          ctx.fillText(moodText, 96, y + 80);
+          y += 126;
+        }
+        if (verdictText) {
+          ctx.fillStyle = t.muted;
+          ctx.font = '700 22px Inter, sans-serif';
+          ctx.fillText(evalConfig.verdictTitle.toUpperCase(), 96, y + 36);
+          ctx.fillStyle = t.accent2;
+          ctx.font = '700 34px Inter, sans-serif';
+          ctx.fillText(verdictText, 96, y + 80);
+        }
+
+        if (metaParts.length) {
+          ctx.fillStyle = t.muted;
+          ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText(metaParts.join('  ·  '), 96, 1796);
+        }
+        ctx.fillStyle = t.muted;
+        ctx.font = '700 22px Inter, sans-serif';
+        ctx.fillText(footerText, 96, 1854);
       };
 
       const coverSourceForStory = book.coverData || book.coverUrl || '';
@@ -5062,6 +5388,7 @@
       renderMoodFilter();
       setFilter('Todos');
       setStoryTheme('app');
+      setStoryLayout('blur');
       switchTab('estante');
       renderStats();
       populateStorySelect();
