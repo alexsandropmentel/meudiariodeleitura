@@ -527,7 +527,13 @@
 
         <!-- Story Visual Layout Selector -->
         <div id="story-layout-picker">
-          <label class="block text-xs font-semibold uppercase tracking-wide text-muted mb-2">Estilo do Card</label>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-muted">Estilo do Card</label>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-charcoal cursor-pointer select-none">
+              <input id="story-clean-bg" type="checkbox" onchange="renderStoryPreview()" class="rounded border-borderwarm text-terracotta focus:ring-terracotta/40" />
+              <span>Fundo limpo (sem blur)</span>
+            </label>
+          </div>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" data-layout="blur" onclick="setStoryLayout('blur')" class="layout-chip py-2 px-3 rounded-xl border text-xs font-semibold transition">
               Capa Blur
@@ -539,6 +545,16 @@
               Revista
             </button>
           </div>
+        </div>
+
+        <!-- Low-res Cover Warning -->
+        <div id="story-lowres-warning" class="hidden bg-cream border border-borderwarm rounded-2xl p-3 flex items-center justify-between gap-2">
+          <p class="text-[11px] text-muted">
+            <strong class="text-charcoal">Capa em baixa resolução:</strong> esticar uma capa pequena pode deixar o título borrado no Story.
+          </p>
+          <button type="button" onclick="openCoverModalForCurrentStoryBook()" class="shrink-0 text-[11px] font-semibold text-terracotta hover:underline">
+            Buscar maior
+          </button>
         </div>
 
         <!-- 9:16 Preview Container -->
@@ -2530,7 +2546,7 @@
     async function handleCoverUpload(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const dataUrl = await compressFileToDataURL(file, 900, 0.92);
+      const dataUrl = await compressFileToDataURL(file, 1400, 0.95);
       if (!dataUrl) {
         showToast('Não foi possível ler essa imagem.', 'error');
         return;
@@ -2904,15 +2920,10 @@
       if (show) safeIcons();
     }
 
-    function setStoryTheme(theme) {
-      storyTheme = STORY_THEMES[theme] || theme === 'app' ? theme : 'creme';
-      document.querySelectorAll('.theme-chip').forEach(btn => {
-        const active = btn.dataset.theme === storyTheme;
-        btn.className = active
-          ? 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition border-terracotta bg-terracotta/10 text-charcoal ring-1 ring-terracotta'
-          : 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition border-borderwarm bg-cream text-muted hover:text-charcoal';
-      });
-      renderStoryPreview();
+    function updateStoryLowResWarning(show) {
+      const warn = document.getElementById('story-lowres-warning');
+      if (!warn) return;
+      warn.classList.toggle('hidden', !show);
     }
 
     function getSelectedStoryBook() {
@@ -3000,27 +3011,14 @@
       renderStoryPreview();
     }
 
-    function populateStorySelect(preferredId = null) {
-      const sel = document.getElementById('story-book-select');
-      if (!sel) return;
-      const prev = preferredId || sel.value;
-      if (!books.length) {
-        sel.innerHTML = '<option value="">Nenhum livro cadastrado</option>';
-        return;
-      }
-      sel.innerHTML = books.map(b => `<option value="${escapeHTML(b.id)}">${escapeHTML(b.title)} — ${escapeHTML(b.author)}</option>`).join('');
-      if (prev && books.some(b => b.id === prev)) {
-        sel.value = prev;
-      } else {
-        sel.value = books[0].id;
-      }
-      if (storyMode === 'quote') populateStoryQuotesForSelectedBook();
-    }
-
-    function openStoryForBook(id) {
-      switchTab('story');
-      setStoryMode('book');
-      populateStorySelect(id);
+    function setStoryTheme(theme) {
+      storyTheme = (theme === 'app' || STORY_THEMES[theme]) ? theme : 'creme';
+      document.querySelectorAll('.theme-chip').forEach(btn => {
+        const active = btn.dataset.theme === storyTheme;
+        btn.className = active
+          ? 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition border-terracotta bg-terracotta/10 text-charcoal ring-1 ring-terracotta'
+          : 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition border-borderwarm bg-cream text-muted hover:text-charcoal';
+      });
       renderStoryPreview();
     }
 
@@ -3146,9 +3144,9 @@
 
       function drawCoverWithShadow(img, x, y, w, h, r = 24) {
         ctx.save();
-        ctx.shadowColor = storyTheme === 'noturno' ? 'rgba(0,0,0,0.55)' : 'rgba(44,42,41,0.22)';
-        ctx.shadowBlur = 44;
-        ctx.shadowOffsetY = 20;
+        ctx.shadowColor = storyTheme === 'noturno' ? 'rgba(0,0,0,0.62)' : 'rgba(44,42,41,0.28)';
+        ctx.shadowBlur = 32;
+        ctx.shadowOffsetY = 16;
         ctx.fillStyle = t.cardBg;
         drawRoundRect(ctx, x, y, w, h, r);
         ctx.fill();
@@ -3157,17 +3155,19 @@
         ctx.save();
         drawRoundRect(ctx, x, y, w, h, r);
         ctx.clip();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, x, y, w, h);
         // Subtle glossy edge highlight
         const sheen = ctx.createLinearGradient(x, y, x + w * 0.35, y);
-        sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+        sheen.addColorStop(0, 'rgba(255,255,255,0.18)');
         sheen.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = sheen;
         ctx.fillRect(x, y, w * 0.35, h);
         ctx.restore();
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 2.5;
         drawRoundRect(ctx, x, y, w, h, r);
         ctx.stroke();
       }
@@ -3553,30 +3553,39 @@
 
         // ========== LAYOUT 1: CAPA BLUR (BOOKSTAGRAM / SPOTIFY) ==========
         if (storyLayout === 'blur') {
-          if (coverImg) {
+          const cleanBg = !!(document.getElementById('story-clean-bg') && document.getElementById('story-clean-bg').checked);
+          if (coverImg && !cleanBg) {
             ctx.save();
-            const scale = Math.max(W / coverImg.width, H / coverImg.height) * 1.15;
+            const scale = Math.max(W / coverImg.width, H / coverImg.height) * 1.24;
             const dw = coverImg.width * scale;
             const dh = coverImg.height * scale;
-            ctx.filter = 'blur(52px) saturate(1.25) brightness(0.68)';
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.filter = 'blur(88px) saturate(1.15) brightness(0.55)';
             ctx.drawImage(coverImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
             ctx.filter = 'none';
             ctx.restore();
           } else {
             const grad = ctx.createLinearGradient(0, 0, W, H);
             grad.addColorStop(0, t.accent1);
-            grad.addColorStop(1, '#1B1918');
+            grad.addColorStop(1, '#141312');
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, W, H);
           }
 
-          // Smooth dark gradient scrim for crisp legibility
+          // Smooth dark gradient scrim + radial vignette for crisp legibility
           const scrim = ctx.createLinearGradient(0, 0, 0, H);
-          scrim.addColorStop(0, 'rgba(15, 14, 13, 0.35)');
-          scrim.addColorStop(0.52, 'rgba(15, 14, 13, 0.25)');
-          scrim.addColorStop(0.75, 'rgba(15, 14, 13, 0.72)');
-          scrim.addColorStop(1, 'rgba(15, 14, 13, 0.92)');
+          scrim.addColorStop(0, 'rgba(12, 11, 10, 0.42)');
+          scrim.addColorStop(0.50, 'rgba(12, 11, 10, 0.32)');
+          scrim.addColorStop(0.72, 'rgba(12, 11, 10, 0.82)');
+          scrim.addColorStop(1, 'rgba(12, 11, 10, 0.96)');
           ctx.fillStyle = scrim;
+          ctx.fillRect(0, 0, W, H);
+
+          const vig = ctx.createRadialGradient(W / 2, 610, 260, W / 2, 960, 1050);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(0,0,0,0.45)');
+          ctx.fillStyle = vig;
           ctx.fillRect(0, 0, W, H);
 
           // Subtle top status pill
@@ -3869,9 +3878,12 @@
             storyCorsBlocked = true;
             updateStoryCorsWarning(true);
           }
+          const isLowRes = !!(res.img && Math.min(res.img.naturalWidth || 0, res.img.naturalHeight || 0) < 420);
+          updateStoryLowResWarning(isLowRes);
           finishDrawBookCard(res.img);
         });
       } else {
+        updateStoryLowResWarning(false);
         finishDrawBookCard(null);
       }
     }
@@ -4418,7 +4430,7 @@
           cleanup();
           const results = (data && Array.isArray(data.results)) ? data.results : [];
           const items = results.map(r => {
-            const hiRes = r.artworkUrl100 ? String(r.artworkUrl100).replace('100x100bb', '400x400bb') : '';
+            const hiRes = r.artworkUrl100 ? String(r.artworkUrl100).replace('100x100bb', '1200x1200bb') : '';
             return {
               title: r.trackName || '',
               author: r.artistName || '',
@@ -5050,7 +5062,7 @@
       const item = coverSearchResults[idx];
       if (!item) return;
       showToast('Salvando capa...');
-      const dataUrl = await compressRemoteImageToDataURL(item.coverUrl, 820, 0.92, 4800);
+      const dataUrl = await compressRemoteImageToDataURL(item.coverUrl, 1200, 0.95, 4800);
       if (dataUrl) {
         applyCoverSelection(dataUrl, '', 'Capa salva em alta definição!');
       } else {
@@ -5064,7 +5076,7 @@
         showToast('Informe um link válido começando com https://', 'error');
         return;
       }
-      const dataUrl = await compressRemoteImageToDataURL(url, 820, 0.92, 4500);
+      const dataUrl = await compressRemoteImageToDataURL(url, 1200, 0.95, 4500);
       if (dataUrl) {
         applyCoverSelection(dataUrl, '', 'Capa baixada e salva em alta definição!');
       } else {
@@ -5075,7 +5087,7 @@
     async function handleCoverModalFile(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const dataUrl = await compressFileToDataURL(file, 900, 0.92);
+      const dataUrl = await compressFileToDataURL(file, 1400, 0.95);
       if (!dataUrl) {
         showToast('Imagem inválida.', 'error');
         return;
@@ -5195,7 +5207,7 @@
           if (needsCover) {
             for (let c = 0; c < Math.min(2, candidates.length); c++) {
               const url = candidates[c].coverUrl;
-              const dataUrl = await compressRemoteImageToDataURL(url, 720, 0.9, 4000);
+              const dataUrl = await compressRemoteImageToDataURL(url, 1000, 0.94, 4000);
               if (dataUrl) {
                 book.coverData = dataUrl;
                 book.coverUrl = '';
