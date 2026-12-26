@@ -617,40 +617,7 @@
             </select>
           </div>
           <div class="col-span-2 sm:col-span-1">
-            <label for="book-isbn" class="block text-xs font-semibold text-charcoal mb-1">ISBN (opcional)</label>
-            <input id="book-isbn" type="text" placeholder="Ex.: 8501116432" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label for="book-current-page" class="block text-xs font-semibold text-charcoal mb-1">Pág. atual</label>
-            <input id="book-current-page" type="number" min="0" placeholder="0" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-          </div>
-          <div>
-            <label for="book-pages" class="block text-xs font-semibold text-charcoal mb-1">Total págs</label>
-            <input id="book-pages" type="number" min="0" placeholder="320" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-          </div>
-          <div>
-            <label for="book-days" class="block text-xs font-semibold text-charcoal mb-1">Dias lidos</label>
-            <input id="book-days" type="number" min="0" placeholder="Auto" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="book-start" class="block text-xs font-semibold text-charcoal mb-1">Início</label>
-            <input id="book-start" type="date" onchange="autoCalculateDays()" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-          </div>
-          <div>
-            <label for="book-finish" class="block text-xs font-semibold text-charcoal mb-1">Término</label>
-            <input id="book-finish" type="date" onchange="autoCalculateDays()" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="book-stamp" class="block text-xs font-semibold text-charcoal mb-1">Carimbo / Selo divertido</label>
+            <label for="book-stamp" class="block text-xs font-semibold text-charcoal mb-1">Carimbo / Selo</label>
             <select id="book-stamp" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40">
               <option value="Nenhum">Nenhum</option>
               <option value="Favorito">Favorito</option>
@@ -662,62 +629,81 @@
               <option value="Abandonei sem culpa">Abandonei sem culpa</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-charcoal mb-1">Capa do livro</label>
-            <div class="flex items-center gap-2.5">
-              <div id="book-cover-preview" onclick="openCoverModalForForm()" title="Trocar capa" class="w-10 h-14 rounded-lg border border-borderwarm bg-cream flex items-center justify-center overflow-hidden shrink-0 cursor-pointer hover:border-terracotta transition">
-                <i data-lucide="image-plus" class="w-4 h-4 text-muted"></i>
-              </div>
-              <div class="flex flex-col gap-1 flex-1 min-w-0">
-                <button type="button" onclick="openCoverModalForForm()" class="w-full inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/50 border border-borderwarm text-charcoal text-xs font-semibold px-3 py-1.5 rounded-xl transition">
-                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sage"></i>
-                  <span>Buscar / Sugerir</span>
-                </button>
-                <div class="flex items-center gap-2 text-[11px]">
-                  <label class="font-semibold text-terracotta hover:underline cursor-pointer">
-                    Enviar foto
-                    <input id="book-cover-file" type="file" accept="image/*" onchange="handleCoverUpload(event)" class="hidden" />
-                  </label>
-                  <button type="button" onclick="clearCoverUpload()" class="font-semibold text-muted hover:text-charcoal">Remover</button>
-                </div>
+        </div>
+
+        <!-- Progresso: Página ou Porcentagem (Kindle) -->
+        <div class="bg-cream/80 border border-borderwarm rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-charcoal">Progresso de leitura</span>
+            <div class="inline-flex bg-paper border border-borderwarm rounded-lg p-0.5 text-[11px] font-semibold">
+              <button type="button" id="progress-mode-pages" onclick="setProgressMode('pages')" class="px-2.5 py-1 rounded-md transition bg-terracotta text-white">Páginas</button>
+              <button type="button" id="progress-mode-percent" onclick="setProgressMode('percent')" class="px-2.5 py-1 rounded-md transition text-muted hover:text-charcoal">% Kindle</button>
+            </div>
+          </div>
+
+          <div id="progress-fields-pages" class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="book-current-page" class="block text-[11px] font-semibold text-muted mb-1">Página atual</label>
+              <input id="book-current-page" type="number" min="0" placeholder="0" oninput="syncProgressFromPages()" class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+            <div>
+              <label for="book-pages" class="block text-[11px] font-semibold text-muted mb-1">Total de páginas</label>
+              <input id="book-pages" type="number" min="0" placeholder="320" oninput="syncProgressFromPages()" class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+          </div>
+
+          <div id="progress-fields-percent" class="hidden grid grid-cols-2 gap-3">
+            <div>
+              <label for="book-progress-percent" class="block text-[11px] font-semibold text-muted mb-1">Porcentagem (%)</label>
+              <input id="book-progress-percent" type="number" min="0" max="100" step="0.1" placeholder="Ex.: 42,5" oninput="syncProgressFromPercent()" class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+            <div>
+              <label for="book-pages-kindle" class="block text-[11px] font-semibold text-muted mb-1">Total págs (opcional)</label>
+              <input id="book-pages-kindle" type="number" min="0" placeholder="Para estimar pág." oninput="syncPagesFromKindle()" class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+          </div>
+          <p id="progress-equiv-hint" class="text-[11px] text-muted"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div class="flex items-center gap-2.5">
+            <div id="book-cover-preview" onclick="openCoverModalForForm()" title="Trocar capa" class="w-10 h-14 rounded-lg border border-borderwarm bg-cream flex items-center justify-center overflow-hidden shrink-0 cursor-pointer hover:border-terracotta transition">
+              <i data-lucide="image-plus" class="w-4 h-4 text-muted"></i>
+            </div>
+            <div class="flex flex-col gap-1 flex-1 min-w-0">
+              <button type="button" onclick="openCoverModalForForm()" class="w-full inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/50 border border-borderwarm text-charcoal text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sage"></i>
+                <span>Buscar / Sugerir capa</span>
+              </button>
+              <div class="flex items-center gap-2 text-[11px]">
+                <label class="font-semibold text-terracotta hover:underline cursor-pointer">
+                  Enviar foto
+                  <input id="book-cover-file" type="file" accept="image/*" onchange="handleCoverUpload(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="clearCoverUpload()" class="font-semibold text-muted hover:text-charcoal">Remover</button>
               </div>
             </div>
             <input id="book-cover-data" type="hidden" />
             <input id="book-cover-url" type="hidden" />
           </div>
-        </div>
 
-        <!-- Série / Coleção -->
-        <div class="grid grid-cols-3 gap-3">
-          <div class="col-span-2">
-            <label for="book-series" class="block text-xs font-semibold text-charcoal mb-1">Série / Coleção (opcional)</label>
-            <input id="book-series" type="text" placeholder="Ex.: Heartstopper, Jogos Vorazes" list="series-suggestions-list" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-            <datalist id="series-suggestions-list"></datalist>
-          </div>
-          <div>
-            <label for="book-series-num" class="block text-xs font-semibold text-charcoal mb-1">Volume #</label>
-            <input id="book-series-num" type="number" min="0" step="0.5" placeholder="1" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-          </div>
-        </div>
-
-        <!-- Star Rating Picker (0 to 5 in 0.5 steps) -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label class="block text-xs font-semibold text-charcoal">Nota (permite meia estrela)</label>
-            <span id="form-rating-label" class="text-xs font-bold text-terracotta">Sem nota</span>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <div id="form-stars" class="flex items-center gap-0.5"></div>
-            <div class="flex items-center gap-1 ml-1">
-              <button type="button" onclick="stepFormRating(-0.5)" title="Diminuir 0,5" class="px-2 py-1 rounded-lg bg-cream border border-borderwarm text-[11px] font-bold text-charcoal hover:border-terracotta transition">-0,5</button>
-              <button type="button" onclick="stepFormRating(0.5)" title="Aumentar 0,5" class="px-2 py-1 rounded-lg bg-cream border border-borderwarm text-[11px] font-bold text-charcoal hover:border-terracotta transition">+0,5</button>
-              <button type="button" onclick="setFormRating(0)" class="px-2.5 py-1 rounded-lg bg-cream border border-borderwarm text-[11px] font-semibold text-muted hover:text-charcoal transition">Sem nota</button>
+          <!-- Star Rating Picker (0 to 5 in 0.5 steps) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <label class="block text-xs font-semibold text-charcoal">Nota</label>
+              <span id="form-rating-label" class="text-xs font-bold text-terracotta">Sem nota</span>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">
+              <div id="form-stars" class="flex items-center"></div>
+              <button type="button" onclick="stepFormRating(-0.5)" title="-0,5" class="px-1.5 py-0.5 rounded-md bg-cream border border-borderwarm text-[10px] font-bold text-charcoal hover:border-terracotta transition">-0,5</button>
+              <button type="button" onclick="stepFormRating(0.5)" title="+0,5" class="px-1.5 py-0.5 rounded-md bg-cream border border-borderwarm text-[10px] font-bold text-charcoal hover:border-terracotta transition">+0,5</button>
+              <button type="button" onclick="setFormRating(0)" class="px-2 py-0.5 rounded-md bg-cream border border-borderwarm text-[10px] font-semibold text-muted hover:text-charcoal transition">Limpar</button>
             </div>
           </div>
         </div>
 
         <!-- Categoria 1: Humor / Reação (Personalizável) -->
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <label id="surto-section-label" class="block text-xs font-semibold text-charcoal">Estado emocional</label>
             <div class="flex items-center gap-2.5">
@@ -728,35 +714,67 @@
               </button>
             </div>
           </div>
-          <div id="form-surto-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-          <input id="book-surto-custom" type="text" maxlength="60" placeholder="Ou escreva uma reação só para este livro (opcional)" class="w-full bg-cream border border-dashed border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          <div id="form-surto-options" class="grid grid-cols-2 gap-1.5"></div>
+          <input id="book-surto-custom" type="text" maxlength="60" placeholder="Reação livre (opcional)" class="w-full bg-cream border border-dashed border-borderwarm rounded-xl px-3 py-1.5 text-xs text-charcoal placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
         </div>
 
         <!-- Categoria 2: Veredito (Personalizável) -->
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <label id="veredito-section-label" class="block text-xs font-semibold text-charcoal">Veredito honesto</label>
             <button type="button" onclick="clearEvalSelection('veredito')" class="text-[11px] font-semibold text-muted hover:text-charcoal">Limpar</button>
           </div>
-          <div id="form-veredito-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-          <input id="book-veredito-custom" type="text" maxlength="60" placeholder="Ou escreva um veredito só para este livro (opcional)" class="w-full bg-cream border border-dashed border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          <div id="form-veredito-options" class="grid grid-cols-2 gap-1.5"></div>
+          <input id="book-veredito-custom" type="text" maxlength="60" placeholder="Veredito livre (opcional)" class="w-full bg-cream border border-dashed border-borderwarm rounded-xl px-3 py-1.5 text-xs text-charcoal placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
         </div>
 
         <!-- Resumo em 1 frase -->
         <div>
           <label for="book-summary" class="block text-xs font-semibold text-charcoal mb-1">Resumo em 1 frase</label>
-          <textarea id="book-summary" rows="2" maxlength="220" placeholder="O que achou desse livro em poucas palavras?" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm text-charcoal resize-none focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+          <textarea id="book-summary" rows="2" maxlength="220" placeholder="O que achou desse livro em poucas palavras?" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2 text-sm text-charcoal resize-none focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
         </div>
 
-        <!-- Citações Favoritas -->
-        <div>
-          <label for="book-quotes" class="block text-xs font-semibold text-charcoal mb-1">Citações favoritas (uma por linha)</label>
-          <textarea id="book-quotes" rows="2" placeholder="Cole aqui suas frases marcantes para usar no Story de Citação..." class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-xs text-charcoal resize-y focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
-        </div>
+        <!-- Mais detalhes (recolhível para manter o modal enxuto) -->
+        <details id="book-extra-details" class="bg-cream/60 border border-borderwarm rounded-2xl p-3 space-y-3">
+          <summary class="text-xs font-semibold text-charcoal cursor-pointer select-none">Mais detalhes (datas, série, ISBN e citações)</summary>
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <div>
+              <label for="book-start" class="block text-[11px] font-semibold text-muted mb-1">Início</label>
+              <input id="book-start" type="date" onchange="autoCalculateDays()" class="w-full bg-paper border border-borderwarm rounded-xl px-2.5 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+            <div>
+              <label for="book-finish" class="block text-[11px] font-semibold text-muted mb-1">Término</label>
+              <input id="book-finish" type="date" onchange="autoCalculateDays()" class="w-full bg-paper border border-borderwarm rounded-xl px-2.5 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+            <div>
+              <label for="book-days" class="block text-[11px] font-semibold text-muted mb-1">Dias lidos</label>
+              <input id="book-days" type="number" min="0" placeholder="Auto" class="w-full bg-paper border border-borderwarm rounded-xl px-2.5 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label for="book-series" class="block text-[11px] font-semibold text-muted mb-1">Série / Coleção</label>
+              <input id="book-series" type="text" placeholder="Ex.: Heartstopper" list="series-suggestions-list" class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+              <datalist id="series-suggestions-list"></datalist>
+            </div>
+            <div>
+              <label for="book-series-num" class="block text-[11px] font-semibold text-muted mb-1">Vol. #</label>
+              <input id="book-series-num" type="number" min="0" step="0.5" placeholder="1" class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+          </div>
+          <div>
+            <label for="book-isbn" class="block text-[11px] font-semibold text-muted mb-1">ISBN</label>
+            <input id="book-isbn" type="text" placeholder="Ex.: 8501116432" class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+          <div>
+            <label for="book-quotes" class="block text-[11px] font-semibold text-muted mb-1">Citações favoritas (uma por linha)</label>
+            <textarea id="book-quotes" rows="2" placeholder="Frases marcantes para o Story de Citação..." class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal resize-y focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+          </div>
+        </details>
 
         <div class="pt-2 flex gap-2">
           <button type="button" onclick="closeBookModal()" class="flex-1 py-2.5 rounded-xl border border-borderwarm text-sm font-semibold text-muted hover:bg-cream transition">Cancelar</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-sm font-semibold shadow-sm transition">Salvar Livro</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-sm font-semibold shadow-sm transition">Salvar</button>
         </div>
       </form>
     </div>
@@ -764,15 +782,12 @@
 
   <!-- ==================== MODAL: CONFIRMAR EXCLUSÃO ==================== -->
   <div id="delete-modal" onclick="if(event.target===this) closeDeleteModal()" class="hidden fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-paper w-full max-w-sm rounded-3xl border border-borderwarm shadow-2xl p-6 space-y-4 fade-in text-center">
-      <div class="w-12 h-12 rounded-2xl bg-terracotta/10 text-terracotta flex items-center justify-center mx-auto">
-        <i data-lucide="trash-2" class="w-6 h-6"></i>
+    <div class="bg-paper w-full max-w-sm rounded-3xl border border-borderwarm shadow-2xl p-6 space-y-4 fade-in">
+      <div class="space-y-1.5 text-center">
+        <h3 class="font-serif text-lg font-bold text-charcoal">Excluir livro?</h3>
+        <p id="delete-book-label" class="text-xs text-muted">Tem certeza que deseja excluir este livro?</p>
       </div>
-      <div class="space-y-1">
-        <h3 class="font-serif text-lg font-bold text-charcoal">Remover livro?</h3>
-        <p id="delete-book-label" class="text-xs text-muted">Tem certeza que deseja excluir este livro da sua estante?</p>
-      </div>
-      <div class="flex gap-2 pt-1">
+      <div class="pt-1 flex gap-2">
         <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl border border-borderwarm text-sm font-semibold text-muted hover:bg-cream transition">Cancelar</button>
         <button type="button" onclick="confirmDeleteBook()" class="flex-1 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-sm font-semibold transition">Excluir</button>
       </div>
@@ -1638,11 +1653,18 @@
 
     // ==================== STORAGE & SEED ====================
     function normalizeBookObj(b) {
+      const pages = Number(b.pages) || 0;
+      const currentPage = Number(b.currentPage) || 0;
+      const rawPct = b.progressPercent !== undefined && b.progressPercent !== '' && b.progressPercent !== null
+        ? Number(b.progressPercent)
+        : (pages > 0 && currentPage > 0 ? Math.min(100, Number(((currentPage / pages) * 100).toFixed(1))) : 0);
       return {
         ...b,
         rating: normalizeRatingValue(b.rating),
-        pages: Number(b.pages) || 0,
-        currentPage: Number(b.currentPage) || 0,
+        pages,
+        currentPage,
+        progressPercent: Number.isNaN(rawPct) ? 0 : Math.max(0, Math.min(100, rawPct)),
+        progressMode: b.progressMode === 'percent' ? 'percent' : 'pages',
         days: Number(b.days) || 0,
         series: String(b.series || '').trim(),
         seriesNumber: b.seriesNumber !== undefined && b.seriesNumber !== '' && b.seriesNumber !== null ? Number(b.seriesNumber) : '',
@@ -2268,14 +2290,31 @@
     function quickAddPages(id, delta) {
       const b = books.find(x => x.id === id);
       if (!b) return;
+      if (b.progressMode === 'percent' && !(Number(b.pages) > 0)) {
+        const nextPct = Math.max(0, Math.min(100, Number(((Number(b.progressPercent) || 0) + (delta === 25 ? 10 : 5)).toFixed(1))));
+        b.progressPercent = nextPct;
+        if (nextPct >= 100) {
+          b.status = 'Lido';
+          if (!b.finishDate) b.finishDate = getTodayISO();
+          showToast(`Parabéns! Você terminou "${b.title}"!`);
+        } else {
+          showToast(`Progresso salvo: ${String(nextPct).replace('.', ',')}%`);
+        }
+        saveData();
+        renderBooks();
+        renderStats();
+        return;
+      }
       const total = Number(b.pages) || 0;
       let next = Math.max(0, (Number(b.currentPage) || 0) + delta);
       if (total > 0 && next >= total) {
         next = total;
         b.status = 'Lido';
+        b.progressPercent = 100;
         if (!b.finishDate) b.finishDate = getTodayISO();
         showToast(`Parabéns! Você terminou "${b.title}"!`);
       } else {
+        if (total > 0) b.progressPercent = Number(((next / total) * 100).toFixed(1));
         showToast(`Progresso salvo: pág. ${next}`);
       }
       b.currentPage = next;
@@ -2424,17 +2463,26 @@
         if (book.status === 'Lendo') {
           const cur = Number(book.currentPage) || 0;
           const tot = Number(book.pages) || 0;
-          const pct = tot > 0 ? Math.min(100, Math.round((cur / tot) * 100)) : 0;
+          const isPercentMode = book.progressMode === 'percent' || (tot === 0 && (Number(book.progressPercent) || 0) > 0);
+          const pct = isPercentMode
+            ? Math.min(100, Math.max(0, Number(book.progressPercent) || 0))
+            : (tot > 0 ? Math.min(100, Math.round((cur / tot) * 100)) : 0);
+          const pctLabel = Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(1).replace('.', ',')}%`;
+          const progressText = isPercentMode
+            ? `Kindle: ${pctLabel}${tot > 0 ? ` (~pág. ${cur}/${tot})` : ''}`
+            : `Progresso: ${cur}${tot ? ` / ${tot} págs (${pctLabel})` : ' págs'}`;
+          const stepButtons = isPercentMode && tot === 0
+            ? `<button type="button" onclick="quickAddPages('${safeId}', 10)" class="px-1.5 py-0.5 rounded-md bg-paper border border-borderwarm text-[10px] font-bold hover:border-terracotta transition">+5%</button>
+               <button type="button" onclick="quickAddPages('${safeId}', 25)" class="px-1.5 py-0.5 rounded-md bg-paper border border-borderwarm text-[10px] font-bold hover:border-terracotta transition">+10%</button>`
+            : `<button type="button" onclick="quickAddPages('${safeId}', 10)" class="px-1.5 py-0.5 rounded-md bg-paper border border-borderwarm text-[10px] font-bold hover:border-terracotta transition">+10</button>
+               <button type="button" onclick="quickAddPages('${safeId}', 25)" class="px-1.5 py-0.5 rounded-md bg-paper border border-borderwarm text-[10px] font-bold hover:border-terracotta transition">+25</button>`;
           progressHTML = `
             <div class="bg-cream rounded-xl p-2.5 border border-borderwarm/70 space-y-1.5">
               <div class="flex items-center justify-between text-[11px] font-semibold">
-                <span class="text-charcoal">Progresso: ${cur}${tot ? ` / ${tot} págs (${pct}%)` : ' págs'}</span>
-                <div class="flex items-center gap-1">
-                  <button type="button" onclick="quickAddPages('${safeId}', 10)" class="px-1.5 py-0.5 rounded-md bg-paper border border-borderwarm text-[10px] font-bold hover:border-terracotta transition">+10</button>
-                  <button type="button" onclick="quickAddPages('${safeId}', 25)" class="px-1.5 py-0.5 rounded-md bg-paper border border-borderwarm text-[10px] font-bold hover:border-terracotta transition">+25</button>
-                </div>
+                <span class="text-charcoal">${progressText}</span>
+                <div class="flex items-center gap-1">${stepButtons}</div>
               </div>
-              ${tot > 0 ? `<div class="w-full h-1.5 bg-paper rounded-full overflow-hidden"><div class="h-full bg-mustard rounded-full transition-all" style="width:${pct}%"></div></div>` : ''}
+              ${(tot > 0 || isPercentMode) ? `<div class="w-full h-1.5 bg-paper rounded-full overflow-hidden"><div class="h-full bg-mustard rounded-full transition-all" style="width:${pct}%"></div></div>` : ''}
             </div>
           `;
         }
@@ -2520,43 +2568,48 @@
 
     function compressFileToDataURL(file, maxWidth = 720, quality = 0.9) {
       return new Promise(resolve => {
+        if (!file) return resolve('');
         const reader = new FileReader();
         reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
-            const ratio = Math.min(1, maxWidth / img.width);
-            const w = Math.max(1, Math.round(img.width * ratio));
-            const h = Math.max(1, Math.round(img.height * ratio));
-            const c = document.createElement('canvas');
-            c.width = w;
-            c.height = h;
-            const ctx = c.getContext('2d');
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(c.toDataURL('image/jpeg', quality));
+            try {
+              const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const c = document.createElement('canvas');
+              c.width = w;
+              c.height = h;
+              const ctx = c.getContext('2d');
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(c.toDataURL('image/jpeg', quality));
+            } catch (err) {
+              resolve('');
+            }
           };
           img.onerror = () => resolve('');
-          img.src = ev.target.result;
+          img.src = String(ev.target && ev.target.result || '');
         };
         reader.onerror = () => resolve('');
         reader.readAsDataURL(file);
       });
     }
 
-    async function handleCoverUpload(e) {
-      const file = e.target.files && e.target.files[0];
+    function handleCoverUpload(event) {
+      const file = event.target && event.target.files && event.target.files[0];
       if (!file) return;
-      const dataUrl = await compressFileToDataURL(file, 1400, 0.95);
-      if (!dataUrl) {
-        showToast('Não foi possível ler essa imagem.', 'error');
-        return;
-      }
-      document.getElementById('book-cover-data').value = dataUrl;
-      document.getElementById('book-cover-url').value = '';
-      updateFormCoverPreview(dataUrl, '');
-      showToast('Capa carregada em alta definição!');
-      e.target.value = '';
+      compressFileToDataURL(file, 1400, 0.95).then(dataUrl => {
+        if (!dataUrl) {
+          showToast('Não foi possível ler a imagem.', 'error');
+          return;
+        }
+        document.getElementById('book-cover-data').value = dataUrl;
+        document.getElementById('book-cover-url').value = '';
+        updateFormCoverPreview(dataUrl, '');
+      });
+      event.target.value = '';
     }
 
     function clearCoverUpload() {
@@ -2567,47 +2620,126 @@
       updateFormCoverPreview('', '');
     }
 
-    function renderFormEvalOptions(selectedSurto = '', selectedVeredito = '', autoPickFirst = false) {
-      const moodLabel = document.getElementById('surto-section-label');
-      const verdictLabel = document.getElementById('veredito-section-label');
-      if (moodLabel) moodLabel.textContent = evalConfig.moodTitle;
-      if (verdictLabel) verdictLabel.textContent = evalConfig.verdictTitle;
-
+    function renderFormEvalOptions(selectedSurto = '', selectedVeredito = '', _unused = false) {
       const surtoWrap = document.getElementById('form-surto-options');
-      const surtoCustom = document.getElementById('book-surto-custom');
-      const chosenSurto = selectedSurto || (autoPickFirst ? (evalConfig.moodOptions[0] || '') : '');
-      const surtoInList = chosenSurto && evalConfig.moodOptions.includes(chosenSurto);
+      const verWrap = document.getElementById('form-veredito-options');
+      const surtoLbl = document.getElementById('surto-section-label');
+      const verLbl = document.getElementById('veredito-section-label');
+      if (surtoLbl) surtoLbl.textContent = evalConfig.moodTitle || 'Estado emocional';
+      if (verLbl) verLbl.textContent = evalConfig.verdictTitle || 'Veredito honesto';
+
+      const surtoInPreset = evalConfig.moodOptions.includes(selectedSurto);
+      const verInPreset = evalConfig.verdictOptions.includes(selectedVeredito);
 
       if (surtoWrap) {
-        surtoWrap.innerHTML = evalConfig.moodOptions.map(opt => `
-          <label class="cursor-pointer">
-            <input type="radio" name="surto" value="${escapeHTML(opt)}" ${surtoInList && opt === chosenSurto ? 'checked' : ''} onchange="document.getElementById('book-surto-custom').value=''" class="mood-radio sr-only" />
-            <span class="mood-label block text-center text-xs font-semibold py-2 px-3 rounded-xl border border-borderwarm bg-cream text-charcoal transition">${escapeHTML(opt)}</span>
-          </label>
-        `).join('');
+        surtoWrap.innerHTML = evalConfig.moodOptions.map((opt, i) => {
+          const checked = surtoInPreset && selectedSurto === opt ? 'checked' : '';
+          return `
+            <label class="cursor-pointer">
+              <input type="radio" name="surto" value="${escapeHTML(opt)}" ${checked} class="mood-radio sr-only" />
+              <span class="mood-label block text-center text-xs font-semibold px-2.5 py-2 rounded-xl border border-borderwarm bg-cream text-charcoal transition">${escapeHTML(opt)}</span>
+            </label>
+          `;
+        }).join('');
       }
-      if (surtoCustom) surtoCustom.value = (chosenSurto && !surtoInList) ? chosenSurto : '';
 
-      const verdictWrap = document.getElementById('form-veredito-options');
-      const verdictCustom = document.getElementById('book-veredito-custom');
-      const chosenVerdict = selectedVeredito || (autoPickFirst ? (evalConfig.verdictOptions[0] || '') : '');
-      const verdictInList = chosenVerdict && evalConfig.verdictOptions.includes(chosenVerdict);
-
-      if (verdictWrap) {
-        verdictWrap.innerHTML = evalConfig.verdictOptions.map(opt => `
-          <label class="cursor-pointer">
-            <input type="radio" name="veredito" value="${escapeHTML(opt)}" ${verdictInList && opt === chosenVerdict ? 'checked' : ''} onchange="document.getElementById('book-veredito-custom').value=''" class="veredito-radio sr-only" />
-            <span class="veredito-label block text-center text-xs font-semibold py-2 px-3 rounded-xl border border-borderwarm bg-cream text-charcoal transition">${escapeHTML(opt)}</span>
-          </label>
-        `).join('');
+      if (verWrap) {
+        verWrap.innerHTML = evalConfig.verdictOptions.map((opt, i) => {
+          const checked = verInPreset && selectedVeredito === opt ? 'checked' : '';
+          return `
+            <label class="cursor-pointer">
+              <input type="radio" name="veredito" value="${escapeHTML(opt)}" ${checked} class="veredito-radio sr-only" />
+              <span class="veredito-label block text-center text-xs font-semibold px-2.5 py-2 rounded-xl border border-borderwarm bg-cream text-charcoal transition">${escapeHTML(opt)}</span>
+            </label>
+          `;
+        }).join('');
       }
-      if (verdictCustom) verdictCustom.value = (chosenVerdict && !verdictInList) ? chosenVerdict : '';
+
+      const surtoCustom = document.getElementById('book-surto-custom');
+      const verCustom = document.getElementById('book-veredito-custom');
+      if (surtoCustom) surtoCustom.value = (!surtoInPreset && selectedSurto) ? selectedSurto : '';
+      if (verCustom) verCustom.value = (!verInPreset && selectedVeredito) ? selectedVeredito : '';
+    }
+
+    let currentFormProgressMode = 'pages';
+
+    function setProgressMode(mode) {
+      currentFormProgressMode = mode === 'percent' ? 'percent' : 'pages';
+      const pagesBtn = document.getElementById('progress-mode-pages');
+      const pctBtn = document.getElementById('progress-mode-percent');
+      const pagesBox = document.getElementById('progress-fields-pages');
+      const pctBox = document.getElementById('progress-fields-percent');
+      const isPct = currentFormProgressMode === 'percent';
+
+      if (pagesBtn) pagesBtn.className = !isPct ? 'px-2.5 py-1 rounded-md transition bg-terracotta text-white' : 'px-2.5 py-1 rounded-md transition text-muted hover:text-charcoal';
+      if (pctBtn) pctBtn.className = isPct ? 'px-2.5 py-1 rounded-md transition bg-terracotta text-white' : 'px-2.5 py-1 rounded-md transition text-muted hover:text-charcoal';
+      if (pagesBox) pagesBox.classList.toggle('hidden', isPct);
+      if (pctBox) pctBox.classList.toggle('hidden', !isPct);
+
+      const totPages = Number(document.getElementById('book-pages').value) || 0;
+      const curPage = Number(document.getElementById('book-current-page').value) || 0;
+      const pctInput = document.getElementById('book-progress-percent');
+      const kindlePages = document.getElementById('book-pages-kindle');
+      if (isPct) {
+        if (kindlePages && totPages > 0) kindlePages.value = String(totPages);
+        if (pctInput && totPages > 0 && curPage > 0 && !pctInput.value) {
+          pctInput.value = String(Math.min(100, Number(((curPage / totPages) * 100).toFixed(1))));
+        }
+      } else if (kindlePages && Number(kindlePages.value) > 0 && !totPages) {
+        document.getElementById('book-pages').value = kindlePages.value;
+      }
+      updateProgressEquivHint();
+    }
+
+    function syncProgressFromPages() {
+      const tot = Number(document.getElementById('book-pages').value) || 0;
+      const cur = Number(document.getElementById('book-current-page').value) || 0;
+      const pctInput = document.getElementById('book-progress-percent');
+      const kindlePages = document.getElementById('book-pages-kindle');
+      if (kindlePages && tot > 0) kindlePages.value = String(tot);
+      if (pctInput && tot > 0) {
+        pctInput.value = String(Math.min(100, Math.max(0, Number(((cur / tot) * 100).toFixed(1)))));
+      }
+      updateProgressEquivHint();
+    }
+
+    function syncPagesFromKindle() {
+      const tot = Number(document.getElementById('book-pages-kindle').value) || 0;
+      if (tot > 0) document.getElementById('book-pages').value = String(tot);
+      syncProgressFromPercent();
+    }
+
+    function syncProgressFromPercent() {
+      const pctRaw = Number(String(document.getElementById('book-progress-percent').value || '').replace(',', '.'));
+      const pct = Number.isNaN(pctRaw) ? 0 : Math.max(0, Math.min(100, pctRaw));
+      const tot = Number(document.getElementById('book-pages-kindle').value || document.getElementById('book-pages').value) || 0;
+      if (tot > 0) {
+        document.getElementById('book-pages').value = String(tot);
+        document.getElementById('book-current-page').value = String(Math.round((pct / 100) * tot));
+      }
+      updateProgressEquivHint();
+    }
+
+    function updateProgressEquivHint() {
+      const hint = document.getElementById('progress-equiv-hint');
+      if (!hint) return;
+      const tot = Number(document.getElementById('book-pages').value) || 0;
+      const cur = Number(document.getElementById('book-current-page').value) || 0;
+      const pctRaw = Number(String(document.getElementById('book-progress-percent').value || '').replace(',', '.'));
+      if (currentFormProgressMode === 'percent') {
+        const pct = Number.isNaN(pctRaw) ? 0 : Math.max(0, Math.min(100, pctRaw));
+        hint.textContent = tot > 0 ? `Equivale a ~${Math.round((pct / 100) * tot)} de ${tot} páginas.` : 'Dica: no Kindle você pode salvar só a % sem informar páginas.';
+      } else {
+        hint.textContent = tot > 0 ? `Equivale a ${Math.min(100, Math.round((cur / tot) * 100))}% do livro.` : '';
+      }
     }
 
     function openBookModal(id = null) {
       const modal = document.getElementById('book-modal');
       document.getElementById('book-form').reset();
       document.getElementById('book-id').value = '';
+      const extra = document.getElementById('book-extra-details');
+      if (extra) extra.open = false;
       clearCoverUpload();
 
       if (id) {
@@ -2622,6 +2754,8 @@
         document.getElementById('book-status').value = b.status || 'Lido';
         document.getElementById('book-current-page').value = b.currentPage || '';
         document.getElementById('book-pages').value = b.pages || '';
+        document.getElementById('book-pages-kindle').value = b.pages || '';
+        document.getElementById('book-progress-percent').value = b.progressPercent || '';
         document.getElementById('book-days').value = b.days || '';
         document.getElementById('book-stamp').value = b.stamp || 'Nenhum';
         document.getElementById('book-series').value = b.series || '';
@@ -2635,6 +2769,7 @@
           document.getElementById('book-cover-url').value = b.coverUrl || '';
           updateFormCoverPreview(b.coverData || '', b.coverUrl || '');
         }
+        setProgressMode(b.progressMode || (b.pages === 0 && b.progressPercent > 0 ? 'percent' : 'pages'));
         setFormRating(b.rating ?? 0);
         renderFormEvalOptions(b.surto || '', b.veredito || '', false);
       } else {
@@ -2643,7 +2778,10 @@
         document.getElementById('book-series').value = '';
         document.getElementById('book-series-num').value = '';
         document.getElementById('book-quotes').value = '';
+        document.getElementById('book-progress-percent').value = '';
+        document.getElementById('book-pages-kindle').value = '';
         document.getElementById('book-finish').value = getTodayISO();
+        setProgressMode('pages');
         setFormRating(0);
         renderFormEvalOptions('', '', false);
       }
@@ -2665,10 +2803,26 @@
       const customVeredito = (document.getElementById('book-veredito-custom').value || '').trim();
       const surto = customSurto || (surtoEl ? surtoEl.value : '');
       const veredito = customVeredito || (verEl ? verEl.value : '');
-      const totalPages = Number(document.getElementById('book-pages').value) || 0;
       const status = document.getElementById('book-status').value;
+      const pctInputVal = Number(String(document.getElementById('book-progress-percent').value || '').replace(',', '.'));
+      let progressPercent = Number.isNaN(pctInputVal) ? 0 : Math.max(0, Math.min(100, pctInputVal));
+      let pages = Number(document.getElementById('book-pages').value) || 0;
       let currentPage = Number(document.getElementById('book-current-page').value) || 0;
-      if (status === 'Lido' && totalPages > 0 && currentPage === 0) currentPage = totalPages;
+
+      if (currentFormProgressMode === 'percent') {
+        const kindleTot = Number(document.getElementById('book-pages-kindle').value) || 0;
+        if (kindleTot > 0) pages = kindleTot;
+        if (pages > 0 && progressPercent > 0) {
+          currentPage = Math.round((progressPercent / 100) * pages);
+        }
+      } else if (pages > 0 && currentPage > 0 && !progressPercent) {
+        progressPercent = Number(Math.min(100, (currentPage / pages) * 100).toFixed(1));
+      }
+
+      if (status === 'Lido') {
+        progressPercent = 100;
+        if (pages > 0 && currentPage === 0) currentPage = pages;
+      }
 
       const rawQuotes = document.getElementById('book-quotes').value || '';
       const quotes = rawQuotes.split(/\r?\n/).map(q => q.trim()).filter(Boolean);
@@ -2683,7 +2837,9 @@
         isbn: (document.getElementById('book-isbn').value || '').trim(),
         status,
         currentPage,
-        pages: totalPages,
+        pages,
+        progressPercent,
+        progressMode: currentFormProgressMode,
         days: Number(document.getElementById('book-days').value) || 0,
         stamp: document.getElementById('book-stamp').value || 'Nenhum',
         series: (document.getElementById('book-series').value || '').trim(),
