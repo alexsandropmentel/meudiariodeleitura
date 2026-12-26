@@ -2933,6 +2933,23 @@
       return books.find(b => b.id === selectedId) || books[0] || null;
     }
 
+    function populateStorySelect(preferredId = '') {
+      const sel = document.getElementById('story-book-select');
+      if (!sel) return;
+      const previousId = preferredId || sel.value;
+      if (!books.length) {
+        sel.innerHTML = '<option value="">Nenhum livro na estante</option>';
+        return;
+      }
+      sel.innerHTML = books.map(b => {
+        const suffix = b.status ? ` (${b.status})` : '';
+        return `<option value="${escapeHTML(b.id)}">${escapeHTML(b.title)} — ${escapeHTML(b.author)}${escapeHTML(suffix)}</option>`;
+      }).join('');
+      const hasPrev = previousId && books.some(b => b.id === previousId);
+      sel.value = hasPrev ? previousId : books[0].id;
+      if (storyMode === 'quote') populateStoryQuotesForSelectedBook();
+    }
+
     function populateStoryQuotesForSelectedBook() {
       const qSel = document.getElementById('story-quote-select');
       const qInput = document.getElementById('story-quote-input');
