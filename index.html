@@ -222,6 +222,10 @@
         <button type="button" onclick="openBackupModal()" title="Backup e importação" aria-label="Backup" class="inline-flex items-center justify-center bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal p-2.5 rounded-xl transition shadow-sm">
           <i data-lucide="cloud" class="w-4 h-4 text-sage"></i>
         </button>
+        <button type="button" onclick="openBatchModal('skoob')" title="Importar do Skoob ou em lote" aria-label="Importar do Skoob" class="inline-flex items-center justify-center gap-1.5 bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal p-2.5 sm:px-3 sm:py-2.5 rounded-xl transition shadow-sm text-xs font-semibold">
+          <i data-lucide="list-plus" class="w-4 h-4 text-sage"></i>
+          <span class="hidden sm:inline">Skoob</span>
+        </button>
         <button type="button" onclick="openBookModal()" class="shrink-0 inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2.5 rounded-xl shadow-sm">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Novo Livro</span>
@@ -340,8 +344,8 @@
               <button type="button" onclick="fetchAllCovers()" class="inline-flex items-center gap-1.5 bg-sage-light hover:bg-sage/20 border border-sage/30 text-charcoal px-3 py-1.5 rounded-xl text-xs font-semibold transition">
                 <i data-lucide="image" class="w-3.5 h-3.5 text-sage"></i> Buscar capas / págs
               </button>
-              <button type="button" onclick="openBatchModal()" class="inline-flex items-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal px-3 py-1.5 rounded-xl text-xs font-semibold transition">
-                <i data-lucide="list-plus" class="w-3.5 h-3.5 text-terracotta"></i> Importar em lote
+              <button type="button" onclick="openBatchModal('skoob')" class="inline-flex items-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+                <i data-lucide="list-plus" class="w-3.5 h-3.5 text-terracotta"></i> Importar Skoob / Lote
               </button>
             </div>
             <button type="button" onclick="clearAllFilters()" class="text-xs font-semibold text-terracotta hover:underline">Limpar filtros</button>
@@ -1019,29 +1023,110 @@
           <i data-lucide="upload" class="w-4 h-4 text-sage"></i> Importar backup (.json)
           <input id="backup-file-input" type="file" accept="application/json,.json" onchange="importBackupJSON(this)" class="hidden" />
         </label>
+
+        <button type="button" onclick="closeBackupModal(); openBatchModal('skoob');" class="w-full flex items-center justify-center gap-2 bg-sage-light hover:bg-sage/20 border border-sage/30 text-charcoal text-sm font-semibold py-2.5 rounded-xl transition">
+          <i data-lucide="list-plus" class="w-4 h-4 text-sage"></i> Importar do Skoob (CSV / JSON / Texto)
+        </button>
       </div>
 
       <div class="pt-3 border-t border-borderwarm flex items-center justify-between gap-2">
-        <span class="text-[11px] text-muted">Resetar estante e configurações</span>
-        <button type="button" id="clear-data-btn" onclick="confirmClearAllData()" class="px-3 py-1.5 rounded-xl border border-red-300 text-red-600 text-xs font-semibold hover:bg-red-50 transition">Limpar tudo</button>
+        <button type="button" id="reset-all-btn" onclick="resetAllData()" class="px-3 py-2 rounded-xl border border-red-300 text-red-600 text-xs font-semibold hover:bg-red-50 transition">Apagar tudo</button>
+        <button type="button" onclick="closeBackupModal()" class="px-4 py-2 rounded-xl border border-borderwarm text-xs font-semibold text-charcoal hover:bg-borderwarm/40 transition">Fechar</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: IMPORTAÇÃO EM LOTE ==================== -->
+  <!-- ==================== MODAL: IMPORTAÇÃO DO SKOOB / LOTE ==================== -->
   <div id="batch-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeBatchModal()">
-    <div class="modal-panel bg-paper border border-borderwarm rounded-t-3xl sm:rounded-3xl w-full max-w-md shadow-2xl p-5 space-y-3.5">
+    <div class="modal-panel bg-paper border border-borderwarm rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl p-5 space-y-4">
       <div class="flex items-center justify-between pb-2 border-b border-borderwarm">
-        <h2 class="font-serif text-xl font-bold text-charcoal">Importar livros em lote</h2>
+        <h2 class="font-serif text-xl font-bold text-charcoal">Importar do Skoob / Lote</h2>
         <button type="button" onclick="closeBatchModal()" aria-label="Fechar" class="p-2 rounded-xl hover:bg-borderwarm/40 text-muted hover:text-charcoal transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <p class="text-xs text-muted">Cole um livro por linha no formato <strong class="text-charcoal">Título - Autor</strong> (ou apenas o título). Livros com título repetido serão ignorados.</p>
-      <textarea id="batch-textarea" rows="6" placeholder="Dom Casmurro - Machado de Assis&#10;A Hora da Estrela - Clarice Lispector&#10;Pachinko - Min Jin Lee" class="w-full bg-cream border border-borderwarm rounded-xl p-3 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40 resize-none"></textarea>
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeBatchModal()" class="px-4 py-2 rounded-xl border border-borderwarm text-xs font-semibold text-muted hover:text-charcoal transition">Cancelar</button>
-        <button type="button" onclick="runBatchImport()" class="px-5 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold shadow-sm transition">Importar</button>
+
+      <!-- Abas do Modal -->
+      <div class="grid grid-cols-2 gap-1 bg-cream p-1 rounded-xl border border-borderwarm text-xs font-semibold">
+        <button type="button" id="import-tab-skoob" onclick="setImportTab('skoob')" class="py-2 rounded-lg transition">Skoob (CSV / JSON / Texto)</button>
+        <button type="button" id="import-tab-lote" onclick="setImportTab('lote')" class="py-2 rounded-lg transition">Lista simples</button>
+      </div>
+
+      <!-- Painel 1: Importação do Skoob -->
+      <div id="import-panel-skoob" class="space-y-3">
+        <label class="w-full flex flex-col items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-dashed border-sage/50 rounded-2xl p-4 cursor-pointer transition text-center">
+          <i data-lucide="file-up" class="w-5 h-5 text-sage"></i>
+          <span class="text-xs font-bold text-charcoal">Selecionar arquivo do Skoob (.csv, .tsv, .json ou .txt)</span>
+          <span class="text-[10px] text-muted">Compatível também com exportação do Goodreads e planilhas do Excel (UTF-8 ou Windows-1252)</span>
+          <input id="skoob-file-input" type="file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain" onchange="handleSkoobFile(this)" class="hidden" />
+        </label>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <label for="skoob-textarea" class="text-[11px] font-semibold text-muted">Ou cole o CSV / JSON / lista copiada do Skoob</label>
+            <button type="button" onclick="clearSkoobInput()" class="text-[11px] font-semibold text-muted hover:text-terracotta transition">Limpar</button>
+          </div>
+          <textarea id="skoob-textarea" rows="5" oninput="updateSkoobPreview()" placeholder="titulo;autor;paginas;status;nota;data_leitura;isbn&#10;Torto Arado;Itamar Vieira Junior;264;Lido;5;03/02/2026;9788566023008&#10;O Avesso da Pele;Jeferson Tenório;192;Lendo;;;" class="w-full bg-cream border border-borderwarm rounded-xl p-3 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40 resize-y font-mono"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+          <div>
+            <label for="skoob-default-status" class="block text-[10px] font-semibold text-muted mb-1">Status padrão (se faltar na linha)</label>
+            <select id="skoob-default-status" onchange="updateSkoobPreview()" class="w-full bg-cream border border-borderwarm rounded-xl px-2.5 py-2 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+              <option value="Quero ler">Quero ler</option>
+              <option value="Lendo">Lendo</option>
+              <option value="Lido">Lido</option>
+              <option value="Abandonado">Abandonado</option>
+            </select>
+          </div>
+          <label class="flex items-start gap-2 pt-3 sm:pt-4 text-[11px] font-medium text-charcoal cursor-pointer select-none">
+            <input id="skoob-merge-existing" type="checkbox" checked onchange="updateSkoobPreview()" class="mt-0.5 rounded accent-terracotta shrink-0" />
+            <span>Atualizar dados de livros já existentes (status, nota, págs., ISBN e capa)</span>
+          </label>
+        </div>
+
+        <!-- Pré-visualização ao vivo -->
+        <div id="skoob-preview-box" class="hidden bg-cream border border-borderwarm rounded-2xl p-3 space-y-2">
+          <p id="skoob-preview-summary" class="text-xs font-bold text-charcoal"></p>
+          <ul id="skoob-preview-list" class="space-y-1 text-[11px] text-muted"></ul>
+        </div>
+
+        <!-- Dica de formatos aceitos -->
+        <details class="bg-cream/60 border border-borderwarm rounded-xl p-2.5 text-[11px] text-muted">
+          <summary class="flex items-center justify-between cursor-pointer font-semibold text-charcoal select-none">
+            <span>Quais formatos são reconhecidos?</span>
+            <i data-lucide="chevron-down" class="details-chevron w-3.5 h-3.5 text-muted transition-transform"></i>
+          </summary>
+          <div class="pt-2 mt-2 border-t border-borderwarm space-y-1.5 leading-relaxed">
+            <p><strong class="text-charcoal">CSV / Planilha:</strong> aceita separador <code class="font-mono">;</code>, <code class="font-mono">,</code> ou TAB com colunas como <code class="font-mono">titulo, autor, paginas, status, nota, favorito, isbn, capa, data_leitura, genero, serie, resenha</code> (ou exportação do Goodreads).</p>
+            <p><strong class="text-charcoal">JSON do Skoob:</strong> reconhece chaves como <code class="font-mono">titulo, autor, paginas, ranking, capa_grande, data_leitura, estante/tipo (1–5)</code>.</p>
+            <p><strong class="text-charcoal">Texto simples:</strong> um livro por linha (<code class="font-mono">Título - Autor</code>).</p>
+          </div>
+        </details>
+
+        <div class="flex justify-end gap-2 pt-1 border-t border-borderwarm">
+          <button type="button" onclick="closeBatchModal()" class="px-4 py-2 rounded-xl border border-borderwarm text-xs font-semibold text-muted hover:text-charcoal transition">Cancelar</button>
+          <button type="button" id="skoob-import-btn" onclick="runSkoobImport()" class="px-5 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold shadow-sm transition active:scale-95">Importar</button>
+        </div>
+      </div>
+
+      <!-- Painel 2: Lista Simples -->
+      <div id="import-panel-lote" class="hidden space-y-3">
+        <p class="text-xs text-muted">Cole um livro por linha no formato <strong class="text-charcoal">Título - Autor</strong> (ou apenas o título). Livros com título repetido serão ignorados.</p>
+        <div>
+          <label for="batch-default-status" class="block text-[10px] font-semibold text-muted mb-1">Status inicial dos livros</label>
+          <select id="batch-default-status" class="w-full bg-cream border border-borderwarm rounded-xl px-2.5 py-2 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+            <option value="Quero ler">Quero ler</option>
+            <option value="Lendo">Lendo</option>
+            <option value="Lido">Lido</option>
+            <option value="Abandonado">Abandonado</option>
+          </select>
+        </div>
+        <textarea id="batch-textarea" rows="6" placeholder="Dom Casmurro - Machado de Assis&#10;A Hora da Estrela - Clarice Lispector&#10;Pachinko - Min Jin Lee" class="w-full bg-cream border border-borderwarm rounded-xl p-3 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40 resize-none"></textarea>
+        <div class="flex justify-end gap-2 pt-1 border-t border-borderwarm">
+          <button type="button" onclick="closeBatchModal()" class="px-4 py-2 rounded-xl border border-borderwarm text-xs font-semibold text-muted hover:text-charcoal transition">Cancelar</button>
+          <button type="button" onclick="runBatchImport()" class="px-5 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold shadow-sm transition">Importar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2718,341 +2803,586 @@
       renderStoryCanvas();
     }
 
+    let storyRenderToken = 0;
+
     function updateStoryControlsUI() {
       ['book', 'quote', 'wrapup'].forEach(m => {
-        document.getElementById(`story-mode-${m}`).className = `py-1.5 rounded-lg transition ${
+        const btn = document.getElementById(`story-mode-${m}`);
+        if (!btn) return;
+        btn.className = `py-1.5 rounded-lg transition ${
           storyMode === m ? 'bg-paper text-charcoal shadow-sm' : 'text-muted hover:text-charcoal'
         }`;
       });
       document.getElementById('story-book-wrap').classList.toggle('hidden', storyMode === 'wrapup');
       document.getElementById('story-quote-wrap').classList.toggle('hidden', storyMode !== 'quote');
       document.getElementById('story-wrapup-wrap').classList.toggle('hidden', storyMode !== 'wrapup');
-      const period = document.getElementById('story-wrapup-period').value;
-      document.getElementById('story-month-col').classList.toggle('opacity-40', period === 'year');
+
+      const period = document.getElementById('story-wrapup-period')?.value || 'month';
+      const monthCol = document.getElementById('story-month-col');
+      if (monthCol) monthCol.classList.toggle('hidden', period === 'year');
 
       document.querySelectorAll('.story-theme-btn').forEach(btn => {
         const active = btn.dataset.storyTheme === storyTheme;
         btn.className = `story-theme-btn py-2 px-2 rounded-xl border transition ${
-          active ? 'bg-terracotta text-white border-terracotta' : 'bg-cream text-charcoal border-borderwarm hover:bg-borderwarm/40'
+          active
+            ? 'bg-terracotta text-white border-terracotta shadow-sm'
+            : 'bg-cream text-charcoal border-borderwarm hover:bg-borderwarm/40'
         }`;
       });
     }
 
-    function wrapCanvasLines(ctx, text, x, y, maxW, lineH, maxLines = 4) {
-      const words = String(text || '').split(/\s+/).filter(Boolean);
+    function getCssRgbTriplet(varName, fallback) {
+      const raw = (getComputedStyle(document.documentElement).getPropertyValue(varName) || '').trim();
+      const parts = raw.split(/\s+/).filter(Boolean);
+      return parts.length === 3 ? parts.join(', ') : fallback;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines = 4) {
+      const clean = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return [];
+      const words = clean.split(' ');
       const lines = [];
       let line = '';
-      for (const w of words) {
-        const test = line ? `${line} ${w}` : w;
-        if (ctx.measureText(test).width > maxW && line) {
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? `${line} ${words[i]}` : words[i];
+        if (ctx.measureText(test).width > maxWidth && line) {
           lines.push(line);
-          line = w;
-          if (lines.length === maxLines - 1) break;
+          line = words[i];
+          if (lines.length === maxLines - 1) {
+            const rest = words.slice(i + 1).join(' ');
+            if (rest) {
+              let last = `${line} ${rest}`;
+              while (last.length > 3 && ctx.measureText(last + '…').width > maxWidth) {
+                last = last.slice(0, -1).trim();
+              }
+              lines.push(last + '…');
+            } else {
+              lines.push(line);
+            }
+            return lines;
+          }
         } else {
           line = test;
         }
       }
       if (line) lines.push(line);
-      if (lines.join(' ').split(/\s+/).length < words.length && lines.length) {
-        lines[lines.length - 1] = lines[lines.length - 1].replace(/\s*\S*$/, '') + '…';
+      return lines;
+    }
+
+    function loadCanvasImage(url) {
+      return new Promise(resolve => {
+        if (!url) {
+          resolve({ img: null, tainted: false });
+          return;
+        }
+        const img = new Image();
+        const isDataUrl = url.startsWith('data:');
+        if (!isDataUrl) img.crossOrigin = 'anonymous';
+        let settled = false;
+        const finish = result => {
+          if (settled) return;
+          settled = true;
+          resolve(result);
+        };
+        const timer = setTimeout(() => finish({ img: null, tainted: !isDataUrl }), 5500);
+        img.onload = () => {
+          clearTimeout(timer);
+          finish({ img, tainted: false });
+        };
+        img.onerror = () => {
+          clearTimeout(timer);
+          finish({ img: null, tainted: !isDataUrl });
+        };
+        img.src = url;
+      });
+    }
+
+    function drawEditorialCoverFallback(ctx, x, y, w, h, book, radius = 34) {
+      const [c1, c2] = hashGradient(book?.title || 'L');
+      ctx.save();
+      drawRoundedRect(ctx, x, y, w, h, radius);
+      ctx.clip();
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 4;
+      drawRoundedRect(ctx, x + 22, y + 22, w - 44, h - 44, Math.max(12, radius - 14));
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const displayFont = state.profile?.font || 'Fraunces';
+      ctx.font = `700 ${Math.round(w * 0.088)}px "${displayFont}", Georgia, serif`;
+      const titleLines = wrapCanvasText(ctx, book?.title || 'Sem título', w - 84, 4);
+      const lineH = Math.round(w * 0.108);
+      const startY = y + h * 0.44 - ((titleLines.length - 1) * lineH) / 2;
+      titleLines.forEach((ln, idx) => ctx.fillText(ln, x + w / 2, startY + idx * lineH));
+
+      if (book?.author) {
+        ctx.font = `500 ${Math.round(w * 0.044)}px Inter, sans-serif`;
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        const aLines = wrapCanvasText(ctx, book.author, w - 90, 2);
+        aLines.forEach((ln, idx) => ctx.fillText(ln, x + w / 2, y + h * 0.72 + idx * Math.round(w * 0.058)));
       }
-      lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineH));
-      return y + lines.length * lineH;
+      ctx.restore();
     }
 
-    function drawRoundedRect(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
-    }
-
-    function renderStoryCanvas() {
+    async function renderStoryCanvas() {
       const canvas = document.getElementById('story-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const W = canvas.width;
-      const H = canvas.height;
-      const warn = document.getElementById('story-cors-warning');
-      warn.classList.add('hidden');
+      const W = 1080;
+      const H = 1920;
+      const token = ++storyRenderToken;
 
-      const accentHex = rgbToHex(getComputedStyle(document.documentElement).getPropertyValue('--c-accent-rgb').trim());
-      const accentDarkHex = rgbToHex(getComputedStyle(document.documentElement).getPropertyValue('--c-accent-dark-rgb').trim());
-      const showHandle = document.getElementById('story-include-handle').checked;
-      const handle = state.profile.handle || '@diariodeleitura';
+      const accentTriplet = getCssRgbTriplet('--c-accent-rgb', '192, 98, 71');
+      const accentDarkTriplet = getCssRgbTriplet('--c-accent-dark-rgb', '160, 76, 52');
+      const displayFont = state.profile?.font || 'Fraunces';
+      const includeHandle = Boolean(document.getElementById('story-include-handle')?.checked);
+      const handle = (state.profile?.handle || '@diariodeleitura').trim();
+      const appTitle = (state.profile?.appTitle || 'Meu Diário de Leitura').trim();
+      const corsWarn = document.getElementById('story-cors-warning');
 
-      const drawBaseBg = () => {
-        if (storyTheme === 'cream') {
-          ctx.fillStyle = '#FAF7F2';
-          ctx.fillRect(0, 0, W, H);
-          ctx.strokeStyle = '#E6DED3';
-          ctx.lineWidth = 6;
-          drawRoundedRect(ctx, 52, 52, W - 104, H - 104, 48);
-          ctx.stroke();
-        } else if (storyTheme === 'accent') {
-          const g = ctx.createLinearGradient(0, 0, W, H);
-          g.addColorStop(0, accentHex);
-          g.addColorStop(1, accentDarkHex);
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, W, H);
-        } else {
-          const g = ctx.createLinearGradient(0, 0, 0, H);
-          g.addColorStop(0, '#24201D');
-          g.addColorStop(1, '#12100E');
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, W, H);
-        }
-      };
+      const bookId = document.getElementById('story-book-select')?.value;
+      const book = state.books.find(b => b.id === bookId) || state.books[0] || null;
+      let corsTainted = false;
 
-      const isLightBg = storyTheme === 'cream';
-      const fg = isLightBg ? '#2C2825' : '#FAF7F2';
-      const fgSoft = isLightBg ? '#7A7067' : 'rgba(250,247,242,0.78)';
-      const starColor = isLightBg ? accentHex : '#F0B64C';
-
-      const drawFooter = () => {
-        if (!showHandle) return;
-        ctx.textAlign = 'center';
-        ctx.fillStyle = fgSoft;
-        ctx.font = '500 34px Inter, sans-serif';
-        ctx.fillText(handle, W / 2, H - 110);
-      };
-
-      const drawWrapup = () => {
-        drawBaseBg();
-        const period = document.getElementById('story-wrapup-period').value;
-        const monthIdx = Number(document.getElementById('story-wrapup-month').value || 0);
-        const year = Number(document.getElementById('story-wrapup-year').value || new Date().getFullYear());
-        const title = period === 'month' ? `${MONTH_NAMES[monthIdx]} ${year}` : `Resumo ${year}`;
-        const readList = state.books.filter(b => {
-          if (b.status !== 'Lido') return false;
-          if (!b.finishDate) return period === 'year' && new Date(b.createdAt).getFullYear() === year;
-          const by = Number(b.finishDate.slice(0, 4));
-          const bm = Number(b.finishDate.slice(5, 7)) - 1;
-          return period === 'month' ? (by === year && bm === monthIdx) : (by === year);
-        });
-        const totalPages = readList.reduce((acc, b) => acc + Number(b.totalPages || 0), 0);
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = fgSoft;
-        ctx.font = '600 34px Inter, sans-serif';
-        ctx.fillText((state.profile.appTitle || 'MEU DIÁRIO DE LEITURA').toUpperCase(), W / 2, 180);
-
-        ctx.fillStyle = fg;
-        ctx.font = 'bold 82px Fraunces, Georgia, serif';
-        ctx.fillText(title, W / 2, 290);
-
-        // Cartões KPI
-        const boxBg = isLightBg ? '#FFFDF9' : 'rgba(255,255,255,0.1)';
-        ctx.fillStyle = boxBg;
-        drawRoundedRect(ctx, 110, 400, 400, 220, 36);
-        ctx.fill();
-        drawRoundedRect(ctx, 570, 400, 400, 220, 36);
-        ctx.fill();
-
-        ctx.fillStyle = starColor;
-        ctx.font = 'bold 88px Fraunces, Georgia, serif';
-        ctx.fillText(String(readList.length), 310, 515);
-        ctx.fillText(totalPages.toLocaleString('pt-BR'), 770, 515);
-        ctx.fillStyle = fgSoft;
-        ctx.font = '600 30px Inter, sans-serif';
-        ctx.fillText('Livros lidos', 310, 575);
-        ctx.fillText('Páginas', 770, 575);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = fg;
-        ctx.font = '600 40px Inter, sans-serif';
-        ctx.fillText('Leituras concluídas:', 110, 740);
-
-        let y = 820;
-        const sample = readList.slice(0, 7);
-        if (!sample.length) {
-          ctx.fillStyle = fgSoft;
-          ctx.font = 'italic 38px Lora, Georgia, serif';
-          ctx.fillText('Nenhum livro concluído neste período.', 110, y);
-        } else {
-          sample.forEach(b => {
-            ctx.fillStyle = fg;
-            ctx.font = 'bold 42px Fraunces, Georgia, serif';
-            ctx.fillText(`• ${b.title.slice(0, 30)}${b.title.length > 30 ? '…' : ''}`, 110, y);
-            ctx.fillStyle = starColor;
-            ctx.font = '600 34px Inter, sans-serif';
-            ctx.fillText(b.rating > 0 ? `★ ${b.rating}/5` : '', 145, y + 48);
-            y += 120;
-          });
-        }
-        drawFooter();
-      };
+      // Pré-carrega imagem principal (ou capas do wrap-up)
+      let mainCoverImg = null;
+      let wrapupBooks = [];
+      let wrapupImages = [];
 
       if (storyMode === 'wrapup') {
-        drawWrapup();
-        return;
+        const period = document.getElementById('story-wrapup-period')?.value || 'month';
+        const year = Number(document.getElementById('story-wrapup-year')?.value || new Date().getFullYear());
+        const month = Number(document.getElementById('story-wrapup-month')?.value || new Date().getMonth());
+        wrapupBooks = state.books.filter(b => {
+          if (b.status !== 'Lido') return false;
+          const refDate = b.finishDate || toLocalISO(new Date(b.createdAt || Date.now()));
+          const y = Number(refDate.slice(0, 4));
+          if (y !== year) return false;
+          if (period === 'month') {
+            const m = Number(refDate.slice(5, 7)) - 1;
+            return m === month;
+          }
+          return true;
+        });
+        const topCovers = wrapupBooks.slice(0, 6);
+        const results = await Promise.all(topCovers.map(b => loadCanvasImage(b.coverUrl)));
+        if (token !== storyRenderToken) return;
+        wrapupImages = results.map(r => {
+          if (r.tainted) corsTainted = true;
+          return r.img;
+        });
+        mainCoverImg = wrapupImages.find(Boolean) || null;
+      } else if (book && book.coverUrl) {
+        const res = await loadCanvasImage(book.coverUrl);
+        if (token !== storyRenderToken) return;
+        mainCoverImg = res.img;
+        corsTainted = res.tainted;
       }
 
-      const b = state.books.find(x => x.id === document.getElementById('story-book-select').value) || state.books[0];
-      if (!b) return;
+      if (corsWarn) corsWarn.classList.toggle('hidden', !corsTainted);
 
-      const drawTextContent = () => {
-        ctx.textAlign = 'center';
-        if (storyMode === 'quote') {
-          const quote = document.getElementById('story-quote-text').value.trim() || b.quote || 'Adicione uma citação para destacar aqui.';
-          ctx.fillStyle = starColor;
-          ctx.font = 'bold 140px Fraunces, Georgia, serif';
-          ctx.fillText('“', W / 2, 560);
-          ctx.fillStyle = fg;
-          ctx.font = 'italic 54px Lora, Georgia, serif';
-          const endY = wrapCanvasLines(ctx, quote, W / 2, 660, W - 200, 76, 8);
-          ctx.fillStyle = fgSoft;
-          ctx.font = 'bold 40px Fraunces, Georgia, serif';
-          wrapCanvasLines(ctx, b.title, W / 2, endY + 90, W - 200, 52, 2);
-          ctx.font = '500 32px Inter, sans-serif';
-          ctx.fillText(b.author || '', W / 2, endY + 195);
-          drawFooter();
-          return;
+      // Paleta de texto do tema escolhido
+      const isLight = storyTheme === 'cream';
+      const textMain = isLight ? '#2C2825' : '#FAF7F2';
+      const textSub = isLight ? '#7A7067' : 'rgba(250, 247, 242, 0.78)';
+      const cardFill = isLight ? 'rgba(255, 253, 249, 0.94)' : 'rgba(255, 255, 255, 0.12)';
+      const cardBorder = isLight ? 'rgba(230, 222, 211, 0.95)' : 'rgba(255, 255, 255, 0.22)';
+
+      // 1) Fundo
+      ctx.clearRect(0, 0, W, H);
+      if (storyTheme === 'cream') {
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, '#FAF7F2');
+        grad.addColorStop(1, '#EFE7DB');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = `rgba(${accentTriplet}, 0.08)`;
+        ctx.beginPath();
+        ctx.arc(W - 120, 220, 320, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(100, H - 180, 280, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (storyTheme === 'accent') {
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, `rgb(${accentTriplet})`);
+        grad.addColorStop(1, `rgb(${accentDarkTriplet})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      } else if (storyTheme === 'minimal') {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#1D1917');
+        grad.addColorStop(1, '#0F0D0C');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        // blur
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, '#2B2420');
+        grad.addColorStop(1, '#141110');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+        if (mainCoverImg) {
+          ctx.save();
+          ctx.filter = 'blur(42px) brightness(0.5)';
+          const scale = Math.max(W / mainCoverImg.width, H / mainCoverImg.height) * 1.12;
+          const dw = mainCoverImg.width * scale;
+          const dh = mainCoverImg.height * scale;
+          ctx.drawImage(mainCoverImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          ctx.restore();
+        } else if (book) {
+          const [c1, c2] = hashGradient(book.title);
+          const bg = ctx.createLinearGradient(0, 0, W, H);
+          bg.addColorStop(0, c1);
+          bg.addColorStop(1, c2);
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(0, 0, W, H);
         }
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(0, 0, W, H);
+      }
 
-        // Modo Card do Livro
-        ctx.fillStyle = fgSoft;
-        ctx.font = '600 30px Inter, sans-serif';
-        ctx.fillText(b.status.toUpperCase(), W / 2, 165);
+      // 2) Cabeçalho editorial
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = textSub;
+      ctx.font = '600 28px Inter, sans-serif';
+      ctx.fillText(appTitle.toUpperCase(), W / 2, 132);
 
-        ctx.fillStyle = fg;
-        ctx.font = 'bold 64px Fraunces, Georgia, serif';
-        const nextY = wrapCanvasLines(ctx, b.title, W / 2, 1180, W - 180, 76, 2);
-        ctx.fillStyle = fgSoft;
-        ctx.font = '500 38px Inter, sans-serif';
-        ctx.fillText(b.author || '', W / 2, nextY + 35);
+      // 3) Conteúdo por modo
+      if (storyMode === 'book' && book) {
+        const cw = 540;
+        const ch = 810;
+        const cx = (W - cw) / 2;
+        const cy = 240;
 
-        if (b.rating > 0) {
-          ctx.fillStyle = starColor;
-          ctx.font = 'bold 58px Inter, sans-serif';
-          ctx.fillText('★'.repeat(Math.round(b.rating)) + '☆'.repeat(5 - Math.round(b.rating)), W / 2, nextY + 125);
-        } else {
-          ctx.fillStyle = starColor;
-          ctx.font = 'bold 46px Inter, sans-serif';
-          ctx.fillText(`${getBookPercent(b)}% concluído`, W / 2, nextY + 120);
-        }
-
-        if (b.quote) {
-          ctx.fillStyle = fgSoft;
-          ctx.font = 'italic 36px Lora, Georgia, serif';
-          wrapCanvasLines(ctx, `“${b.quote}”`, W / 2, nextY + 215, W - 220, 50, 3);
-        }
-        drawFooter();
-      };
-
-      const drawCoverPlaceholder = () => {
-        const [c1, c2] = hashGradient(b.title);
-        const cg = ctx.createLinearGradient(250, 250, 830, 1050);
-        cg.addColorStop(0, c1);
-        cg.addColorStop(1, c2);
         ctx.save();
-        drawRoundedRect(ctx, 270, 240, 540, 810, 36);
-        ctx.fillStyle = cg;
+        ctx.shadowColor = 'rgba(0,0,0,0.4)';
+        ctx.shadowBlur = 48;
+        ctx.shadowOffsetY = 22;
+        drawRoundedRect(ctx, cx, cy, cw, ch, 36);
+        ctx.fillStyle = '#222';
+        ctx.fill();
+        ctx.restore();
+
+        if (mainCoverImg) {
+          ctx.save();
+          drawRoundedRect(ctx, cx, cy, cw, ch, 36);
+          ctx.clip();
+          const sc = Math.max(cw / mainCoverImg.width, ch / mainCoverImg.height);
+          const iw = mainCoverImg.width * sc;
+          const ih = mainCoverImg.height * sc;
+          ctx.drawImage(mainCoverImg, cx + (cw - iw) / 2, cy + (ch - ih) / 2, iw, ih);
+          ctx.restore();
+        } else {
+          drawEditorialCoverFallback(ctx, cx, cy, cw, ch, book, 36);
+        }
+
+        // Badge de status
+        const badgeText = book.status.toUpperCase();
+        ctx.font = '700 26px Inter, sans-serif';
+        const bw = Math.max(220, ctx.measureText(badgeText).width + 64);
+        drawRoundedRect(ctx, (W - bw) / 2, 1106, bw, 58, 29);
+        ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.2)' : `rgb(${accentTriplet})`;
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 56px Fraunces, Georgia, serif';
-        wrapCanvasLines(ctx, b.title, W / 2, 590, 440, 68, 4);
-        ctx.restore();
-      };
+        ctx.fillText(badgeText, W / 2, 1135);
 
-      drawBaseBg();
-      if (storyMode === 'quote') {
-        drawTextContent();
-        return;
-      }
+        // Título & Autor
+        ctx.fillStyle = textMain;
+        ctx.font = `700 62px "${displayFont}", Georgia, serif`;
+        const tLines = wrapCanvasText(ctx, book.title, 900, 2);
+        let ty = 1245;
+        tLines.forEach(ln => {
+          ctx.fillText(ln, W / 2, ty);
+          ty += 74;
+        });
 
-      if (b.coverUrl) {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          drawBaseBg();
-          if (storyTheme === 'blur') {
-            ctx.save();
-            ctx.filter = 'blur(42px)';
-            ctx.globalAlpha = 0.48;
-            ctx.drawImage(img, -80, -80, W + 160, H + 160);
-            ctx.restore();
-            ctx.fillStyle = 'rgba(18,16,14,0.45)';
-            ctx.fillRect(0, 0, W, H);
-          }
-          ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,0.4)';
-          ctx.shadowBlur = 50;
-          ctx.shadowOffsetY = 24;
-          drawRoundedRect(ctx, 270, 240, 540, 810, 32);
-          ctx.clip();
-          ctx.drawImage(img, 270, 240, 540, 810);
-          ctx.restore();
-          drawTextContent();
-        };
-        img.onerror = () => {
-          warn.classList.remove('hidden');
-          drawBaseBg();
-          drawCoverPlaceholder();
-          drawTextContent();
-        };
-        img.src = b.coverUrl;
+        ctx.fillStyle = textSub;
+        ctx.font = '500 36px Inter, sans-serif';
+        ctx.fillText(book.author || '', W / 2, ty + 14);
+
+        // Estrelas / Progresso
+        const pct = getBookPercent(book);
+        if (book.rating > 0) {
+          const stars = '★'.repeat(Math.round(book.rating)) + '☆'.repeat(5 - Math.round(book.rating));
+          ctx.font = '700 54px Inter, sans-serif';
+          ctx.fillStyle = isLight ? '#D49B3A' : '#F4C96B';
+          ctx.fillText(stars, W / 2, ty + 104);
+        } else if (pct > 0 && pct < 100) {
+          const barW = 580;
+          const barX = (W - barW) / 2;
+          const barY = ty + 88;
+          drawRoundedRect(ctx, barX, barY, barW, 20, 10);
+          ctx.fillStyle = isLight ? 'rgba(44,40,37,0.12)' : 'rgba(255,255,255,0.2)';
+          ctx.fill();
+          drawRoundedRect(ctx, barX, barY, Math.max(20, (barW * pct) / 100), 20, 10);
+          ctx.fillStyle = storyTheme === 'accent' ? '#FFFFFF' : `rgb(${accentTriplet})`;
+          ctx.fill();
+          ctx.font = '600 30px Inter, sans-serif';
+          ctx.fillStyle = textSub;
+          const pLabel = book.progressUnit === 'pages' && book.totalPages > 0
+            ? `${book.currentPage || 0} de ${book.totalPages} páginas (${pct}%)`
+            : `${pct}% concluído`;
+          ctx.fillText(pLabel, W / 2, barY + 62);
+        }
+
+        // Tags
+        if (book.tags && book.tags.length) {
+          const tagLine = book.tags.slice(0, 3).join(' · ');
+          ctx.font = '600 28px Inter, sans-serif';
+          ctx.fillStyle = textSub;
+          ctx.fillText(tagLine, W / 2, 1625);
+        }
+      } else if (storyMode === 'quote' && book) {
+        const rawQuote = (document.getElementById('story-quote-text')?.value || book.quote || 'Adicione uma frase marcante para destacar aqui.').trim();
+        drawRoundedRect(ctx, 90, 290, W - 180, 1210, 44);
+        ctx.fillStyle = cardFill;
+        ctx.fill();
+        ctx.strokeStyle = cardBorder;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.55)' : `rgb(${accentTriplet})`;
+        ctx.font = `700 180px "${displayFont}", Georgia, serif`;
+        ctx.fillText('“', W / 2, 430);
+
+        ctx.fillStyle = textMain;
+        const qSize = rawQuote.length > 200 ? 44 : rawQuote.length > 110 ? 50 : 58;
+        ctx.font = `600 ${qSize}px "${displayFont}", Georgia, serif`;
+        const qLines = wrapCanvasText(ctx, rawQuote, W - 300, 9);
+        const qStep = Math.round(qSize * 1.42);
+        let qy = 820 - ((qLines.length - 1) * qStep) / 2;
+        qLines.forEach(ln => {
+          ctx.fillText(ln, W / 2, qy);
+          qy += qStep;
+        });
+
+        // Linha divisória + livro
+        ctx.fillStyle = isLight ? 'rgba(44,40,37,0.18)' : 'rgba(255,255,255,0.28)';
+        ctx.fillRect(W / 2 - 70, 1240, 140, 3);
+
+        ctx.fillStyle = textMain;
+        ctx.font = '700 34px Inter, sans-serif';
+        wrapCanvasText(ctx, book.title, W - 260, 2).forEach((ln, idx) => {
+          ctx.fillText(ln, W / 2, 1315 + idx * 44);
+        });
+        ctx.fillStyle = textSub;
+        ctx.font = '500 28px Inter, sans-serif';
+        ctx.fillText(book.author || '', W / 2, 1398);
       } else {
-        drawCoverPlaceholder();
-        drawTextContent();
+        // Wrap-up
+        const period = document.getElementById('story-wrapup-period')?.value || 'month';
+        const year = Number(document.getElementById('story-wrapup-year')?.value || new Date().getFullYear());
+        const month = Number(document.getElementById('story-wrapup-month')?.value || new Date().getMonth());
+        const heading = period === 'year' ? `Wrap-up ${year}` : `${MONTH_NAMES[month]} ${year}`;
+
+        ctx.fillStyle = textMain;
+        ctx.font = `700 76px "${displayFont}", Georgia, serif`;
+        ctx.fillText(heading, W / 2, 260);
+
+        const pagesSum = wrapupBooks.reduce((s, b) => s + Number(b.totalPages || 0), 0);
+        const rated = wrapupBooks.filter(b => b.rating > 0);
+        const avg = rated.length ? (rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1) : '—';
+
+        // Cartões KPI
+        const stats = [
+          { label: 'LIVROS', value: String(wrapupBooks.length) },
+          { label: 'PÁGINAS', value: pagesSum.toLocaleString('pt-BR') },
+          { label: 'MÉDIA', value: avg }
+        ];
+        const kw = 280;
+        const gap = 30;
+        const startX = (W - (kw * 3 + gap * 2)) / 2;
+        stats.forEach((st, i) => {
+          const sx = startX + i * (kw + gap);
+          drawRoundedRect(ctx, sx, 345, kw, 165, 28);
+          ctx.fillStyle = cardFill;
+          ctx.fill();
+          ctx.strokeStyle = cardBorder;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = textMain;
+          ctx.font = `700 58px "${displayFont}", Georgia, serif`;
+          ctx.fillText(st.value, sx + kw / 2, 415);
+
+          ctx.fillStyle = textSub;
+          ctx.font = '700 22px Inter, sans-serif';
+          ctx.fillText(st.label, sx + kw / 2, 472);
+        });
+
+        // Grade de capas (até 6)
+        const shown = wrapupBooks.slice(0, 6);
+        if (!shown.length) {
+          drawRoundedRect(ctx, 120, 620, W - 240, 680, 36);
+          ctx.fillStyle = cardFill;
+          ctx.fill();
+          ctx.fillStyle = textSub;
+          ctx.font = '600 36px Inter, sans-serif';
+          ctx.fillText('Nenhum livro concluído', W / 2, 935);
+          ctx.fillText('neste período ainda.', W / 2, 985);
+        } else {
+          const cols = shown.length <= 2 ? shown.length : 3;
+          const cw = cols === 1 ? 380 : cols === 2 ? 320 : 250;
+          const ch = Math.round(cw * 1.5);
+          const cgx = 40;
+          const cgy = 48;
+          const rows = Math.ceil(shown.length / cols);
+          const gridW = cols * cw + (cols - 1) * cgx;
+          const gridH = rows * ch + (rows - 1) * cgy;
+          const gx0 = (W - gridW) / 2;
+          const gy0 = 590 + Math.max(0, (890 - gridH) / 2);
+
+          shown.forEach((b, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const bx = gx0 + col * (cw + cgx);
+            const by = gy0 + row * (ch + cgy);
+            const img = wrapupImages[idx];
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.32)';
+            ctx.shadowBlur = 24;
+            ctx.shadowOffsetY = 12;
+            drawRoundedRect(ctx, bx, by, cw, ch, 22);
+            ctx.fillStyle = '#222';
+            ctx.fill();
+            ctx.restore();
+
+            if (img) {
+              ctx.save();
+              drawRoundedRect(ctx, bx, by, cw, ch, 22);
+              ctx.clip();
+              const sc = Math.max(cw / img.width, ch / img.height);
+              const iw = img.width * sc;
+              const ih = img.height * sc;
+              ctx.drawImage(img, bx + (cw - iw) / 2, by + (ch - ih) / 2, iw, ih);
+              ctx.restore();
+            } else {
+              drawEditorialCoverFallback(ctx, bx, by, cw, ch, b, 22);
+            }
+          });
+        }
       }
+
+      // 4) Rodapé
+      if (includeHandle && handle) {
+        ctx.fillStyle = textSub;
+        ctx.font = '600 32px Inter, sans-serif';
+        ctx.fillText(handle, W / 2, 1785);
+      }
+      ctx.fillStyle = isLight ? 'rgba(122,112,103,0.7)' : 'rgba(250,247,242,0.52)';
+      ctx.font = '500 22px Inter, sans-serif';
+      ctx.fillText(toLocalISO().split('-').reverse().join('/'), W / 2, 1835);
     }
 
-    function downloadStoryPNG() {
-      try {
-        const a = document.createElement('a');
-        a.download = `story-${storyMode}-${toLocalISO()}.png`;
-        a.href = document.getElementById('story-canvas').toDataURL('image/png');
-        a.click();
-        toast('PNG baixado com sucesso!');
-      } catch (e) {
-        document.getElementById('story-cors-warning').classList.remove('hidden');
-        toast('Capa externa bloqueou a exportação. Tente outro estilo ou troque a URL da capa.', 'error');
-      }
-    }
-
-    function shareStoryPNG() {
-      const canvas = document.getElementById('story-canvas');
-      try {
-        canvas.toBlob(async blob => {
-          if (navigator.share && blob) {
-            try {
-              const file = new File([blob], 'story-leitura.png', { type: 'image/png' });
-              await navigator.share({ files: [file], title: state.profile.appTitle || 'Meu Diário de Leitura' });
-              return;
-            } catch (err) {}
+    function getStoryCanvasBlob() {
+      return new Promise((resolve, reject) => {
+        try {
+          const canvas = document.getElementById('story-canvas');
+          if (!canvas) {
+            reject(new Error('Canvas não encontrado'));
+            return;
           }
-          downloadStoryPNG();
-        }, 'image/png');
-      } catch (e) {
-        toast('Não foi possível compartilhar esta imagem. Tente baixar o PNG.', 'error');
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error('Falha ao gerar PNG'));
+          }, 'image/png');
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function downloadStoryPNG() {
+      try {
+        const blob = await getStoryCanvasBlob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `story-leitura-${storyMode}-${toLocalISO()}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast('Story baixado em PNG!');
+      } catch (err) {
+        toast('Não foi possível exportar o PNG. Tente trocar para um estilo sem capa externa.', 'error');
       }
     }
 
-    // ==================== BACKUP & LOTE ====================
+    async function shareStoryPNG() {
+      try {
+        const blob = await getStoryCanvasBlob();
+        const file = new File([blob], `story-leitura-${toLocalISO()}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: state.profile?.appTitle || 'Meu Diário de Leitura'
+          });
+          return;
+        }
+        await downloadStoryPNG();
+        toast('Compartilhamento direto indisponível aqui — baixamos o PNG para você!');
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        toast('Não foi possível compartilhar. Tente baixar o PNG.', 'error');
+      }
+    }
+
+    // ==================== BACKUP & DADOS ====================
     function openBackupModal() {
       clearDataArmed = false;
-      const btn = document.getElementById('clear-data-btn');
-      btn.textContent = 'Limpar tudo';
-      btn.className = 'px-3 py-1.5 rounded-xl border border-red-300 text-red-600 text-xs font-semibold hover:bg-red-50 transition';
+      const btn = document.getElementById('reset-all-btn');
+      if (btn) {
+        btn.textContent = 'Apagar tudo';
+        btn.className = 'px-3 py-2 rounded-xl border border-red-300 text-red-600 text-xs font-semibold hover:bg-red-50 transition';
+      }
       document.getElementById('backup-modal').classList.remove('hidden');
       refreshIcons();
     }
-    function closeBackupModal() { document.getElementById('backup-modal').classList.add('hidden'); }
+
+    function closeBackupModal() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    }
 
     function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `diario-de-leitura-${toLocalISO()}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast('Backup JSON exportado!');
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `meu-diario-de-leitura-${toLocalISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast('Backup exportado!');
+      } catch (err) {
+        toast('Erro ao exportar backup.', 'error');
+      }
     }
 
     function importBackupJSON(input) {
@@ -3061,14 +3391,18 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!Array.isArray(parsed.books)) {
+            toast('Arquivo JSON inválido: lista de livros não encontrada.', 'error');
+            return;
+          }
           const base = defaultState();
           state = {
             ...base,
             ...parsed,
             profile: { ...base.profile, ...(parsed.profile || {}) },
             goals: { ...base.goals, ...(parsed.goals || {}) },
-            books: Array.isArray(parsed.books) ? parsed.books.map(normalizeBook) : [],
+            books: parsed.books.map(normalizeBook),
             sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
             checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : []
           };
@@ -3076,50 +3410,445 @@
           applyCustomization();
           updateCheckInUI();
           renderBooks();
-          renderStats();
-          renderSessions();
-          renderProfile();
+          if (activeTab === 'frequencia') renderStats();
+          if (activeTab === 'sessoes') renderSessions();
+          if (activeTab === 'perfil') renderProfile();
           closeBackupModal();
-          toast('Backup restaurado com sucesso!');
+          toast(`Backup importado (${state.books.length} livros)!`);
         } catch (err) {
-          toast('Arquivo JSON inválido.', 'error');
+          toast('Não foi possível ler este backup JSON.', 'error');
+        } finally {
+          input.value = '';
         }
       };
       reader.readAsText(file);
-      input.value = '';
     }
 
-    function confirmClearAllData() {
-      const btn = document.getElementById('clear-data-btn');
+    function resetAllData() {
+      const btn = document.getElementById('reset-all-btn');
       if (!clearDataArmed) {
         clearDataArmed = true;
-        btn.textContent = 'Confirmar limpeza?';
-        btn.className = 'px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-semibold transition';
+        if (btn) {
+          btn.textContent = 'Confirmar limpeza?';
+          btn.className = 'px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold transition';
+        }
         return;
       }
       state = {
-        profile: defaultState().profile,
-        goals: { [new Date().getFullYear()]: 12 },
+        ...defaultState(),
         books: [],
         sessions: [],
-        checkIns: []
+        checkIns: [],
+        goals: { [new Date().getFullYear()]: 12 }
       };
+      clearDataArmed = false;
       saveState();
-      applyCustomization();
       updateCheckInUI();
       renderBooks();
-      renderStats();
-      renderSessions();
-      renderProfile();
+      if (activeTab === 'frequencia') renderStats();
+      if (activeTab === 'sessoes') renderSessions();
+      if (activeTab === 'perfil') renderProfile();
       closeBackupModal();
-      toast('Todos os dados foram limpos.');
+      toast('Todos os dados foram apagados.');
     }
 
-    function openBatchModal() { document.getElementById('batch-modal').classList.remove('hidden'); refreshIcons(); }
+    // ==================== IMPORTAÇÃO DO SKOOB / LOTE ====================
+    let parsedSkoobItems = [];
+    let activeImportTab = 'skoob';
+
+    function openBatchModal(tab = 'skoob') {
+      setImportTab(tab);
+      updateSkoobPreview();
+      document.getElementById('batch-modal').classList.remove('hidden');
+      refreshIcons();
+    }
     function closeBatchModal() { document.getElementById('batch-modal').classList.add('hidden'); }
+
+    function setImportTab(tab) {
+      activeImportTab = tab === 'lote' ? 'lote' : 'skoob';
+      document.getElementById('import-panel-skoob').classList.toggle('hidden', activeImportTab !== 'skoob');
+      document.getElementById('import-panel-lote').classList.toggle('hidden', activeImportTab !== 'lote');
+      document.getElementById('import-tab-skoob').className = `py-2 rounded-lg transition ${
+        activeImportTab === 'skoob' ? 'bg-paper text-charcoal shadow-sm' : 'text-muted hover:text-charcoal'
+      }`;
+      document.getElementById('import-tab-lote').className = `py-2 rounded-lg transition ${
+        activeImportTab === 'lote' ? 'bg-paper text-charcoal shadow-sm' : 'text-muted hover:text-charcoal'
+      }`;
+    }
+
+    function clearSkoobInput() {
+      document.getElementById('skoob-textarea').value = '';
+      document.getElementById('skoob-file-input').value = '';
+      parsedSkoobItems = [];
+      updateSkoobPreview();
+    }
+
+    function handleSkoobFile(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const buffer = reader.result;
+          let text = new TextDecoder('utf-8').decode(buffer);
+          // Fallback para arquivos CSV salvos em Windows-1252 / Excel BR
+          if (text.includes('\uFFFD')) {
+            try { text = new TextDecoder('windows-1252').decode(buffer); } catch (e) {}
+          }
+          document.getElementById('skoob-textarea').value = text.replace(/^\uFEFF/, '');
+          updateSkoobPreview();
+          toast(`Arquivo "${file.name}" carregado!`);
+        } catch (err) {
+          toast('Não foi possível ler este arquivo.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function normalizeHeaderKey(s) {
+      return String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function cleanIsbnValue(raw) {
+      return String(raw || '').replace(/^=+/, '').replace(/[^0-9Xx]/g, '');
+    }
+
+    function normalizeSkoobStatus(raw, fallback = 'Quero ler') {
+      const s = normalizeHeaderKey(raw);
+      if (!s) return fallback;
+      if (s === '1') return 'Lido';
+      if (s === '2' || s === '4') return 'Lendo';
+      if (s === '3') return 'Quero ler';
+      if (s === '5') return 'Abandonado';
+      if (s.includes('abandon') || s.includes('desist') || s.includes('largu')) return 'Abandonado';
+      if (s.includes('lendo') || s.includes('relendo') || s.includes('reading')) return 'Lendo';
+      if (s.includes('quero') || s.includes('desej') || s.includes('to read') || s.includes('vou ler') || s.includes('lista')) return 'Quero ler';
+      if (s.includes('lido') || s.includes('read') || s.includes('conclui') || s.includes('finaliz')) return 'Lido';
+      return fallback;
+    }
+
+    function normalizeImportedRating(raw) {
+      if (raw === undefined || raw === null || raw === '') return 0;
+      const num = parseFloat(String(raw).replace(',', '.').replace(/[^0-9.]/g, ''));
+      if (!isFinite(num) || num <= 0) return 0;
+      return Math.min(5, Math.round(num * 10) / 10);
+    }
+
+    function normalizeImportedDate(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+      const br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (br) return `${br[3]}-${br[2].padStart(2, '0')}-${br[1].padStart(2, '0')}`;
+      const gr = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+      if (gr) return `${gr[1]}-${gr[2].padStart(2, '0')}-${gr[3].padStart(2, '0')}`;
+      return '';
+    }
+
+    function normalizeImportedBool(raw) {
+      if (raw === true || raw === 1) return true;
+      return /^(1|true|sim|yes|s|y|favorito|fav)$/i.test(String(raw || '').trim());
+    }
+
+    function normalizeCoverUrl(raw) {
+      let url = String(raw || '').trim();
+      if (!url) return '';
+      if (url.startsWith('//')) url = 'https:' + url;
+      return url;
+    }
+
+    function detectCsvDelimiter(line) {
+      const counts = { ';': 0, ',': 0, '\t': 0 };
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQuotes = !inQuotes;
+        else if (!inQuotes && Object.prototype.hasOwnProperty.call(counts, ch)) counts[ch]++;
+      }
+      if (counts['\t'] > 0 && counts['\t'] >= counts[';'] && counts['\t'] >= counts[',']) return '\t';
+      if (counts[';'] > 0 && counts[';'] >= counts[',']) return ';';
+      if (counts[','] > 0) return ',';
+      return '';
+    }
+
+    // Parser CSV completo com suporte a campos entre aspas e quebras de linha internas
+    function parseCsvRows(text, delimiter) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === delimiter) {
+          row.push(field.trim());
+          field = '';
+        } else if (ch === '\r' && next === '\n') {
+          row.push(field.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+          field = '';
+          i++;
+        } else if (ch === '\n' || ch === '\r') {
+          row.push(field.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += ch;
+        }
+      }
+      row.push(field.trim());
+      if (row.some(c => c !== '')) rows.push(row);
+      return rows;
+    }
+
+    function pickField(normObj, aliases) {
+      for (const a of aliases) {
+        if (Object.prototype.hasOwnProperty.call(normObj, a) && normObj[a] !== undefined && normObj[a] !== null && String(normObj[a]).trim() !== '') {
+          return normObj[a];
+        }
+      }
+      return '';
+    }
+
+    function mapSkoobRecord(rawObj, fallbackStatus) {
+      const norm = {};
+      Object.entries(rawObj || {}).forEach(([k, v]) => {
+        norm[normalizeHeaderKey(k)] = v;
+      });
+      // Algumas exportações JSON do Skoob aninham os dados em "edicao"
+      if (rawObj && typeof rawObj.edicao === 'object' && rawObj.edicao) {
+        Object.entries(rawObj.edicao).forEach(([k, v]) => {
+          const nk = normalizeHeaderKey(k);
+          if (!(nk in norm) || norm[nk] === '') norm[nk] = v;
+        });
+      }
+
+      const title = String(pickField(norm, ['titulo', 'title', 'nome', 'nome portugues', 'livro', 'book title'])).trim();
+      if (!title) return null;
+
+      const author = String(pickField(norm, ['autor', 'author', 'autores', 'authors'])).trim();
+      const totalPages = Math.max(0, parseInt(String(pickField(norm, ['paginas', 'pages', 'number of pages', 'total paginas', 'qtd paginas', 'numero paginas', 'totalpages'])).replace(/[^0-9]/g, ''), 10) || 0);
+      const currentPage = Math.max(0, parseInt(String(pickField(norm, ['pagina atual', 'paginas lidas', 'current page', 'currentpage', 'pagina', 'lido ate'])).replace(/[^0-9]/g, ''), 10) || 0);
+      const rawPercent = pickField(norm, ['porcentagem', 'progresso', 'percent', 'progresspercent', 'percentual']);
+      const progressPercent = rawPercent !== '' ? Math.max(0, Math.min(100, parseInt(String(rawPercent).replace(/[^0-9]/g, ''), 10) || 0)) : (totalPages > 0 ? Math.min(100, Math.round((currentPage / totalPages) * 100)) : 0);
+
+      const statusRaw = pickField(norm, ['status', 'estante', 'shelf', 'exclusive shelf', 'situacao', 'tipo', 'estado']);
+      const status = normalizeSkoobStatus(statusRaw, fallbackStatus);
+      const rating = normalizeImportedRating(pickField(norm, ['nota', 'ranking', 'rating', 'my rating', 'avaliacao', 'estrelas']));
+      const favorite = normalizeImportedBool(pickField(norm, ['favorito', 'favorite', 'fav']));
+      const isbn = cleanIsbnValue(pickField(norm, ['isbn', 'isbn13', 'isbn10', 'isbn 13', 'isbn 10']));
+      const coverUrl = normalizeCoverUrl(pickField(norm, ['capa grande', 'capa media', 'capa', 'coverurl', 'cover url', 'cover', 'imagem', 'url capa', 'img']));
+      const finishDate = normalizeImportedDate(pickField(norm, ['data leitura', 'data termino', 'data conclusao', 'date read', 'dt leitura', 'finish date', 'finishdate', 'lido em']));
+      const startDate = normalizeImportedDate(pickField(norm, ['data inicio', 'start date', 'startdate', 'dt inicio', 'iniciado em']));
+      const genre = String(pickField(norm, ['genero', 'genre', 'categoria', 'assunto'])).trim();
+      const series = String(pickField(norm, ['serie', 'series', 'colecao'])).trim();
+      const quote = String(pickField(norm, ['citacao', 'quote', 'frase'])).trim();
+      const notes = String(pickField(norm, ['resenha', 'review', 'my review', 'notas', 'notes', 'comentario', 'observacoes'])).trim();
+
+      return normalizeBook({
+        title,
+        author,
+        totalPages,
+        currentPage,
+        progressUnit: rawPercent !== '' && currentPage === 0 ? 'percent' : 'pages',
+        progressPercent,
+        status,
+        rating,
+        favorite,
+        isbn,
+        coverUrl,
+        finishDate,
+        startDate,
+        genre,
+        series,
+        quote,
+        notes
+      });
+    }
+
+    function parseSkoobText(raw, fallbackStatus = 'Quero ler') {
+      const clean = String(raw || '').replace(/^\uFEFF/, '').trim();
+      if (!clean) return [];
+
+      // 1) JSON do Skoob / extensões
+      if (clean.startsWith('[') || clean.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(clean);
+          const list = Array.isArray(parsed)
+            ? parsed
+            : (parsed.books || parsed.estante || parsed.livros || parsed.response || parsed.data || []);
+          if (Array.isArray(list)) {
+            return list.map(item => mapSkoobRecord(item, fallbackStatus)).filter(Boolean);
+          }
+        } catch (err) {}
+      }
+
+      // 2) CSV / TSV com cabeçalho
+      const firstLine = clean.split(/\r?\n/).find(l => l.trim()) || '';
+      const delim = detectCsvDelimiter(firstLine);
+      if (delim) {
+        const normHeader = normalizeHeaderKey(firstLine);
+        const looksLikeHeader = /(titulo|title|nome|livro|autor|author|paginas|pages|status|estante|shelf|isbn|nota|ranking)/.test(normHeader);
+        if (looksLikeHeader) {
+          const rows = parseCsvRows(clean, delim);
+          if (rows.length >= 2) {
+            const headers = rows[0];
+            return rows.slice(1).map(cols => {
+              const obj = {};
+              headers.forEach((h, i) => { obj[h] = cols[i] ?? ''; });
+              return mapSkoobRecord(obj, fallbackStatus);
+            }).filter(Boolean);
+          }
+        }
+      }
+
+      // 3) Fallback: lista simples / texto copiado
+      return clean.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+        const parts = line.split(/\s+-\s+|\s+—\s+|\s*\|\s*|;/).map(p => p.trim());
+        const title = parts[0] || '';
+        if (!title) return null;
+        const author = parts[1] || '';
+        const extraStatus = parts[2] ? normalizeSkoobStatus(parts[2], fallbackStatus) : fallbackStatus;
+        return normalizeBook({ title, author, status: extraStatus });
+      }).filter(Boolean);
+    }
+
+    function findExistingBookMatch(item) {
+      const t = item.title.trim().toLowerCase();
+      const isbn = cleanIsbnValue(item.isbn);
+      return state.books.find(b =>
+        b.title.trim().toLowerCase() === t ||
+        (isbn && isbn.length >= 10 && cleanIsbnValue(b.isbn) === isbn)
+      );
+    }
+
+    function updateSkoobPreview() {
+      const raw = document.getElementById('skoob-textarea')?.value || '';
+      const fallbackStatus = document.getElementById('skoob-default-status')?.value || 'Quero ler';
+      const mergeExisting = Boolean(document.getElementById('skoob-merge-existing')?.checked);
+      const box = document.getElementById('skoob-preview-box');
+      const summary = document.getElementById('skoob-preview-summary');
+      const listEl = document.getElementById('skoob-preview-list');
+      const btn = document.getElementById('skoob-import-btn');
+
+      parsedSkoobItems = parseSkoobText(raw, fallbackStatus);
+      if (!parsedSkoobItems.length) {
+        box.classList.add('hidden');
+        btn.textContent = 'Importar';
+        return;
+      }
+
+      let newCount = 0;
+      let existingCount = 0;
+      parsedSkoobItems.forEach(item => {
+        if (findExistingBookMatch(item)) existingCount++;
+        else newCount++;
+      });
+
+      const actionParts = [];
+      if (newCount > 0) actionParts.push(`${newCount} novo(s)`);
+      if (existingCount > 0) actionParts.push(mergeExisting ? `${existingCount} para atualizar` : `${existingCount} ignorado(s)`);
+
+      summary.textContent = `${parsedSkoobItems.length} livro(s) detectado(s) · ${actionParts.join(', ')}`;
+      listEl.innerHTML = parsedSkoobItems.slice(0, 5).map(b => {
+        const exists = Boolean(findExistingBookMatch(b));
+        const tag = exists
+          ? (mergeExisting ? '<span class="text-mustard font-semibold">atualizar</span>' : '<span class="text-muted">já existe</span>')
+          : '<span class="text-sage font-semibold">novo</span>';
+        return `<li class="flex items-center justify-between gap-2"><span class="truncate"><strong class="text-charcoal">${esc(b.title)}</strong>${b.author ? ` · ${esc(b.author)}` : ''} (${esc(b.status)})</span><span class="shrink-0">${tag}</span></li>`;
+      }).join('') + (parsedSkoobItems.length > 5 ? `<li class="text-[10px] opacity-80">... e mais ${parsedSkoobItems.length - 5} livro(s)</li>` : '');
+
+      box.classList.remove('hidden');
+      btn.textContent = `Importar (${newCount + (mergeExisting ? existingCount : 0)})`;
+    }
+
+    function runSkoobImport() {
+      updateSkoobPreview();
+      if (!parsedSkoobItems.length) {
+        toast('Selecione um arquivo ou cole sua lista do Skoob primeiro.');
+        return;
+      }
+      const mergeExisting = Boolean(document.getElementById('skoob-merge-existing')?.checked);
+      let added = 0;
+      let updated = 0;
+      let hasMissingCover = false;
+
+      parsedSkoobItems.forEach((item, idx) => {
+        const match = findExistingBookMatch(item);
+        if (match) {
+          if (!mergeExisting) return;
+          if (item.author && !match.author) match.author = item.author;
+          if (item.genre && !match.genre) match.genre = item.genre;
+          if (item.series && !match.series) match.series = item.series;
+          if (item.isbn && !match.isbn) match.isbn = item.isbn;
+          if (item.coverUrl && !match.coverUrl) match.coverUrl = item.coverUrl;
+          if (item.totalPages > 0 && (!match.totalPages || item.totalPages > match.totalPages)) match.totalPages = item.totalPages;
+          if (item.status) match.status = item.status;
+          if (item.status === 'Lido') {
+            match.progressPercent = 100;
+            if (match.totalPages > 0) match.currentPage = match.totalPages;
+          } else if (item.currentPage > 0) {
+            match.currentPage = item.currentPage;
+            if (match.totalPages > 0) match.progressPercent = Math.min(100, Math.round((match.currentPage / match.totalPages) * 100));
+          } else if (item.progressPercent > 0) {
+            match.progressPercent = item.progressPercent;
+          }
+          if (item.rating > 0) match.rating = item.rating;
+          if (item.favorite) match.favorite = true;
+          if (item.startDate && !match.startDate) match.startDate = item.startDate;
+          if (item.finishDate && !match.finishDate) match.finishDate = item.finishDate;
+          if (item.quote && !match.quote) match.quote = item.quote;
+          if (item.notes && !match.notes) match.notes = item.notes;
+          updated++;
+        } else {
+          if (!item.coverUrl) hasMissingCover = true;
+          state.books.unshift(normalizeBook({
+            ...item,
+            id: `b-${Date.now()}-${idx}`,
+            createdAt: Date.now() - idx
+          }));
+          added++;
+        }
+      });
+
+      if (added || updated) {
+        if (hasMissingCover) missingBannerDismissed = false;
+        saveState();
+        updateCheckInUI();
+        renderBooks();
+        if (activeTab === 'frequencia') renderStats();
+        if (activeTab === 'perfil') renderProfile();
+        clearSkoobInput();
+        closeBatchModal();
+        toast(`${added} livro(s) adicionado(s)${updated ? `, ${updated} atualizado(s)` : ''}!`);
+      } else {
+        toast('Nenhum livro novo ou atualização encontrada.');
+      }
+    }
 
     function runBatchImport() {
       const text = document.getElementById('batch-textarea').value;
+      const defaultStatus = document.getElementById('batch-default-status')?.value || 'Quero ler';
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
       if (!lines.length) {
         toast('Cole pelo menos um livro.');
@@ -3127,22 +3856,25 @@
       }
       const existing = new Set(state.books.map(b => b.title.toLowerCase()));
       let added = 0;
+      let hasMissingCover = false;
       lines.forEach((line, idx) => {
         const parts = line.split(/\s+-\s+|\s+—\s+|;/);
         const title = (parts[0] || '').trim();
         const author = (parts[1] || '').trim();
         if (!title || existing.has(title.toLowerCase())) return;
         existing.add(title.toLowerCase());
+        hasMissingCover = true;
         state.books.unshift(normalizeBook({
           id: `b-${Date.now()}-${idx}`,
           title,
           author,
-          status: 'Quero ler',
+          status: defaultStatus,
           createdAt: Date.now() - idx
         }));
         added++;
       });
       if (added) {
+        if (hasMissingCover) missingBannerDismissed = false;
         saveState();
         renderBooks();
         document.getElementById('batch-textarea').value = '';
