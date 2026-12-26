@@ -525,25 +525,25 @@
       </div>
 
       <!-- Meta Anual -->
-      <div class="bg-paper border border-borderwarm rounded-2xl p-5 shadow-sm space-y-3">
+      <div onclick="openGoalBooksModal()" class="cursor-pointer bg-paper border border-borderwarm hover:border-terracotta/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition space-y-3 group">
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <div class="flex items-center gap-2">
-            <h3 class="font-serif text-lg font-bold text-charcoal">Meta Anual</h3>
-            <select id="stats-year-select" onchange="renderStats()" class="bg-cream border border-borderwarm rounded-xl px-2.5 py-1 text-xs font-semibold text-charcoal tabular-nums focus:outline-none focus:ring-2 focus:ring-terracotta/40"></select>
+            <h3 class="font-serif text-lg font-bold text-charcoal group-hover:text-terracotta transition">Meta Anual</h3>
+            <select id="stats-year-select" onclick="event.stopPropagation()" onchange="renderStats()" class="bg-cream border border-borderwarm rounded-xl px-2.5 py-1 text-xs font-semibold text-charcoal tabular-nums focus:outline-none focus:ring-2 focus:ring-terracotta/40"></select>
           </div>
-          <button type="button" onclick="toggleGoalEditor()" class="inline-flex items-center gap-1 text-xs font-semibold text-terracotta hover:underline">
+          <button type="button" onclick="event.stopPropagation(); toggleGoalEditor()" class="inline-flex items-center gap-1 text-xs font-semibold text-terracotta hover:underline">
             <i data-lucide="target" class="w-3.5 h-3.5"></i> Editar meta
           </button>
         </div>
 
-        <div id="goal-editor-row" class="hidden flex flex-wrap items-center gap-2 bg-cream border border-borderwarm rounded-xl p-2.5">
+        <div id="goal-editor-row" onclick="event.stopPropagation()" class="hidden flex flex-wrap items-center gap-2 bg-cream border border-borderwarm rounded-xl p-2.5">
           <label for="goal-input" class="text-xs font-semibold text-charcoal shrink-0">Livros no ano:</label>
           <input id="goal-input" type="number" min="1" max="365" class="w-20 bg-paper border border-borderwarm rounded-lg px-2.5 py-1 text-xs font-bold text-charcoal tabular-nums focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
           <button type="button" onclick="saveGoalFromInput()" class="px-3 py-1 rounded-lg bg-terracotta text-white text-xs font-semibold hover:bg-terracotta-dark transition">Salvar</button>
           <button type="button" onclick="toggleGoalEditor(false)" class="px-2.5 py-1 rounded-lg border border-borderwarm text-xs font-semibold text-muted hover:text-charcoal transition">Cancelar</button>
         </div>
 
-        <div class="space-y-1.5">
+        <div role="button" tabindex="0" onclick="event.stopPropagation(); openGoalBooksModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openGoalBooksModal();}" aria-label="Ver livros lidos na meta anual" class="space-y-1.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/40">
           <div class="flex items-center justify-between text-xs font-semibold tabular-nums">
             <span id="goal-progress-text" class="text-charcoal">0 de 12 livros</span>
             <span id="goal-percent-text" class="text-terracotta">0%</span>
@@ -551,7 +551,12 @@
           <div class="w-full h-3 bg-cream rounded-full overflow-hidden border border-borderwarm">
             <div id="goal-bar" class="h-full bg-terracotta rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
-          <p id="goal-pace-text" class="text-[11px] text-muted"></p>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <p id="goal-pace-text" class="text-[11px] text-muted"></p>
+            <span class="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-terracotta shrink-0 group-hover:translate-x-0.5 transition">
+              Ver livros <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -1262,25 +1267,6 @@
               <textarea id="story-quote-input" rows="3" maxlength="300" oninput="renderStoryCanvas()" placeholder="Digite ou cole a citação..." class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal resize-none"></textarea>
             </div>
 
-            <div id="story-wrapup-wrap" class="hidden grid grid-cols-3 gap-2">
-              <div>
-                <label for="story-wrapup-period" class="block text-[10px] font-semibold text-muted mb-1">Período</label>
-                <select id="story-wrapup-period" onchange="updateStoryControlsUI(); renderStoryCanvas();" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal">
-                  <option value="month">Mês</option>
-                  <option value="year">Ano</option>
-                </select>
-              </div>
-              <div id="story-month-col">
-                <label for="story-month-select" class="block text-[10px] font-semibold text-muted mb-1">Mês</label>
-                <select id="story-month-select" onchange="renderStoryCanvas()" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal"></select>
-              </div>
-              <div>
-                <label for="story-year-select" class="block text-[10px] font-semibold text-muted mb-1">Ano</label>
-                <select id="story-year-select" onchange="renderStoryCanvas()" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal tabular-nums"></select>
-              </div>
-            </div>
-
-            <div class="space-y-1">
             <div id="story-wrapup-wrap" class="hidden space-y-2">
               <div class="grid grid-cols-3 gap-2">
                 <div>
@@ -1452,6 +1438,120 @@
         </button>
       </div>
       <button type="button" id="draw-details-btn" onclick="openDrawnBookDetails()" class="w-full py-1.5 text-xs font-semibold text-muted hover:text-terracotta transition">Ver detalhes completos</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMPORTAR SKOOB / LOTE ==================== -->
+  <div id="batch-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeBatchModal()">
+    <div class="modal-panel bg-paper border border-borderwarm rounded-t-3xl sm:rounded-3xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0"><span class="w-10 h-1 rounded-full bg-borderwarm"></span></div>
+      <div class="flex items-center justify-between px-5 pt-2 pb-2.5 border-b border-borderwarm shrink-0">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-charcoal">Importar Livros</h2>
+          <p class="text-[11px] text-muted">Traga sua estante do Skoob, Goodreads ou uma lista em texto</p>
+        </div>
+        <button type="button" onclick="closeBatchModal()" aria-label="Fechar" class="p-1.5 rounded-xl text-muted hover:text-charcoal hover:bg-borderwarm/40 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="grid grid-cols-2 gap-1 bg-cream p-1 rounded-xl border border-borderwarm text-xs font-semibold">
+          <button type="button" data-batch-tab="skoob" onclick="setBatchTab('skoob')" class="batch-tab-btn py-2 rounded-lg transition">Skoob / CSV / JSON</button>
+          <button type="button" data-batch-tab="simple" onclick="setBatchTab('simple')" class="batch-tab-btn py-2 rounded-lg transition">Lista simples</button>
+        </div>
+
+        <!-- Painel Skoob / CSV / JSON -->
+        <div id="batch-panel-skoob" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="skoob-raw-input" class="text-[11px] font-semibold text-muted">Cole o conteúdo ou envie um arquivo</label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sage/15 hover:bg-sage/25 border border-sage/30 text-[11px] font-semibold text-charcoal cursor-pointer transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-sage"></i> Enviar arquivo
+              <input type="file" accept=".csv,.tsv,.txt,.json,text/csv,text/plain,application/json" onchange="handleSkoobFileUpload(this)" class="hidden" />
+            </label>
+          </div>
+          <textarea id="skoob-raw-input" rows="5" oninput="updateSkoobPreview()" placeholder="Cole aqui seu CSV (Skoob/Goodreads), TSV, JSON ou lista com seções (Lidos, Lendo, Quero ler)..." class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal resize-y focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+
+          <div id="skoob-status-col-wrap" class="hidden flex items-center gap-2">
+            <label for="skoob-status-col-select" class="text-[11px] font-semibold text-muted shrink-0">Coluna de status:</label>
+            <select id="skoob-status-col-select" onchange="onSkoobStatusColChange(this.value)" class="flex-1 bg-cream border border-borderwarm rounded-xl px-2.5 py-1.5 text-xs font-semibold text-charcoal"></select>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-medium text-charcoal cursor-pointer select-none">
+            <input id="skoob-merge-existing" type="checkbox" checked class="rounded accent-terracotta" />
+            <span>Atualizar livros que já existem na estante (mesmo título)</span>
+          </label>
+
+          <div id="skoob-preview-box" class="hidden bg-cream border border-borderwarm rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span id="skoob-preview-count" class="text-xs font-bold text-charcoal tabular-nums">0 livro(s) encontrado(s)</span>
+              <span class="text-[10px] text-muted">Toque no selo para ajustar o status</span>
+            </div>
+            <div id="skoob-preview-summary" class="flex flex-wrap gap-1.5 text-[10px] font-semibold"></div>
+            <p id="skoob-detected-cols" class="hidden text-[10.5px] text-muted"></p>
+            <p id="skoob-status-warning" class="hidden bg-mustard/15 border border-mustard/35 rounded-xl px-2.5 py-1.5 text-[10.5px] text-charcoal"></p>
+            <ul id="skoob-preview-list" class="space-y-1.5 max-h-52 overflow-y-auto text-xs"></ul>
+          </div>
+        </div>
+
+        <!-- Painel Lista Simples -->
+        <div id="batch-panel-simple" class="hidden space-y-3">
+          <div class="space-y-1">
+            <label for="simple-default-status" class="block text-[11px] font-semibold text-muted">Status padrão dos livros</label>
+            <select id="simple-default-status" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs font-semibold text-charcoal">
+              <option value="Quero ler">Quero ler</option>
+              <option value="Lendo">Lendo</option>
+              <option value="Lido">Lido</option>
+              <option value="Abandonado">Abandonado</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label for="simple-raw-input" class="block text-[11px] font-semibold text-muted">Um livro por linha (ex.: Título - Autor)</label>
+            <textarea id="simple-raw-input" rows="7" placeholder="Dom Casmurro - Machado de Assis&#10;Duna - Frank Herbert&#10;Capitães da Areia - Jorge Amado" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal resize-y focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="shrink-0 flex justify-end gap-2 px-5 py-3 border-t border-borderwarm bg-paper/95 backdrop-blur-sm safe-nav-pb">
+        <button type="button" onclick="closeBatchModal()" class="px-3.5 py-2 rounded-xl border border-borderwarm text-xs font-semibold text-charcoal hover:bg-borderwarm/40 transition">Cancelar</button>
+        <button type="button" onclick="importBatchBooks()" class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold shadow-sm transition active:scale-95">Importar livros</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LIVROS LIDOS NA META ANUAL ==================== -->
+  <div id="goal-books-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeGoalBooksModal()">
+    <div class="modal-panel bg-paper border border-borderwarm rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0"><span class="w-10 h-1 rounded-full bg-borderwarm"></span></div>
+      <div class="px-5 pt-2 pb-3 border-b border-borderwarm shrink-0 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 id="goal-books-title" class="font-serif text-lg font-bold text-charcoal leading-tight">Livros lidos</h2>
+            <p id="goal-books-subtitle" class="text-[11px] font-medium text-muted tabular-nums mt-0.5"></p>
+          </div>
+          <button type="button" onclick="closeGoalBooksModal()" aria-label="Fechar" class="p-1.5 rounded-xl text-muted hover:text-charcoal hover:bg-borderwarm/40 transition shrink-0">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="w-full h-1.5 bg-cream rounded-full overflow-hidden border border-borderwarm/70">
+          <div id="goal-books-bar" class="h-full bg-terracotta rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-2.5">
+        <div id="goal-books-list" class="space-y-2"></div>
+        <div id="goal-books-undated-note" class="hidden bg-cream border border-borderwarm rounded-2xl p-3 flex items-center justify-between gap-3">
+          <p id="goal-books-undated-text" class="text-[11px] text-muted leading-snug"></p>
+          <button type="button" onclick="viewUndatedBooksFromGoalModal()" class="shrink-0 text-[11px] font-bold text-terracotta hover:underline">Ver na estante</button>
+        </div>
+      </div>
+
+      <div class="shrink-0 flex items-center justify-between gap-2 px-5 py-3 border-t border-borderwarm bg-paper/95 backdrop-blur-sm safe-nav-pb">
+        <button type="button" onclick="openYearWrapupFromGoalModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage/15 hover:bg-sage/25 border border-sage/30 text-charcoal text-xs font-semibold transition active:scale-95">
+          <i data-lucide="share-2" class="w-3.5 h-3.5 text-sage"></i> Story do ano
+        </button>
+        <button type="button" onclick="closeGoalBooksModal()" class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold transition active:scale-95">Fechar</button>
+      </div>
     </div>
   </div>
 
@@ -1739,19 +1839,26 @@
     }
 
     function openDrawModal() {
-      document.getElementById('draw-size-filter').value = 'all';
-      document.getElementById('draw-modal').classList.remove('hidden');
-      rollNextRead();
-      refreshIcons();
+      try {
+        const sizeEl = document.getElementById('draw-size-filter');
+        const modal = document.getElementById('draw-modal');
+        if (!modal) return toast('Modal de sorteio não encontrado.', 'error');
+        if (sizeEl) sizeEl.value = 'all';
+        modal.classList.remove('hidden');
+        rollNextRead();
+        refreshIcons();
+      } catch (err) {
+        toast('Não foi possível abrir o sorteio.', 'error');
+      }
     }
 
     function closeDrawModal() {
-      document.getElementById('draw-modal').classList.add('hidden');
+      document.getElementById('draw-modal')?.classList.add('hidden');
     }
 
     function rollNextRead() {
       const size = document.getElementById('draw-size-filter')?.value || 'all';
-      const pool = state.books.filter(b => {
+      const pool = (state?.books || []).filter(b => {
         if (b.status !== 'Quero ler') return false;
         const p = Number(b.totalPages) || 0;
         if (size === 'short') return p > 0 && p <= 250;
@@ -1763,6 +1870,7 @@
       const body = document.getElementById('draw-result-body');
       const actions = document.getElementById('draw-actions-row');
       const detailsBtn = document.getElementById('draw-details-btn');
+      if (!body || !actions || !detailsBtn) return;
 
       if (!pool.length) {
         drawnBookId = null;
@@ -2007,16 +2115,6 @@
       refreshIcons();
     }
 
-    function drawRandomNextRead() {
-      const pool = state.books.filter(b => b.status === 'Quero ler');
-      if (!pool.length) {
-        return toast('Nenhum livro na lista "Quero ler" para sortear.');
-      }
-      const picked = pool[Math.floor(Math.random() * pool.length)];
-      openBookModal(picked.id);
-      toast(`Sorteado: "${picked.title}"!`);
-    }
-
     // ==================== CHECK-IN, OFENSIVA & MAPA DE CALOR ====================
     function calculateStreak() {
       const set = new Set(state.checkIns);
@@ -2259,7 +2357,7 @@
     function renderCurrentlyReading() {
       const box = document.getElementById('currently-reading-section');
       if (!box) return;
-      const isDefaultView = statusFilter === 'Todos' && !searchQuery && !quickFilters.favoritos && !quickFilters.sem_capa && !quickFilters.sem_eval && !moodFilter;
+      const isDefaultView = statusFilter === 'Todos' && !searchQuery && !quickFilters.favoritos && !quickFilters.sem_capa && !quickFilters.sem_eval && !moodFilter && !yearFilter;
       const readingBooks = state.books.filter(b => b.status === 'Lendo');
       if (!isDefaultView || !readingBooks.length) {
         box.classList.add('hidden');
@@ -3477,6 +3575,138 @@
       toast(`Meta de ${year} atualizada para ${val} livros!`);
     }
 
+    // Abre o pop-up listando todos os livros lidos (e releituras) do ano selecionado na Meta Anual
+    function openGoalBooksModal() {
+      try {
+        const modal = document.getElementById('goal-books-modal');
+        if (!modal) return toast('Pop-up da meta não encontrado.', 'error');
+
+        const year = Number(document.getElementById('stats-year-select')?.value || new Date().getFullYear());
+        const goal = Number(state.goals[year]) || 12;
+        const readAll = state.books.filter(b => b.status === 'Lido');
+
+        // Reúne conclusões e releituras registradas no ano selecionado
+        const completions = [];
+        readAll.forEach(b => {
+          getBookCompletionDates(b).forEach(d => {
+            if (d.startsWith(`${year}-`)) {
+              const isReread = Boolean(b.finishDate !== d && Array.isArray(b.rereads) && b.rereads.includes(d));
+              completions.push({ book: b, date: d, isReread });
+            }
+          });
+        });
+
+        // Ordena da leitura mais recente para a mais antiga
+        completions.sort((a, b) => b.date.localeCompare(a.date) || a.book.title.localeCompare(b.book.title, 'pt-BR'));
+
+        const totalPages = completions.reduce((sum, it) => sum + (Number(it.book.totalPages) || 0), 0);
+        const pct = Math.min(100, Math.round((completions.length / goal) * 100));
+
+        document.getElementById('goal-books-title').textContent = `Livros lidos em ${year}`;
+        document.getElementById('goal-books-subtitle').textContent =
+          `${completions.length} de ${goal} livro(s) (${pct}% da meta)` +
+          (totalPages > 0 ? ` · ${totalPages.toLocaleString('pt-BR')} págs` : '');
+        document.getElementById('goal-books-bar').style.width = `${pct}%`;
+
+        const listEl = document.getElementById('goal-books-list');
+        if (!completions.length) {
+          listEl.innerHTML = `
+            <div class="bg-cream border border-dashed border-borderwarm rounded-2xl p-8 text-center space-y-2.5">
+              <div class="w-11 h-11 mx-auto rounded-full bg-terracotta/15 text-terracotta flex items-center justify-center">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+              </div>
+              <p class="font-serif text-sm font-bold text-charcoal">Nenhum livro concluído em ${year}</p>
+              <p class="text-[11px] text-muted">Quando você marcar um livro como Lido com data em ${year}, ele aparecerá aqui.</p>
+              <button type="button" onclick="closeGoalBooksModal(); switchTab('estante');" class="mt-1 px-3.5 py-1.5 rounded-xl bg-paper border border-borderwarm text-xs font-semibold text-charcoal hover:border-terracotta/50 transition">
+                Ir para a Estante
+              </button>
+            </div>`;
+        } else {
+          listEl.innerHTML = completions.map(it => {
+            const b = it.book;
+            return `
+              <button type="button" onclick="openBookFromGoalModal('${esc(b.id)}')" class="w-full text-left bg-cream hover:bg-borderwarm/40 border border-borderwarm hover:border-terracotta/40 rounded-2xl p-2.5 flex items-center gap-3 transition group">
+                ${renderCoverBlock(b, 'w-[46px] h-[69px]')}
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <p class="font-serif text-sm font-bold text-charcoal leading-snug line-clamp-1 group-hover:text-terracotta transition">${esc(b.title)}</p>
+                    ${b.favorite ? '<i data-lucide="heart" class="w-3.5 h-3.5 text-terracotta fill-current shrink-0 mt-0.5"></i>' : ''}
+                  </div>
+                  <p class="text-[11px] text-muted truncate">${esc(b.author || 'Autor desconhecido')}</p>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper border border-borderwarm text-charcoal tabular-nums">
+                      <i data-lucide="calendar-check" class="w-2.5 h-2.5 text-sage"></i>${formatDateBR(it.date)}
+                    </span>
+                    ${it.isReread ? '<span class="px-2 py-0.5 rounded-full bg-sage/15 border border-sage/30 text-sage">Releitura</span>' : ''}
+                    ${b.totalPages > 0 ? `<span class="text-muted tabular-nums">${b.totalPages} págs</span>` : ''}
+                    ${b.rating > 0 ? `<span class="inline-flex items-center gap-0.5 text-mustard font-bold tabular-nums"><i data-lucide="star" class="w-2.5 h-2.5 fill-current"></i>${b.rating}</span>` : ''}
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-muted group-hover:text-terracotta shrink-0 transition"></i>
+              </button>`;
+          }).join('');
+        }
+
+        // Avisa discretamente se existirem livros marcados como "Lido" sem data
+        const undatedCount = readAll.filter(b => getBookCompletionDates(b).length === 0).length;
+        const undatedBox = document.getElementById('goal-books-undated-note');
+        const undatedText = document.getElementById('goal-books-undated-text');
+        if (undatedCount > 0) {
+          undatedText.textContent = `Você também tem ${undatedCount} livro(s) marcado(s) como Lido sem data definida.`;
+          undatedBox.classList.remove('hidden');
+        } else {
+          undatedBox.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+        refreshIcons();
+      } catch (err) {
+        toast('Não foi possível abrir os livros da meta.', 'error');
+      }
+    }
+
+    function closeGoalBooksModal() {
+      document.getElementById('goal-books-modal')?.classList.add('hidden');
+    }
+
+    function openBookFromGoalModal(bookId) {
+      closeGoalBooksModal();
+      openBookModal(bookId);
+    }
+
+    function viewUndatedBooksFromGoalModal() {
+      closeGoalBooksModal();
+      statusFilter = 'Lido';
+      yearFilter = 'sem_data';
+      searchQuery = '';
+      moodFilter = '';
+      quickFilters = { favoritos: false, sem_capa: false, sem_eval: false };
+      const si = document.getElementById('search-input');
+      if (si) si.value = '';
+      document.getElementById('advanced-filters-panel')?.classList.remove('hidden');
+      switchTab('estante');
+    }
+
+    function openYearWrapupFromGoalModal() {
+      const year = Number(document.getElementById('stats-year-select')?.value || new Date().getFullYear());
+      closeGoalBooksModal();
+      openStoryModal(null, 'wrapup');
+      const periodSel = document.getElementById('story-wrapup-period');
+      const yearSel = document.getElementById('story-year-select');
+      if (periodSel) periodSel.value = 'year';
+      if (yearSel) {
+        if (!Array.from(yearSel.options).some(o => Number(o.value) === year)) {
+          const opt = document.createElement('option');
+          opt.value = String(year);
+          opt.textContent = String(year);
+          yearSel.appendChild(opt);
+        }
+        yearSel.value = String(year);
+      }
+      updateStoryControlsUI();
+      renderStoryCanvas();
+    }
+
     function renderStats() {
       populateYearSelect();
       const now = new Date();
@@ -3636,6 +3866,7 @@
             b.progressPercent = Math.round((b.currentPage / b.totalPages) * 100);
           } else {
             b.progressPercent = Math.min(v, 100);
+            if (b.totalPages > 0) b.currentPage = Math.round((b.progressPercent / 100) * b.totalPages);
           }
           b.status = b.progressPercent >= 100 ? 'Lido' : 'Lendo';
           if (b.status === 'Lido' && !b.finishDate) b.finishDate = date;
@@ -3718,6 +3949,7 @@
       refreshIcons();
     }
 
+    // ==================== PERFIL ====================
     function renderAvatarUI() {
       const p = state.profile || {};
       const box = document.getElementById('profile-avatar');
@@ -4103,19 +4335,34 @@
 
     function wrapCanvasLines(ctx, text, maxW, maxLines = 4) {
       const words = String(text || '').split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
       const lines = [];
       let line = '';
-      for (const word of words) {
+      let truncated = false;
+      for (let i = 0; i < words.length; i++) {
+        const word = words[i];
         const test = line ? `${line} ${word}` : word;
         if (ctx.measureText(test).width > maxW && line) {
+          if (lines.length === maxLines - 1) {
+            truncated = true;
+            break;
+          }
           lines.push(line);
           line = word;
-          if (lines.length === maxLines - 1) break;
-        } else { line = test; }
+        } else {
+          line = test;
+        }
       }
-      if (line) lines.push(line);
-      if (lines.length === maxLines && words.length > lines.join(' ').split(/\s+/).length) {
-        lines[maxLines - 1] = lines[maxLines - 1].replace(/[.,;:!?]*$/, '') + '…';
+      if (line) {
+        if (truncated) {
+          let last = line.replace(/[.,;:!?]*$/, '');
+          while (last.length > 1 && ctx.measureText(last + '…').width > maxW) {
+            last = last.slice(0, -1).trimEnd();
+          }
+          lines.push(last + '…');
+        } else {
+          lines.push(line);
+        }
       }
       return lines;
     }
@@ -4566,12 +4813,19 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(String(reader.result || '{}'));
-          if (!parsed || !Array.isArray(parsed.books)) return toast('Arquivo JSON inválido.', 'error');
-          state = Object.assign(defaultState(), parsed, {
-            profile: Object.assign(defaultState().profile, parsed.profile || {}),
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.books)) {
+            toast('Arquivo de backup inválido.', 'error');
+            return;
+          }
+          const def = defaultState();
+          state = Object.assign(def, parsed, {
+            profile: Object.assign({}, def.profile, parsed.profile || {}),
+            goals: (parsed.goals && typeof parsed.goals === 'object') ? parsed.goals : def.goals,
             books: parsed.books.map(normalizeBook),
-            checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : [],
+            checkIns: Array.isArray(parsed.checkIns)
+              ? Array.from(new Set(parsed.checkIns.filter(x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x))))
+              : [],
             sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
           });
           saveState();
@@ -4607,7 +4861,14 @@
         return;
       }
       state = defaultState();
+      timerState = { running: false, start: 0, elapsed: 0 };
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      try {
+        localStorage.removeItem(TIMER_KEY);
+        localStorage.removeItem(BACKUP_META_KEY);
+      } catch (e) {}
       saveState();
+      updateTimerBtn();
       applyAppTheme();
       updateCheckInUI();
       renderBooks();
@@ -4750,7 +5011,7 @@
 
       const first = lines[0];
       const sepCandidates = [';', '\t', ','];
-      const sepCounts = sepCandidates.map(s => ({ s, n: (first.match(new RegExp(`\\${s}`, 'g')) || []).length }));
+      const sepCounts = sepCandidates.map(s => ({ s, n: first.split(s).length - 1 }));
       sepCounts.sort((a, b) => b.n - a.n);
       const bestSep = sepCounts[0].n >= 1 ? sepCounts[0].s : null;
 
@@ -5008,6 +5269,8 @@
 
       const tBtn = document.getElementById('floating-timer-btn');
       if (tBtn) tBtn.onclick = toggleFloatingTimer;
+      const dBtn = document.getElementById('floating-draw-btn');
+      if (dBtn) dBtn.onclick = openDrawModal;
       if (timerState.running) timerInterval = setInterval(updateTimerBtn, 1000);
       updateTimerBtn();
 
@@ -5021,7 +5284,7 @@
 
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        ['cover-picker-modal', 'story-modal', 'book-modal', 'theme-modal', 'session-modal', 'backup-modal', 'batch-modal', 'draw-modal'].forEach(id => {
+        ['cover-picker-modal', 'story-modal', 'book-modal', 'theme-modal', 'session-modal', 'backup-modal', 'batch-modal', 'draw-modal', 'goal-books-modal'].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
         });
