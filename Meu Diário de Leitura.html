@@ -1,0 +1,3345 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Diário de Leitura" />
+  <title>Meu Diário de Leitura</title>
+
+  <!-- Editorial & UI Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            cream: '#FAF7F2',
+            paper: '#FFFDF9',
+            borderwarm: '#E8E0D5',
+            charcoal: '#2C2A29',
+            muted: '#7A7269',
+            terracotta: '#C85A32',
+            'terracotta-dark': '#A84622',
+            sage: '#5A7A68',
+            'sage-light': '#E8F0EB',
+            mustard: '#D9A036',
+            'mustard-light': '#FBF2DF'
+          },
+          gridTemplateColumns: {
+            '14': 'repeat(14, minmax(0, 1fr))'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #2C2A29;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom radio pills styling for Surto & Veredito */
+    .mood-radio:checked + .mood-label {
+      background-color: #C85A32;
+      border-color: #C85A32;
+      color: #FFFFFF;
+    }
+    .veredito-radio:checked + .veredito-label {
+      background-color: #5A7A68;
+      border-color: #5A7A68;
+      color: #FFFFFF;
+    }
+
+    /* Clean subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D8CFC2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #BFB3A2;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-cream/95 backdrop-blur-sm border-b border-borderwarm">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-terracotta text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-lg sm:text-xl font-bold text-charcoal leading-tight truncate">Meu Diário de Leitura</h1>
+          <p class="text-[11px] sm:text-xs text-muted truncate">Sua estante, humor e frequência literária</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openBackupModal()" title="Backup e Sincronização" class="inline-flex items-center justify-center bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal p-2.5 rounded-xl transition shadow-sm">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="openCatalogModal()" title="Catálogo e importação em lote" class="inline-flex items-center justify-center gap-1.5 bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal px-2.5 sm:px-3 py-2.5 rounded-xl transition shadow-sm text-xs sm:text-sm font-semibold">
+          <i data-lucide="list-plus" class="w-4 h-4 text-sage"></i>
+          <span class="hidden sm:inline">Catálogo / Lote</span>
+        </button>
+        <button type="button" onclick="openBookModal()" class="shrink-0 inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Novo Livro</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-4xl mx-auto px-4 pb-3">
+      <div class="grid grid-cols-3 gap-1.5 bg-borderwarm/40 p-1 rounded-2xl border border-borderwarm/80">
+        <button type="button" id="tab-estante" onclick="switchTab('estante')" class="tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="library" class="w-4 h-4"></i>
+          <span>Estante</span>
+        </button>
+        <button type="button" id="tab-frequencia" onclick="switchTab('frequencia')" class="tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="flame" class="w-4 h-4"></i>
+          <span>Frequência</span>
+        </button>
+        <button type="button" id="tab-story" onclick="switchTab('story')" class="tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="instagram" class="w-4 h-4"></i>
+          <span>Story</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-4xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+
+    <!-- ==================== TAB 1: ESTANTE ==================== -->
+    <section id="view-estante" class="fade-in space-y-4">
+      <!-- Quick Check-in Banner -->
+      <div class="bg-paper border border-borderwarm rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-mustard-light text-mustard flex items-center justify-center shrink-0">
+            <i data-lucide="flame" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs sm:text-sm font-bold text-charcoal">
+              Ofensiva atual: <span id="banner-streak" class="text-terracotta">0</span> dia(s) seguido(s)
+            </p>
+            <p id="banner-checkin-status" class="text-[11px] text-muted">Leu hoje? Registre para manter sua sequência viva!</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleTodayCheckIn()" class="checkin-btn w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition active:scale-95 shrink-0"></button>
+      </div>
+
+      <!-- Search + Status + Mood Filters -->
+      <div class="space-y-2.5">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="search-input" type="search" placeholder="Buscar por título ou autor(a)..." oninput="setSearchQuery(this.value)" class="w-full bg-paper border border-borderwarm rounded-xl pl-10 pr-4 py-2.5 text-sm text-charcoal placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex gap-1.5 flex-wrap" id="status-filters">
+            <button type="button" onclick="setFilter('Todos')" data-filter="Todos" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">Todos</button>
+            <button type="button" onclick="setFilter('Quero ler')" data-filter="Quero ler" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">Quero ler</button>
+            <button type="button" onclick="setFilter('Lendo')" data-filter="Lendo" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">Lendo</button>
+            <button type="button" onclick="setFilter('Lido')" data-filter="Lido" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">Lido</button>
+            <button type="button" onclick="setFilter('Abandonado')" data-filter="Abandonado" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">Abandonado</button>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="mood-filter" onchange="setMoodFilter(this.value)" class="bg-paper border border-borderwarm rounded-xl px-3 py-1.5 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40 max-w-[210px] sm:max-w-none"></select>
+            <button type="button" onclick="openEvalConfigModal()" title="Personalizar categorias e frases de avaliação" class="inline-flex items-center gap-1 bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal px-2.5 py-1.5 rounded-xl text-xs font-semibold transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-terracotta"></i>
+              <span class="hidden sm:inline">Personalizar</span>
+            </button>
+            <span id="books-count-label" class="text-xs text-muted font-medium shrink-0">0 livros</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Books Grid -->
+      <div id="books-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 2: FREQUÊNCIA ==================== -->
+    <section id="view-frequencia" class="hidden fade-in space-y-5">
+      <!-- Daily Check-in Card -->
+      <div class="bg-paper border border-borderwarm rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-charcoal">Ritmo Diário</h2>
+            <p class="text-xs text-muted">Marque os dias em que você leu pelo menos algumas páginas.</p>
+          </div>
+          <button type="button" onclick="toggleTodayCheckIn()" class="checkin-btn w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition active:scale-95 shrink-0"></button>
+        </div>
+
+        <!-- Last 14 Days Strip -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-muted">
+            <span>Últimos 14 dias</span>
+            <span id="total-checkins-label">0 dias registrados</span>
+          </div>
+          <div id="recent-days-strip" class="grid grid-cols-7 sm:grid-cols-14 gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-paper border border-borderwarm rounded-2xl p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Livros Lidos</p>
+          <p id="stat-total-read" class="font-serif text-2xl font-bold text-terracotta mt-1">0</p>
+        </div>
+        <div class="bg-paper border border-borderwarm rounded-2xl p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Ofensiva</p>
+          <p class="font-serif text-2xl font-bold text-mustard mt-1"><span id="stat-streak">0</span><span class="text-sm font-sans font-semibold text-muted ml-1">dias</span></p>
+        </div>
+        <div class="bg-paper border border-borderwarm rounded-2xl p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Páginas</p>
+          <p id="stat-pages" class="font-serif text-2xl font-bold text-sage mt-1">0</p>
+        </div>
+        <div class="bg-paper border border-borderwarm rounded-2xl p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">Nota Média</p>
+          <p id="stat-avg-rating" class="font-serif text-2xl font-bold text-charcoal mt-1">0.0</p>
+        </div>
+      </div>
+
+      <!-- Annual Reading Goal Card -->
+      <div class="bg-paper border border-borderwarm rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 class="font-serif text-lg font-bold text-charcoal">Meta Anual (<span id="goal-year-label">2026</span>)</h3>
+            <p id="goal-pace-text" class="text-xs text-muted">Defina quantos livros quer ler este ano.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="annual-goal-input" class="text-xs font-semibold text-muted">Meta:</label>
+            <input id="annual-goal-input" type="number" min="1" max="365" value="12" onchange="updateAnnualGoal(this.value)" class="w-16 bg-cream border border-borderwarm rounded-xl px-2.5 py-1.5 text-xs font-bold text-center text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-semibold">
+            <span id="goal-progress-label" class="text-charcoal">0 de 12 livros</span>
+            <span id="goal-percent-label" class="text-terracotta">0%</span>
+          </div>
+          <div class="w-full h-3 bg-cream rounded-full overflow-hidden border border-borderwarm/70">
+            <div id="goal-progress-bar" class="h-full bg-sage rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Reading Frequency Chart -->
+      <div class="bg-paper border border-borderwarm rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-serif text-lg font-bold text-charcoal">Leituras por Mês</h3>
+            <p class="text-xs text-muted">Livros concluídos ao longo do ano selecionado.</p>
+          </div>
+          <select id="stats-year-select" onchange="renderStats()" class="bg-cream border border-borderwarm rounded-xl px-3 py-1.5 text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40"></select>
+        </div>
+        <div id="monthly-chart" class="grid grid-cols-12 gap-1.5 sm:gap-2 items-end pt-4"></div>
+      </div>
+
+      <!-- Genre Breakdown -->
+      <div class="bg-paper border border-borderwarm rounded-2xl p-5 shadow-sm space-y-3">
+        <h3 class="font-serif text-lg font-bold text-charcoal">Gêneros Mais Lidos</h3>
+        <div id="genre-breakdown" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: STORY ==================== -->
+    <section id="view-story" class="hidden fade-in space-y-5">
+      <div class="bg-paper border border-borderwarm rounded-2xl p-5 shadow-sm space-y-4">
+        <!-- Story Mode Toggle -->
+        <div class="flex gap-1.5 bg-cream p-1 rounded-xl border border-borderwarm">
+          <button type="button" id="story-mode-book" onclick="setStoryMode('book')" class="flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-paper text-charcoal shadow-sm">Card do Livro</button>
+          <button type="button" id="story-mode-wrapup" onclick="setStoryMode('wrapup')" class="flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-muted hover:text-charcoal">Wrap-up do Mês</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div id="story-book-controls" class="flex-1">
+            <label for="story-book-select" class="block text-xs font-semibold uppercase tracking-wide text-muted mb-1.5">Escolha o livro para o Story</label>
+            <select id="story-book-select" onchange="renderStoryPreview()" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm font-medium text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40"></select>
+          </div>
+          <div id="story-wrapup-controls" class="hidden flex-1 grid grid-cols-2 gap-2">
+            <div>
+              <label for="story-month-select" class="block text-xs font-semibold uppercase tracking-wide text-muted mb-1.5">Mês</label>
+              <select id="story-month-select" onchange="renderStoryPreview()" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm font-medium text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+                <option value="0">Janeiro</option><option value="1">Fevereiro</option><option value="2">Março</option>
+                <option value="3">Abril</option><option value="4">Maio</option><option value="5">Junho</option>
+                <option value="6">Julho</option><option value="7">Agosto</option><option value="8">Setembro</option>
+                <option value="9">Outubro</option><option value="10">Novembro</option><option value="11">Dezembro</option>
+              </select>
+            </div>
+            <div>
+              <label for="story-year-select" class="block text-xs font-semibold uppercase tracking-wide text-muted mb-1.5">Ano</label>
+              <select id="story-year-select" onchange="renderStoryPreview()" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm font-medium text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40"></select>
+            </div>
+          </div>
+          <button type="button" onclick="downloadStoryPNG()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracotta-dark active:scale-95 transition text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm shrink-0">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Baixar Imagem (PNG)</span>
+          </button>
+        </div>
+
+        <!-- Theme / Color Palette Selector -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-muted mb-2">Tema de cores</label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-theme="creme" onclick="setStoryTheme('creme')" class="theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#FAF7F2] border border-[#D8CFC2]"></span>
+              <span>Creme Editorial</span>
+            </button>
+            <button type="button" data-theme="noturno" onclick="setStoryTheme('noturno')" class="theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#1E2124] border border-[#3F454C]"></span>
+              <span>Noturno</span>
+            </button>
+            <button type="button" data-theme="pastel" onclick="setStoryTheme('pastel')" class="theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#FDF3F5] border border-[#D88AA1]"></span>
+              <span>Pastel</span>
+            </button>
+            <button type="button" data-theme="minimal" onclick="setStoryTheme('minimal')" class="theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#18181B] border border-[#71717A]"></span>
+              <span>Minimal P&amp;B</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <p class="text-xs text-muted flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-mustard shrink-0"></i>
+            <span>Imagem gerada em alta resolução (1080×1920), pronta para postar nos Stories do Instagram.</span>
+          </p>
+          <button type="button" onclick="openEvalConfigModal()" class="inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/50 border border-borderwarm text-charcoal px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-terracotta"></i>
+            <span>Editar frases de humor / veredito</span>
+          </button>
+        </div>
+
+        <!-- 9:16 Preview Container -->
+        <div class="flex justify-center pt-2">
+          <div class="w-full max-w-[330px] aspect-[9/16] rounded-3xl overflow-hidden shadow-xl border-4 border-white bg-cream">
+            <canvas id="story-canvas" width="1080" height="1920" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-[11px] text-muted">
+    Seus dados ficam salvos localmente neste dispositivo. Use o ícone de nuvem no topo para fazer backup.
+  </footer>
+
+  <!-- ==================== MODAL: ADD / EDIT BOOK ==================== -->
+  <div id="book-modal" onclick="if(event.target===this) closeBookModal()" class="hidden fixed inset-0 z-40 bg-charcoal/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-paper w-full sm:max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl border border-borderwarm shadow-2xl flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-borderwarm flex items-center justify-between bg-cream/60 shrink-0">
+        <h2 id="modal-title" class="font-serif text-lg font-bold text-charcoal">Adicionar Livro</h2>
+        <button type="button" onclick="closeBookModal()" class="p-1.5 rounded-lg text-muted hover:text-charcoal hover:bg-borderwarm/50 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="book-form" onsubmit="saveBook(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="book-id" />
+        <input type="hidden" id="book-rating" value="5" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="book-title" class="block text-xs font-semibold text-charcoal mb-1">Título *</label>
+            <input id="book-title" type="text" required placeholder="Ex.: A Biblioteca da Meia-Noite" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+          <div>
+            <label for="book-author" class="block text-xs font-semibold text-charcoal mb-1">Autor(a) *</label>
+            <input id="book-author" type="text" required placeholder="Ex.: Matt Haig" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="book-genre" class="block text-xs font-semibold text-charcoal mb-1">Gênero</label>
+            <select id="book-genre" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+              <option value="Ficção">Ficção</option>
+              <option value="Romance">Romance</option>
+              <option value="Suspense">Suspense</option>
+              <option value="Fantasia">Fantasia</option>
+              <option value="Sci-Fi">Sci-Fi</option>
+              <option value="Não-ficção">Não-ficção</option>
+              <option value="Biografia">Biografia</option>
+              <option value="Terror">Terror</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div>
+            <label for="book-start" class="block text-xs font-semibold text-charcoal mb-1">Início</label>
+            <input id="book-start" type="date" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+          <div>
+            <label for="book-finish" class="block text-xs font-semibold text-charcoal mb-1">Término</label>
+            <input id="book-finish" type="date" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label for="book-status" class="block text-xs font-semibold text-charcoal mb-1">Status</label>
+            <select id="book-status" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+              <option value="Lido">Lido</option>
+              <option value="Lendo">Lendo</option>
+              <option value="Quero ler">Quero ler</option>
+              <option value="Abandonado">Abandonado</option>
+            </select>
+          </div>
+          <div>
+            <label for="book-current-page" class="block text-xs font-semibold text-charcoal mb-1">Pág. Atual</label>
+            <input id="book-current-page" type="number" min="0" placeholder="0" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+          <div>
+            <label for="book-pages" class="block text-xs font-semibold text-charcoal mb-1">Total Págs.</label>
+            <input id="book-pages" type="number" min="1" placeholder="320" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+          <div>
+            <label for="book-days" class="block text-xs font-semibold text-charcoal mb-1">Dias lidos</label>
+            <input id="book-days" type="number" min="1" placeholder="7" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="book-stamp" class="block text-xs font-semibold text-charcoal mb-1">Carimbo / Selo divertido</label>
+            <select id="book-stamp" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+              <option value="Nenhum">Nenhum</option>
+              <option value="Li em 1 sentada">Li em 1 sentada</option>
+              <option value="Ressaca literária">Ressaca literária</option>
+              <option value="Abandonei sem culpa">Abandonei sem culpa</option>
+              <option value="Me destruiu">Me destruiu</option>
+              <option value="Confortinho">Confortinho</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-charcoal mb-1">Capa do livro (opcional)</label>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 cursor-pointer inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-dashed border-borderwarm rounded-xl px-3 py-2.5 text-xs font-semibold text-charcoal transition">
+                <i data-lucide="image-plus" class="w-4 h-4 text-terracotta"></i>
+                <span id="cover-upload-label">Enviar capa</span>
+                <input id="book-cover-input" type="file" accept="image/*" onchange="handleCoverUpload(event)" class="hidden" />
+              </label>
+              <button type="button" id="clear-cover-btn" onclick="clearCoverUpload()" class="hidden p-2.5 rounded-xl border border-borderwarm text-muted hover:text-terracotta hover:bg-terracotta/10 transition" title="Remover capa">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <input type="hidden" id="book-cover-data" />
+          </div>
+        </div>
+
+        <!-- Star Rating Picker -->
+        <div>
+          <label class="block text-xs font-semibold text-charcoal mb-1.5">Nota</label>
+          <div id="form-stars" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <!-- Categoria 1: Humor / Reação (Personalizável) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label id="surto-section-label" class="block text-xs font-semibold text-charcoal">Estado emocional</label>
+            <button type="button" onclick="openEvalConfigModal()" class="text-[11px] font-semibold text-terracotta hover:underline inline-flex items-center gap-1">
+              <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
+              <span>Personalizar opções</span>
+            </button>
+          </div>
+          <div id="form-surto-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <input id="book-surto-custom" type="text" maxlength="60" placeholder="Ou escreva uma reação só para este livro (opcional)" class="w-full bg-cream border border-dashed border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+        </div>
+
+        <!-- Categoria 2: Veredito (Personalizável) -->
+        <div class="space-y-2">
+          <label id="veredito-section-label" class="block text-xs font-semibold text-charcoal">Veredito honesto</label>
+          <div id="form-veredito-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <input id="book-veredito-custom" type="text" maxlength="60" placeholder="Ou escreva um veredito só para este livro (opcional)" class="w-full bg-cream border border-dashed border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+        </div>
+
+        <!-- Resumo em 1 frase -->
+        <div>
+          <label for="book-summary" class="block text-xs font-semibold text-charcoal mb-1">Resumo em 1 frase</label>
+          <textarea id="book-summary" rows="2" maxlength="220" placeholder="O que achou desse livro em poucas palavras?" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeBookModal()" class="flex-1 py-2.5 rounded-xl border border-borderwarm text-sm font-semibold text-muted hover:bg-cream transition">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-sm font-semibold shadow-sm transition">Salvar Livro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DELETE CONFIRMATION ==================== -->
+  <div id="delete-modal" onclick="if(event.target===this) closeDeleteModal()" class="hidden fixed inset-0 z-40 bg-charcoal/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-paper w-full max-w-sm rounded-3xl border border-borderwarm shadow-2xl p-6 space-y-4 fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-terracotta/10 text-terracotta flex items-center justify-center mx-auto">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div class="text-center space-y-1">
+        <h3 class="font-serif text-lg font-bold text-charcoal">Excluir livro?</h3>
+        <p id="delete-book-name" class="text-xs text-muted">Essa ação removerá o livro da sua estante.</p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl border border-borderwarm text-sm font-semibold text-muted hover:bg-cream transition">Cancelar</button>
+        <button type="button" onclick="confirmDeleteBook()" class="flex-1 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-sm font-semibold transition">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BACKUP & GOOGLE SHEETS ==================== -->
+  <div id="backup-modal" onclick="if(event.target===this) closeBackupModal()" class="hidden fixed inset-0 z-40 bg-charcoal/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-paper w-full sm:max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-3xl border border-borderwarm shadow-2xl flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-borderwarm flex items-center justify-between bg-cream/60 shrink-0">
+        <h2 class="font-serif text-lg font-bold text-charcoal">Backup &amp; Sincronização</h2>
+        <button type="button" onclick="closeBackupModal()" class="p-1.5 rounded-lg text-muted hover:text-charcoal hover:bg-borderwarm/50 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Local Backup -->
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Backup Local &amp; Importação</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportJSON()" class="inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-xs font-semibold py-2.5 px-3 rounded-xl transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar JSON
+            </button>
+            <button type="button" onclick="exportCSV()" class="inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-xs font-semibold py-2.5 px-3 rounded-xl transition">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar CSV
+            </button>
+            <label class="cursor-pointer inline-flex items-center justify-center gap-1.5 bg-sage-light hover:bg-sage/20 border border-sage/30 text-sage text-xs font-semibold py-2.5 px-3 rounded-xl transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar JSON
+              <input type="file" accept="application/json,.json" onchange="importJSON(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="openCSVImporterFromBackup()" class="inline-flex items-center justify-center gap-1.5 bg-terracotta/10 hover:bg-terracotta/20 border border-terracotta/30 text-terracotta text-xs font-semibold py-2.5 px-3 rounded-xl transition">
+              <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Importar CSV (Skoob)
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-borderwarm" />
+
+        <!-- Google Sheets Sync -->
+        <div class="space-y-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Google Sheets (Gratuito via Apps Script)</h3>
+            <p class="text-xs text-muted mt-1">Cole a URL do seu Web App implantado no Google Apps Script para sincronizar sua estante na nuvem.</p>
+          </div>
+          <input id="sheets-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveSheetsUrl(this.value)" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="syncPushToSheets()" class="inline-flex items-center justify-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition shadow-sm">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Enviar para Planilha
+            </button>
+            <button type="button" onclick="syncPullFromSheets()" class="inline-flex items-center justify-center gap-1.5 bg-charcoal hover:bg-charcoal/90 text-cream text-xs font-semibold py-2.5 px-3 rounded-xl transition shadow-sm">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i> Carregar da Planilha
+            </button>
+          </div>
+
+          <details class="bg-cream border border-borderwarm rounded-2xl p-3">
+            <summary class="text-xs font-semibold text-charcoal cursor-pointer select-none">Ver código do Google Apps Script</summary>
+            <div class="mt-2.5 space-y-2">
+              <p class="text-[11px] text-muted">Na sua planilha: <strong>Extensões → Apps Script</strong>, cole o código abaixo e clique em <strong>Implantar → Nova implantação → App da Web</strong> (acesso: <em>Qualquer pessoa</em>).</p>
+              <pre id="apps-script-snippet" class="bg-charcoal text-cream text-[10px] p-3 rounded-xl overflow-x-auto leading-relaxed">function doGet() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  const val = sheet.getRange('A1').getValue() || '{}';
+  return ContentService.createTextOutput(val)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  sheet.getRange('A1').setValue(e.postData.contents);
+  return ContentService.createTextOutput('OK')
+    .setMimeType(ContentService.MimeType.TEXT);
+}</pre>
+              <button type="button" onclick="copyAppsScript()" class="w-full py-2 rounded-xl border border-borderwarm bg-paper hover:bg-borderwarm/40 text-xs font-semibold text-charcoal transition">Copiar código</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CATÁLOGO, BUSCA ONLINE & LOTE ==================== -->
+  <div id="catalog-modal" onclick="if(event.target===this) closeCatalogModal()" class="hidden fixed inset-0 z-40 bg-charcoal/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-paper w-full sm:max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl border border-borderwarm shadow-2xl flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-borderwarm flex items-center justify-between bg-cream/60 shrink-0">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-charcoal">Adicionar Vários Livros</h2>
+          <p class="text-[11px] text-muted">Escolha no catálogo, busque online ou cole sua lista.</p>
+        </div>
+        <button type="button" onclick="closeCatalogModal()" class="p-1.5 rounded-lg text-muted hover:text-charcoal hover:bg-borderwarm/50 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-5 pt-3 shrink-0">
+        <div class="grid grid-cols-3 gap-1.5 bg-cream p-1 rounded-xl border border-borderwarm">
+          <button type="button" id="cat-tab-browse" onclick="switchCatalogTab('browse')" class="py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition bg-paper text-charcoal shadow-sm">Catálogo &amp; Busca</button>
+          <button type="button" id="cat-tab-batch" onclick="switchCatalogTab('batch')" class="py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition text-muted hover:text-charcoal">Colar Lista</button>
+          <button type="button" id="cat-tab-csv" onclick="switchCatalogTab('csv')" class="py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition text-muted hover:text-charcoal">CSV / Skoob</button>
+        </div>
+      </div>
+
+      <!-- Browse / Online Search -->
+      <div id="cat-view-browse" class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="space-y-1.5">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="catalog-search-input" type="search" placeholder="Título, autor(a) ou ISBN (ex.: 9788551001234)..." oninput="renderCatalogList()" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchBooksOnline();}" class="w-full bg-cream border border-borderwarm rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+            <button type="button" id="online-search-btn" onclick="searchBooksOnline()" class="inline-flex items-center justify-center gap-1.5 bg-sage hover:bg-sage/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm shrink-0">
+              <i data-lucide="globe" class="w-4 h-4"></i>
+              <span>Buscar online</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-muted">Busca em BrasilAPI (ISBN), Apple Books BR, Google Books e Open Library. Pressione <strong>Enter</strong> ou clique em <strong>Buscar online</strong>.</p>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-semibold text-muted">Adicionar como:</span>
+          <select id="catalog-default-status" class="bg-cream border border-borderwarm rounded-xl px-2.5 py-1.5 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+            <option value="Lido">Lido</option>
+            <option value="Lendo">Lendo</option>
+            <option value="Quero ler">Quero ler</option>
+            <option value="Abandonado">Abandonado</option>
+          </select>
+        </div>
+
+        <!-- Online Results Section -->
+        <div id="online-results-wrap" class="hidden space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sage">Resultados online</h3>
+            <button type="button" onclick="clearOnlineResults()" class="text-[11px] font-semibold text-muted hover:text-charcoal">Limpar</button>
+          </div>
+          <div id="online-status-note" class="text-[11px] text-muted"></div>
+          <div id="online-results-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Curated Catalog -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Catálogo sugerido (nacionais &amp; hits)</h3>
+          <div id="catalog-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Batch Paste Import -->
+      <div id="cat-view-batch" class="hidden p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="bg-cream border border-borderwarm rounded-2xl p-3.5 text-xs text-muted space-y-1">
+          <p class="font-semibold text-charcoal">Cole um livro por linha:</p>
+          <p>Você pode usar <strong>Título - Autor</strong>, <strong>Título; Autor</strong> ou só o <strong>Título</strong>.</p>
+          <p class="italic text-[11px]">Exemplo:<br />Torto Arado - Itamar Vieira Junior<br />Tudo é Rio - Carla Madeira<br />Dom Casmurro - Machado de Assis</p>
+        </div>
+
+        <textarea id="batch-books-input" rows="7" oninput="updateBatchCountPreview()" placeholder="Cole aqui a lista dos seus livros..." class="w-full bg-cream border border-borderwarm rounded-2xl p-3.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="batch-default-status" class="block text-xs font-semibold text-charcoal mb-1">Status padrão</label>
+            <select id="batch-default-status" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+              <option value="Lido">Lido</option>
+              <option value="Lendo">Lendo</option>
+              <option value="Quero ler">Quero ler</option>
+              <option value="Abandonado">Abandonado</option>
+            </select>
+          </div>
+          <div>
+            <label for="batch-default-genre" class="block text-xs font-semibold text-charcoal mb-1">Gênero padrão</label>
+            <select id="batch-default-genre" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+              <option value="Ficção">Ficção</option>
+              <option value="Romance">Romance</option>
+              <option value="Suspense">Suspense</option>
+              <option value="Fantasia">Fantasia</option>
+              <option value="Sci-Fi">Sci-Fi</option>
+              <option value="Não-ficção">Não-ficção</option>
+              <option value="Biografia">Biografia</option>
+              <option value="Terror">Terror</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-1">
+          <span id="batch-count-label" class="text-xs font-semibold text-muted">0 livro(s) detectado(s)</span>
+          <button type="button" onclick="importBatchBooks()" class="inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl transition shadow-sm">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Adicionar todos</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CSV / Skoob / Goodreads Import -->
+      <div id="cat-view-csv" class="hidden p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="bg-cream border border-borderwarm rounded-2xl p-3.5 text-xs text-muted space-y-2">
+          <p class="font-bold text-charcoal flex items-center gap-1.5">
+            <i data-lucide="info" class="w-4 h-4 text-terracotta shrink-0"></i>
+            <span>Como trazer sua estante do Skoob ou Goodreads</span>
+          </p>
+          <ul class="list-disc pl-4 space-y-1 text-[11px] leading-relaxed">
+            <li><strong>Skoob (2026):</strong> não possui exportação oficial (e scripts antigos que pedem senha, como o <em>arturcp/skoob-exporter</em>, pararam devido ao captcha). No computador (Chrome/Edge), use uma extensão local como <em>Skoob para Goodreads e Livrim</em> (ou <em>Skoob Exporter</em>) aberta na página <em>Minha estante</em> — ela gera o <strong>.CSV</strong> sem pedir sua senha.</li>
+            <li><strong>Goodreads:</strong> acesse <em>My Books → Import and export → Export Library</em> e envie o <strong>.CSV</strong> abaixo.</li>
+            <li><strong>Excel / Google Sheets / Prints:</strong> qualquer planilha CSV (separada por <code>,</code> ou <code>;</code>) com colunas como <em>Título</em> e <em>Autor</em> (e opcionalmente <em>Subtítulo</em>, <em>Nota</em>, <em>Status</em>, <em>Páginas</em>, <em>Data</em> e <em>Resenha</em>) funciona!</li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <label class="flex-1 cursor-pointer inline-flex items-center justify-center gap-2 bg-sage-light hover:bg-sage/20 border border-dashed border-sage/50 text-sage text-xs font-semibold py-3 px-4 rounded-xl transition">
+            <i data-lucide="file-up" class="w-4 h-4"></i>
+            <span id="csv-file-label">Selecionar arquivo .CSV</span>
+            <input id="csv-file-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onchange="handleCSVFileUpload(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="clearCSVImport()" class="px-4 py-3 rounded-xl border border-borderwarm bg-paper hover:bg-cream text-xs font-semibold text-muted transition">Limpar</button>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="csv-paste-input" class="block text-xs font-semibold text-charcoal">Ou cole o conteúdo CSV aqui:</label>
+          <textarea id="csv-paste-input" rows="4" oninput="analyzeCSVText(this.value)" placeholder="Título;Autor;Status;Nota;Páginas;Data Leitura&#10;Torto Arado;Itamar Vieira Junior;Lido;5;264;14/10/2026" class="w-full bg-cream border border-borderwarm rounded-2xl p-3 text-xs font-mono text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-charcoal cursor-pointer select-none">
+          <input id="csv-skip-want" type="checkbox" onchange="updateCSVPreviewUI()" class="rounded border-borderwarm text-terracotta focus:ring-terracotta/40" />
+          <span>Ignorar livros com status <strong>"Quero ler"</strong> (importar só Lidos, Lendo e Abandonados)</span>
+        </label>
+
+        <div id="csv-preview-box" class="hidden bg-paper border border-borderwarm rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span id="csv-source-badge" class="text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full bg-sage-light text-sage">CSV</span>
+            <span id="csv-summary-label" class="text-xs font-semibold text-charcoal"></span>
+          </div>
+          <div id="csv-sample-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+          <button type="button" id="csv-confirm-btn" onclick="confirmCSVImport()" class="w-full inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Importar livros para a estante</span>
+          </button>
+        </div>
+        <div id="csv-error-box" class="hidden bg-terracotta/10 border border-terracotta/30 text-terracotta rounded-xl p-3 text-xs font-medium"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PERSONALIZAR HUMOR & VEREDITO ==================== -->
+  <div id="eval-config-modal" onclick="if(event.target===this) closeEvalConfigModal()" class="hidden fixed inset-0 z-[45] bg-charcoal/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-paper w-full sm:max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-3xl border border-borderwarm shadow-2xl flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-borderwarm flex items-center justify-between bg-cream/60 shrink-0">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-charcoal">Personalizar Avaliação</h2>
+          <p class="text-[11px] text-muted">Escolha um estilo pronto ou crie suas próprias frases para os cards e o Story.</p>
+        </div>
+        <button type="button" onclick="closeEvalConfigModal()" class="p-1.5 rounded-lg text-muted hover:text-charcoal hover:bg-borderwarm/50 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Presets -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Estilos prontos</h3>
+          <div id="eval-presets-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <hr class="border-borderwarm" />
+
+        <!-- Mood / Reação -->
+        <div class="space-y-2.5">
+          <div>
+            <label for="eval-mood-title" class="block text-xs font-semibold text-charcoal mb-1">Título da 1ª seção (ex.: Estado emocional)</label>
+            <input id="eval-mood-title" type="text" maxlength="32" oninput="evalDraft.moodTitle = this.value" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+          <div id="eval-mood-options-list" class="space-y-2"></div>
+          <button type="button" onclick="addEvalOption('mood')" class="w-full py-2 rounded-xl border border-dashed border-borderwarm bg-cream hover:bg-borderwarm/40 text-xs font-semibold text-charcoal transition">+ Adicionar opção (máx. 5)</button>
+        </div>
+
+        <!-- Veredito -->
+        <div class="space-y-2.5">
+          <div>
+            <label for="eval-verdict-title" class="block text-xs font-semibold text-charcoal mb-1">Título da 2ª seção (ex.: Veredito honesto)</label>
+            <input id="eval-verdict-title" type="text" maxlength="32" oninput="evalDraft.verdictTitle = this.value" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+          <div id="eval-verdict-options-list" class="space-y-2"></div>
+          <button type="button" onclick="addEvalOption('verdict')" class="w-full py-2 rounded-xl border border-dashed border-borderwarm bg-cream hover:bg-borderwarm/40 text-xs font-semibold text-charcoal transition">+ Adicionar opção (máx. 5)</button>
+        </div>
+      </div>
+
+      <div class="px-5 py-4 border-t border-borderwarm flex gap-2 bg-cream/40 shrink-0">
+        <button type="button" onclick="closeEvalConfigModal()" class="flex-1 py-2.5 rounded-xl border border-borderwarm text-sm font-semibold text-muted hover:bg-cream transition">Cancelar</button>
+        <button type="button" onclick="saveEvalConfig()" class="flex-1 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-sm font-semibold shadow-sm transition">Salvar alterações</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & CONSTANTS ====================
+    const STORAGE_KEY_BOOKS = 'meu_diario_leitura_books_v1';
+    const STORAGE_KEY_CHECKINS = 'meu_diario_leitura_checkins_v1';
+    const STORAGE_KEY_GOAL = 'meu_diario_leitura_goal_v1';
+    const STORAGE_KEY_SHEETS_URL = 'meu_diario_leitura_sheets_url_v1';
+    const STORAGE_KEY_EVAL = 'meu_diario_leitura_eval_v1';
+
+    const EVAL_PRESETS = {
+      humor: {
+        label: 'Humor Sincerão',
+        moodTitle: 'Estado emocional',
+        moodOptions: ['Paz interior', 'Surto controlado', 'Destruiu meu psicológico', 'Li passando raiva'],
+        verdictTitle: 'Veredito honesto',
+        verdictOptions: ['Larga tudo e lê isso', 'Deu pro gasto', 'Só pelo hype mesmo', 'Devolvam minhas horas']
+      },
+      classico: {
+        label: 'Clássico Editorial',
+        moodTitle: 'Vibe da leitura',
+        moodOptions: ['Leve e gostosa', 'Me fez pensar demais', 'Chorei igual criança', 'Tensão do início ao fim'],
+        verdictTitle: 'Vale a pena?',
+        verdictOptions: ['Favoritado da vida!', 'Bom, mas sem exagero', 'Leia por conta e risco', 'Não rolou comigo']
+      },
+      booktok: {
+        label: 'Dramático / Booktok',
+        moodTitle: 'Nível de impacto',
+        moodOptions: ['Quentinho no coração', 'Frio na barriga', 'Preciso de terapia', 'Curou a ressaca'],
+        verdictTitle: 'Indicação final',
+        verdictOptions: ['Virou obsessão', 'Emprestaria pros amigos', 'Bom pro ônibus', 'Abandonei em paz']
+      },
+      minimal: {
+        label: 'Direto ao Ponto',
+        moodTitle: 'Ritmo & clima',
+        moodOptions: ['Fluido', 'Denso', 'Viciante', 'Arrastado'],
+        verdictTitle: 'Recomendação',
+        verdictOptions: ['Recomendo muito', 'Com ressalvas', 'Indiferente', 'Não recomendo']
+      }
+    };
+
+    const CURATED_BOOKS = [
+      { title: 'Torto Arado', author: 'Itamar Vieira Junior', genre: 'Ficção', pages: 264 },
+      { title: 'O Avesso da Pele', author: 'Jeferson Tenório', genre: 'Ficção', pages: 192 },
+      { title: 'Tudo é Rio', author: 'Carla Madeira', genre: 'Romance', pages: 210 },
+      { title: 'A Hora da Estrela', author: 'Clarice Lispector', genre: 'Ficção', pages: 88 },
+      { title: 'Dom Casmurro', author: 'Machado de Assis', genre: 'Ficção', pages: 256 },
+      { title: 'Capitães da Areia', author: 'Jorge Amado', genre: 'Ficção', pages: 280 },
+      { title: 'Vidas Secas', author: 'Graciliano Ramos', genre: 'Ficção', pages: 176 },
+      { title: 'Quarto de Despejo', author: 'Carolina Maria de Jesus', genre: 'Biografia', pages: 200 },
+      { title: 'Jantar Secreto', author: 'Raphael Montes', genre: 'Suspense', pages: 368 },
+      { title: 'Dias Perfeitos', author: 'Raphael Montes', genre: 'Suspense', pages: 280 },
+      { title: 'A Biblioteca da Meia-Noite', author: 'Matt Haig', genre: 'Ficção', pages: 308 },
+      { title: 'A Paciente Silenciosa', author: 'Alex Michaelides', genre: 'Suspense', pages: 364 },
+      { title: 'Os Sete Maridos de Evelyn Hugo', author: 'Taylor Jenkins Reid', genre: 'Romance', pages: 360 },
+      { title: 'Daisy Jones & The Six', author: 'Taylor Jenkins Reid', genre: 'Ficção', pages: 360 },
+      { title: 'Verity', author: 'Colleen Hoover', genre: 'Suspense', pages: 320 },
+      { title: 'É Assim que Acaba', author: 'Colleen Hoover', genre: 'Romance', pages: 368 },
+      { title: 'Pessoas Normais', author: 'Sally Rooney', genre: 'Romance', pages: 264 },
+      { title: 'O Homem de Giz', author: 'C.J. Tudor', genre: 'Suspense', pages: 272 },
+      { title: '1984', author: 'George Orwell', genre: 'Sci-Fi', pages: 416 },
+      { title: 'A Revolução dos Bichos', author: 'George Orwell', genre: 'Ficção', pages: 152 },
+      { title: 'O Pequeno Príncipe', author: 'Antoine de Saint-Exupéry', genre: 'Fantasia', pages: 96 },
+      { title: 'O Hobbit', author: 'J.R.R. Tolkien', genre: 'Fantasia', pages: 336 },
+      { title: 'Duna', author: 'Frank Herbert', genre: 'Sci-Fi', pages: 680 },
+      { title: 'Sapiens', author: 'Yuval Noah Harari', genre: 'Não-ficção', pages: 464 },
+      { title: 'Hábitos Atômicos', author: 'James Clear', genre: 'Não-ficção', pages: 320 }
+    ];
+
+    const MONTH_NAMES_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const MONTH_NAMES_FULL = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+
+    const STORY_THEMES = {
+      creme: {
+        bg: '#FAF7F2',
+        border: '#E8E0D5',
+        cardBg: '#FFFDF9',
+        cardBorder: '#E5DCCF',
+        titlePrimary: '#C85A32',
+        titleSecondary: '#5A7A68',
+        text: '#2C2A29',
+        muted: '#7A7269',
+        accent1: '#C85A32',
+        accent2: '#5A7A68',
+        star: '#D9A036',
+        starStroke: '#B88322',
+        sparkle: '#D9A036'
+      },
+      noturno: {
+        bg: '#1E2124',
+        border: '#353A40',
+        cardBg: '#2A2E33',
+        cardBorder: '#3F454C',
+        titlePrimary: '#F09A6A',
+        titleSecondary: '#94C4AC',
+        text: '#F4F1EC',
+        muted: '#B5ADA3',
+        accent1: '#E07A4F',
+        accent2: '#6EA388',
+        star: '#EAB84E',
+        starStroke: '#F5CD73',
+        sparkle: '#EAB84E'
+      },
+      pastel: {
+        bg: '#FDF3F5',
+        border: '#F2D5DC',
+        cardBg: '#FFFFFF',
+        cardBorder: '#F0D9DF',
+        titlePrimary: '#B85D78',
+        titleSecondary: '#6A7FA8',
+        text: '#362F32',
+        muted: '#85777D',
+        accent1: '#C76B86',
+        accent2: '#6E88B5',
+        star: '#E8B04B',
+        starStroke: '#CC9430',
+        sparkle: '#D88AA1'
+      },
+      minimal: {
+        bg: '#FFFFFF',
+        border: '#18181B',
+        cardBg: '#FAFAFA',
+        cardBorder: '#E4E4E7',
+        titlePrimary: '#18181B',
+        titleSecondary: '#52525B',
+        text: '#18181B',
+        muted: '#71717A',
+        accent1: '#18181B',
+        accent2: '#52525B',
+        star: '#18181B',
+        starStroke: '#18181B',
+        sparkle: '#A1A1AA'
+      }
+    };
+
+    let books = [];
+    let checkins = [];
+    let annualGoal = 12;
+    let sheetsUrl = '';
+    let currentFilter = 'Todos';
+    let currentMoodFilter = 'Todos';
+    let currentSearch = '';
+    let activeTab = 'estante';
+    let storyMode = 'book';
+    let storyTheme = 'creme';
+    let bookIdToDelete = null;
+    let storyRenderSeq = 0; // Guard against stale cover image callbacks
+    let evalConfig = cloneEvalConfig(EVAL_PRESETS.humor);
+    let evalDraft = cloneEvalConfig(EVAL_PRESETS.humor);
+    let onlineResults = [];
+    let catalogTab = 'browse';
+    let pendingCSVBooks = [];
+    let pendingCSVSource = '';
+
+    function cloneEvalConfig(cfg) {
+      return {
+        moodTitle: String(cfg.moodTitle || 'Estado emocional'),
+        moodOptions: Array.isArray(cfg.moodOptions) ? cfg.moodOptions.slice(0, 5) : [...EVAL_PRESETS.humor.moodOptions],
+        verdictTitle: String(cfg.verdictTitle || 'Veredito honesto'),
+        verdictOptions: Array.isArray(cfg.verdictOptions) ? cfg.verdictOptions.slice(0, 5) : [...EVAL_PRESETS.humor.verdictOptions]
+      };
+    }
+    // ==================== STORAGE ====================
+    function loadData() {
+      try {
+        const rawBooks = localStorage.getItem(STORAGE_KEY_BOOKS);
+        const rawCheckins = localStorage.getItem(STORAGE_KEY_CHECKINS);
+        const rawGoal = localStorage.getItem(STORAGE_KEY_GOAL);
+        const rawEval = localStorage.getItem(STORAGE_KEY_EVAL);
+        sheetsUrl = localStorage.getItem(STORAGE_KEY_SHEETS_URL) || '';
+        annualGoal = rawGoal ? Math.max(1, Number(rawGoal) || 12) : 12;
+        if (rawEval) {
+          const parsedEval = JSON.parse(rawEval);
+          if (parsedEval && Array.isArray(parsedEval.moodOptions) && parsedEval.moodOptions.length >= 2) {
+            evalConfig = cloneEvalConfig(parsedEval);
+          }
+        }
+        const parsedBooks = rawBooks ? JSON.parse(rawBooks) : null;
+        const parsedCheckins = rawCheckins ? JSON.parse(rawCheckins) : null;
+        books = Array.isArray(parsedBooks) ? parsedBooks : getSeedBooks();
+        checkins = Array.isArray(parsedCheckins) ? parsedCheckins : [getTodayISO()];
+        if (!rawBooks) saveData();
+      } catch (e) {
+        books = getSeedBooks();
+        checkins = [getTodayISO()];
+        evalConfig = cloneEvalConfig(EVAL_PRESETS.humor);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BOOKS, JSON.stringify(books));
+        localStorage.setItem(STORAGE_KEY_CHECKINS, JSON.stringify(checkins));
+        localStorage.setItem(STORAGE_KEY_GOAL, String(annualGoal));
+        localStorage.setItem(STORAGE_KEY_EVAL, JSON.stringify(evalConfig));
+      } catch (e) {
+        showToast('Armazenamento cheio. Remova capas pesadas ou exporte backup.', 'error');
+      }
+    }
+
+    function getSeedBooks() {
+      const today = new Date();
+      const y = today.getFullYear();
+      const m = String(today.getMonth() + 1).padStart(2, '0');
+      return [
+        {
+          id: 'seed-torto-arado',
+          title: 'Torto Arado',
+          author: 'Itamar Vieira Junior',
+          genre: 'Ficção',
+          status: 'Lendo',
+          rating: 5,
+          surto: 'Destruiu meu psicológico',
+          veredito: 'Larga tudo e lê isso',
+          stamp: 'Me destruiu',
+          summary: 'A história de Bibiana e Belonísia prende do início ao fim com uma força absurda.',
+          pages: 264,
+          currentPage: 168,
+          days: 6,
+          startDate: `${y}-${m}-18`,
+          finishDate: '',
+          coverData: ''
+        },
+        {
+          id: 'seed-1',
+          title: 'A Biblioteca da Meia-Noite',
+          author: 'Matt Haig',
+          genre: 'Ficção',
+          status: 'Lido',
+          rating: 5,
+          surto: 'Paz interior',
+          veredito: 'Larga tudo e lê isso',
+          stamp: 'Confortinho',
+          summary: 'Crise existencial com final quentinho no coração e vontade de abraçar a vida.',
+          pages: 308,
+          currentPage: 308,
+          days: 5,
+          startDate: `${y}-${m}-02`,
+          finishDate: `${y}-${m}-07`,
+          coverData: ''
+        },
+        {
+          id: 'seed-2',
+          title: 'A Paciente Silenciosa',
+          author: 'Alex Michaelides',
+          genre: 'Suspense',
+          status: 'Lido',
+          rating: 4,
+          surto: 'Surto controlado',
+          veredito: 'Só pelo hype mesmo',
+          stamp: 'Li em 1 sentada',
+          summary: 'Aquele plot twist que me fez encarar a parede em silêncio por 10 minutos.',
+          pages: 364,
+          currentPage: 364,
+          days: 4,
+          startDate: `${y}-${m}-10`,
+          finishDate: `${y}-${m}-14`,
+          coverData: ''
+        }
+      ];
+    }
+
+    // ==================== HELPERS ====================
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function offsetDateISO(iso, deltaDays) {
+      const [y, m, d] = String(iso).split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        try {
+          window.lucide.createIcons();
+        } catch (e) {
+          // Ignore icon rendering errors
+        }
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-terracotta text-white' : 'bg-charcoal text-cream';
+      el.className = `${bg} text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg fade-in pointer-events-auto`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function setSearchQuery(val) {
+      currentSearch = String(val || '').trim().toLowerCase();
+      renderBooks();
+    }
+
+    function renderStarsHTML(rating) {
+      const r = Math.max(0, Math.min(5, Number(rating) || 0));
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        const cls = i <= r ? 'text-mustard fill-mustard' : 'text-borderwarm';
+        html += `<i data-lucide="star" class="w-3.5 h-3.5 ${cls}"></i>`;
+      }
+      return html;
+    }
+
+    function setFormRating(rating) {
+      const r = Math.max(1, Math.min(5, Number(rating) || 5));
+      document.getElementById('book-rating').value = String(r);
+      const wrap = document.getElementById('form-stars');
+      if (!wrap) return;
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        const active = i <= r;
+        html += `
+          <button type="button" onclick="setFormRating(${i})" aria-label="Nota ${i}" class="p-1 rounded-lg transition active:scale-90 hover:bg-cream">
+            <i data-lucide="star" class="w-6 h-6 ${active ? 'text-mustard fill-mustard' : 'text-borderwarm'}"></i>
+          </button>
+        `;
+      }
+      wrap.innerHTML = html;
+      safeIcons();
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab) {
+      activeTab = tab;
+      ['estante', 'frequencia', 'story'].forEach(name => {
+        const view = document.getElementById(`view-${name}`);
+        const btn = document.getElementById(`tab-${name}`);
+        const active = name === tab;
+        if (view) view.classList.toggle('hidden', !active);
+        if (btn) {
+          btn.className = active
+            ? 'tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-paper text-charcoal shadow-sm'
+            : 'tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-muted hover:text-charcoal';
+        }
+      });
+
+      if (tab === 'frequencia') renderStats();
+      if (tab === 'story') {
+        populateStorySelect();
+        renderStoryPreview();
+      }
+      safeIcons();
+    }
+
+    // ==================== CHECK-INS & STREAK ====================
+    function calculateStreak() {
+      const set = new Set(checkins);
+      if (!set.size) return 0;
+      const today = getTodayISO();
+      let cursor = set.has(today) ? today : offsetDateISO(today, -1);
+      if (!set.has(cursor)) return 0;
+      let count = 0;
+      while (set.has(cursor)) {
+        count++;
+        cursor = offsetDateISO(cursor, -1);
+      }
+      return count;
+    }
+
+    function toggleTodayCheckIn() {
+      const today = getTodayISO();
+      const idx = checkins.indexOf(today);
+      if (idx >= 0) {
+        checkins.splice(idx, 1);
+        showToast('Check-in de hoje removido.');
+      } else {
+        checkins.push(today);
+        showToast('Leitura de hoje registrada! Continue assim!');
+      }
+      saveData();
+      updateCheckInButtons();
+      renderStats();
+    }
+
+    function updateCheckInButtons() {
+      const today = getTodayISO();
+      const checked = checkins.includes(today);
+      const streak = calculateStreak();
+
+      const bannerStreak = document.getElementById('banner-streak');
+      if (bannerStreak) bannerStreak.textContent = String(streak);
+
+      const bannerStatus = document.getElementById('banner-checkin-status');
+      if (bannerStatus) {
+        bannerStatus.textContent = checked
+          ? 'Leitura de hoje garantida! Volte amanhã para continuar a sequência.'
+          : 'Leu hoje? Registre para manter sua sequência viva!';
+      }
+
+      document.querySelectorAll('.checkin-btn').forEach(btn => {
+        if (checked) {
+          btn.className = 'checkin-btn w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition active:scale-95 shrink-0 bg-sage-light text-sage border border-sage/30 hover:bg-sage/20';
+          btn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Lido hoje ✓</span>';
+        } else {
+          btn.className = 'checkin-btn w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition active:scale-95 shrink-0 bg-mustard hover:bg-mustard/90 text-charcoal shadow-sm';
+          btn.innerHTML = '<i data-lucide="flame" class="w-4 h-4"></i><span>Marcar Leitura Hoje</span>';
+        }
+      });
+
+      const totalLabel = document.getElementById('total-checkins-label');
+      if (totalLabel) {
+        const uniqueCount = new Set(checkins).size;
+        totalLabel.textContent = `${uniqueCount} ${uniqueCount === 1 ? 'dia registrado' : 'dias registrados'}`;
+      }
+
+      renderRecentActivity();
+      safeIcons();
+    }
+
+    function renderRecentActivity() {
+      const strip = document.getElementById('recent-days-strip');
+      if (!strip) return;
+      const set = new Set(checkins);
+      const today = getTodayISO();
+      const cells = [];
+      for (let i = 13; i >= 0; i--) {
+        const iso = offsetDateISO(today, -i);
+        const dayNum = Number(iso.split('-')[2]);
+        const isToday = i === 0;
+        const done = set.has(iso);
+        const cls = done
+          ? 'bg-terracotta text-white border-terracotta'
+          : isToday
+            ? 'bg-cream text-charcoal border-dashed border-mustard'
+            : 'bg-cream text-muted border-borderwarm';
+        cells.push(`
+          <div title="${iso}" class="aspect-square rounded-xl border flex flex-col items-center justify-center text-[11px] font-bold ${cls}">
+            <span>${dayNum}</span>
+          </div>
+        `);
+      }
+      strip.innerHTML = cells.join('');
+    }
+
+    // ==================== ESTANTE RENDER ====================
+    function setFilter(status) {
+      currentFilter = status;
+      document.querySelectorAll('.filter-chip').forEach(chip => {
+        if (chip.dataset.filter === status) {
+          chip.className = 'filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-terracotta text-white border-terracotta';
+        } else {
+          chip.className = 'filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-paper text-muted border-borderwarm hover:border-terracotta/40';
+        }
+      });
+      renderBooks();
+    }
+
+    function setMoodFilter(val) {
+      currentMoodFilter = val;
+      renderBooks();
+    }
+
+    function renderMoodFilter() {
+      const sel = document.getElementById('mood-filter');
+      if (!sel) return;
+      const prev = currentMoodFilter;
+
+      const moodSet = new Set(evalConfig.moodOptions);
+      const verdictSet = new Set(evalConfig.verdictOptions);
+      books.forEach(b => {
+        if (b.surto) moodSet.add(b.surto);
+        if (b.veredito) verdictSet.add(b.veredito);
+      });
+
+      const moodOpts = Array.from(moodSet).map(v => `<option value="surto:${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('');
+      const verdictOpts = Array.from(verdictSet).map(v => `<option value="veredito:${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('');
+
+      sel.innerHTML = `
+        <option value="Todos">${escapeHTML(evalConfig.moodTitle)} / ${escapeHTML(evalConfig.verdictTitle)}: Todos</option>
+        <optgroup label="${escapeHTML(evalConfig.moodTitle)}">${moodOpts}</optgroup>
+        <optgroup label="${escapeHTML(evalConfig.verdictTitle)}">${verdictOpts}</optgroup>
+      `;
+
+      const hasPrev = Array.from(sel.options).some(o => o.value === prev);
+      sel.value = hasPrev ? prev : 'Todos';
+      currentMoodFilter = sel.value;
+    }
+
+    function adjustBookProgress(id, delta) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      const total = Number(b.pages) || 0;
+      let next = (Number(b.currentPage) || 0) + delta;
+      if (next < 0) next = 0;
+      if (total > 0 && next >= total) {
+        next = total;
+        b.status = 'Lido';
+        if (!b.finishDate) b.finishDate = getTodayISO();
+        showToast(`Parabéns! Você concluiu "${b.title}"!`);
+      }
+      b.currentPage = next;
+      saveData();
+      renderBooks();
+      renderStats();
+    }
+
+    function renderBooks() {
+      const list = document.getElementById('books-list');
+      if (!list) return;
+
+      let filtered = currentFilter === 'Todos' ? [...books] : books.filter(b => b.status === currentFilter);
+      if (currentMoodFilter !== 'Todos') {
+        const idx = currentMoodFilter.indexOf(':');
+        const field = currentMoodFilter.slice(0, idx);
+        const val = currentMoodFilter.slice(idx + 1);
+        filtered = filtered.filter(b => b[field] === val);
+      }
+      if (currentSearch) {
+        filtered = filtered.filter(b =>
+          (b.title || '').toLowerCase().includes(currentSearch) ||
+          (b.author || '').toLowerCase().includes(currentSearch)
+        );
+      }
+
+      const countLbl = document.getElementById('books-count-label');
+      if (countLbl) countLbl.textContent = `${filtered.length} ${filtered.length === 1 ? 'livro' : 'livros'}`;
+
+      if (!filtered.length) {
+        list.innerHTML = `
+          <div class="col-span-full bg-paper border border-dashed border-borderwarm rounded-2xl p-8 text-center space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-cream text-muted flex items-center justify-center mx-auto">
+              <i data-lucide="book-dashed" class="w-6 h-6"></i>
+            </div>
+            <p class="font-serif text-lg font-bold text-charcoal">Nenhum livro por aqui</p>
+            <p class="text-xs text-muted">Adicione sua leitura ou ajuste os filtros acima.</p>
+          </div>
+        `;
+        safeIcons();
+        return;
+      }
+
+      list.innerHTML = filtered.map(book => {
+        const statusColor = book.status === 'Lido'
+          ? 'bg-sage-light text-sage'
+          : book.status === 'Lendo'
+            ? 'bg-mustard-light text-charcoal'
+            : book.status === 'Quero ler'
+              ? 'bg-borderwarm/50 text-charcoal'
+              : 'bg-terracotta/10 text-terracotta';
+
+        const totalPages = Number(book.pages) || 0;
+        const currentPage = Number(book.currentPage) || 0;
+        const progressPct = totalPages > 0 ? Math.min(100, Math.round((currentPage / totalPages) * 100)) : 0;
+        const stampBadge = (book.stamp && book.stamp !== 'Nenhum')
+          ? `<span class="inline-block text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-terracotta/10 text-terracotta border border-terracotta/25">${escapeHTML(book.stamp)}</span>`
+          : '';
+
+        const safeId = escapeHTML(book.id);
+
+        const progressHTML = book.status === 'Lendo' && totalPages > 0 ? `
+          <div class="bg-cream rounded-xl p-2.5 border border-borderwarm/70 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold">
+              <span class="text-charcoal">${currentPage}/${totalPages} págs (${progressPct}%)</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="adjustBookProgress('${safeId}', 10)" class="px-2 py-0.5 rounded-lg bg-paper border border-borderwarm hover:border-terracotta text-[10px] font-bold text-charcoal transition">+10</button>
+                <button type="button" onclick="adjustBookProgress('${safeId}', 25)" class="px-2 py-0.5 rounded-lg bg-paper border border-borderwarm hover:border-terracotta text-[10px] font-bold text-charcoal transition">+25</button>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-borderwarm/60 rounded-full overflow-hidden">
+              <div class="h-full bg-mustard rounded-full transition-all duration-300" style="width:${progressPct}%"></div>
+            </div>
+          </div>
+        ` : '';
+
+        const coverThumb = book.coverData
+          ? `<img src="${escapeHTML(book.coverData)}" alt="Capa" class="w-12 h-16 object-cover rounded-lg border border-borderwarm shrink-0" />`
+          : '';
+
+        return `
+          <article class="bg-paper border border-borderwarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3 hover:border-terracotta/40 transition">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${statusColor}">${escapeHTML(book.status)}</span>
+                  <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-cream text-muted border border-borderwarm">${escapeHTML(book.genre || 'Geral')}</span>
+                  ${stampBadge}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="openBookModal('${safeId}')" title="Editar" class="p-1.5 rounded-lg text-muted hover:text-charcoal hover:bg-cream transition">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="askDeleteBook('${safeId}')" title="Excluir" class="p-1.5 rounded-lg text-muted hover:text-terracotta hover:bg-terracotta/10 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3">
+                ${coverThumb}
+                <div class="min-w-0 flex-1 space-y-1">
+                  <h3 class="font-serif text-base font-bold text-charcoal leading-snug">${escapeHTML(book.title)}</h3>
+                  <p class="text-xs text-muted font-medium">${escapeHTML(book.author)}</p>
+                  <div class="flex items-center gap-0.5 pt-0.5">${renderStarsHTML(book.rating)}</div>
+                </div>
+              </div>
+
+              ${progressHTML}
+
+              <div class="text-xs space-y-1">
+                <p><span class="font-semibold text-charcoal">${escapeHTML(evalConfig.moodTitle)}:</span> <span class="text-muted">${escapeHTML(book.surto)}</span></p>
+                <p><span class="font-semibold text-charcoal">${escapeHTML(evalConfig.verdictTitle)}:</span> <span class="text-muted">${escapeHTML(book.veredito)}</span></p>
+              </div>
+
+              ${book.summary ? `<p class="text-xs text-charcoal/80 bg-cream rounded-xl p-2.5 border border-borderwarm/70 italic">"${escapeHTML(book.summary)}"</p>` : ''}
+            </div>
+
+            <div class="pt-2 border-t border-borderwarm/70 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-muted font-medium">${book.pages ? `${Number(book.pages)} págs` : ''}${book.pages && book.days ? ' · ' : ''}${book.days ? `${Number(book.days)}d` : ''}</span>
+              <button type="button" onclick="openStoryForBook('${safeId}')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-terracotta hover:text-terracotta-dark bg-terracotta/10 hover:bg-terracotta/15 px-3 py-1.5 rounded-xl transition">
+                <i data-lucide="instagram" class="w-3.5 h-3.5"></i>
+                <span>Gerar Story</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      safeIcons();
+    }
+
+    // ==================== ADD / EDIT MODAL ====================
+    function handleCoverUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = function() {
+          const maxW = 420;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('book-cover-data').value = dataUrl;
+          document.getElementById('cover-upload-label').textContent = 'Capa carregada ✓';
+          document.getElementById('clear-cover-btn').classList.remove('hidden');
+          safeIcons();
+        };
+        img.onerror = function() {
+          showToast('Não foi possível ler a imagem da capa.', 'error');
+        };
+        img.src = evt.target.result;
+      };
+      reader.onerror = function() {
+        showToast('Erro ao carregar o arquivo.', 'error');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCoverUpload() {
+      const input = document.getElementById('book-cover-input');
+      const data = document.getElementById('book-cover-data');
+      const lbl = document.getElementById('cover-upload-label');
+      const btn = document.getElementById('clear-cover-btn');
+      if (input) input.value = '';
+      if (data) data.value = '';
+      if (lbl) lbl.textContent = 'Enviar capa';
+      if (btn) btn.classList.add('hidden');
+    }
+
+    function renderFormEvalOptions(selectedSurto = '', selectedVeredito = '') {
+      const moodLabel = document.getElementById('surto-section-label');
+      const verdictLabel = document.getElementById('veredito-section-label');
+      if (moodLabel) moodLabel.textContent = evalConfig.moodTitle;
+      if (verdictLabel) verdictLabel.textContent = evalConfig.verdictTitle;
+
+      const surtoWrap = document.getElementById('form-surto-options');
+      const surtoCustom = document.getElementById('book-surto-custom');
+      const chosenSurto = selectedSurto || evalConfig.moodOptions[0] || '';
+      const surtoInList = evalConfig.moodOptions.includes(chosenSurto);
+
+      if (surtoWrap) {
+        surtoWrap.innerHTML = evalConfig.moodOptions.map((opt, i) => `
+          <label class="cursor-pointer">
+            <input type="radio" name="surto" value="${escapeHTML(opt)}" ${surtoInList ? (opt === chosenSurto ? 'checked' : '') : (i === 0 ? 'checked' : '')} onchange="document.getElementById('book-surto-custom').value=''" class="mood-radio sr-only" />
+            <span class="mood-label block text-center text-xs font-semibold py-2 px-3 rounded-xl border border-borderwarm bg-cream text-charcoal transition">${escapeHTML(opt)}</span>
+          </label>
+        `).join('');
+      }
+      if (surtoCustom) surtoCustom.value = surtoInList ? '' : chosenSurto;
+
+      const verdictWrap = document.getElementById('form-veredito-options');
+      const verdictCustom = document.getElementById('book-veredito-custom');
+      const chosenVerdict = selectedVeredito || evalConfig.verdictOptions[0] || '';
+      const verdictInList = evalConfig.verdictOptions.includes(chosenVerdict);
+
+      if (verdictWrap) {
+        verdictWrap.innerHTML = evalConfig.verdictOptions.map((opt, i) => `
+          <label class="cursor-pointer">
+            <input type="radio" name="veredito" value="${escapeHTML(opt)}" ${verdictInList ? (opt === chosenVerdict ? 'checked' : '') : (i === 0 ? 'checked' : '')} onchange="document.getElementById('book-veredito-custom').value=''" class="veredito-radio sr-only" />
+            <span class="veredito-label block text-center text-xs font-semibold py-2 px-3 rounded-xl border border-borderwarm bg-cream text-charcoal transition">${escapeHTML(opt)}</span>
+          </label>
+        `).join('');
+      }
+      if (verdictCustom) verdictCustom.value = verdictInList ? '' : chosenVerdict;
+    }
+
+    function openBookModal(id = null) {
+      const modal = document.getElementById('book-modal');
+      document.getElementById('book-form').reset();
+      document.getElementById('book-id').value = '';
+      clearCoverUpload();
+
+      if (id) {
+        const b = books.find(x => x.id === id);
+        if (!b) return;
+        document.getElementById('modal-title').textContent = 'Editar Livro';
+        document.getElementById('book-id').value = b.id;
+        document.getElementById('book-title').value = b.title || '';
+        document.getElementById('book-author').value = b.author || '';
+        document.getElementById('book-genre').value = b.genre || 'Ficção';
+        document.getElementById('book-status').value = b.status || 'Lido';
+        document.getElementById('book-current-page').value = b.currentPage || '';
+        document.getElementById('book-pages').value = b.pages || '';
+        document.getElementById('book-days').value = b.days || '';
+        document.getElementById('book-stamp').value = b.stamp || 'Nenhum';
+        document.getElementById('book-start').value = b.startDate || '';
+        document.getElementById('book-finish').value = b.finishDate || '';
+        document.getElementById('book-summary').value = b.summary || '';
+        if (b.coverData) {
+          document.getElementById('book-cover-data').value = b.coverData;
+          document.getElementById('cover-upload-label').textContent = 'Capa carregada ✓';
+          document.getElementById('clear-cover-btn').classList.remove('hidden');
+        }
+        setFormRating(b.rating || 5);
+        renderFormEvalOptions(b.surto || '', b.veredito || '');
+      } else {
+        document.getElementById('modal-title').textContent = 'Adicionar Livro';
+        document.getElementById('book-finish').value = getTodayISO();
+        setFormRating(5);
+        renderFormEvalOptions();
+      }
+
+      modal.classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeBookModal() {
+      document.getElementById('book-modal').classList.add('hidden');
+    }
+
+    function saveBook(e) {
+      e.preventDefault();
+      const id = document.getElementById('book-id').value;
+      const surtoEl = document.querySelector('input[name="surto"]:checked');
+      const verEl = document.querySelector('input[name="veredito"]:checked');
+      const customSurto = (document.getElementById('book-surto-custom').value || '').trim();
+      const customVeredito = (document.getElementById('book-veredito-custom').value || '').trim();
+      const surto = customSurto || (surtoEl ? surtoEl.value : (evalConfig.moodOptions[0] || ''));
+      const veredito = customVeredito || (verEl ? verEl.value : (evalConfig.verdictOptions[0] || ''));
+      const totalPages = Number(document.getElementById('book-pages').value) || 0;
+      const status = document.getElementById('book-status').value;
+      let currentPage = Number(document.getElementById('book-current-page').value) || 0;
+      if (status === 'Lido' && totalPages > 0 && currentPage === 0) currentPage = totalPages;
+
+      const newBook = {
+        id: id || `book-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        title: document.getElementById('book-title').value.trim(),
+        author: document.getElementById('book-author').value.trim(),
+        genre: document.getElementById('book-genre').value,
+        status,
+        currentPage,
+        pages: totalPages,
+        days: Number(document.getElementById('book-days').value) || 0,
+        stamp: document.getElementById('book-stamp').value || 'Nenhum',
+        coverData: document.getElementById('book-cover-data').value || '',
+        startDate: document.getElementById('book-start').value,
+        finishDate: document.getElementById('book-finish').value,
+        rating: Number(document.getElementById('book-rating').value) || 5,
+        surto,
+        veredito,
+        summary: document.getElementById('book-summary').value.trim()
+      };
+
+      if (id) {
+        const idx = books.findIndex(b => b.id === id);
+        if (idx >= 0) books[idx] = newBook;
+        showToast('Livro atualizado!');
+      } else {
+        books.unshift(newBook);
+        showToast('Livro adicionado à estante!');
+      }
+
+      saveData();
+      closeBookModal();
+      renderMoodFilter();
+      renderBooks();
+      renderStats();
+      populateStorySelect(newBook.id);
+      renderStoryPreview();
+    }
+
+    // ==================== DELETE MODAL ====================
+    function askDeleteBook(id) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      bookIdToDelete = id;
+      document.getElementById('delete-book-name').textContent = `"${b.title}" será removido da sua estante.`;
+      document.getElementById('delete-modal').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeDeleteModal() {
+      bookIdToDelete = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    function confirmDeleteBook() {
+      if (!bookIdToDelete) return;
+      books = books.filter(b => b.id !== bookIdToDelete);
+      saveData();
+      closeDeleteModal();
+      renderBooks();
+      renderStats();
+      populateStorySelect();
+      renderStoryPreview();
+      showToast('Livro removido.');
+    }
+
+    // ==================== FREQUÊNCIA & STATS ====================
+    function updateAnnualGoal(val) {
+      annualGoal = Math.max(1, Math.min(365, Number(val) || 12));
+      saveData();
+      renderStats();
+    }
+
+    function populateYearSelect() {
+      const sel = document.getElementById('stats-year-select');
+      const currentYear = new Date().getFullYear();
+      const years = new Set([currentYear, currentYear - 1]);
+      books.forEach(b => {
+        if (b.finishDate && b.finishDate.length >= 4) {
+          const y = Number(b.finishDate.slice(0, 4));
+          if (!Number.isNaN(y) && y > 1900) years.add(y);
+        }
+      });
+      const sorted = Array.from(years).sort((a, b) => b - a);
+
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+        if (prev && sorted.includes(Number(prev))) sel.value = prev;
+      }
+
+      const storyYearSel = document.getElementById('story-year-select');
+      if (storyYearSel) {
+        const sPrev = storyYearSel.value;
+        storyYearSel.innerHTML = sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+        if (sPrev && sorted.includes(Number(sPrev))) storyYearSel.value = sPrev;
+      }
+    }
+
+    function renderStats() {
+      populateYearSelect();
+      const readBooks = books.filter(b => b.status === 'Lido');
+      const totalPages = readBooks.reduce((acc, b) => acc + (Number(b.pages) || 0), 0);
+      const avgRating = readBooks.length
+        ? (readBooks.reduce((acc, b) => acc + (Number(b.rating) || 0), 0) / readBooks.length).toFixed(1)
+        : '0.0';
+
+      document.getElementById('stat-total-read').textContent = String(readBooks.length);
+      document.getElementById('stat-streak').textContent = String(calculateStreak());
+      document.getElementById('stat-pages').textContent = totalPages.toLocaleString('pt-BR');
+      document.getElementById('stat-avg-rating').textContent = avgRating;
+
+      // Annual Goal
+      const selEl = document.getElementById('stats-year-select');
+      const selectedYear = Number(selEl ? selEl.value : new Date().getFullYear()) || new Date().getFullYear();
+      const booksThisYear = readBooks.filter(b => b.finishDate && Number(b.finishDate.slice(0, 4)) === selectedYear).length;
+      const goalPct = Math.min(100, Math.round((booksThisYear / annualGoal) * 100));
+      const monthsLeft = Math.max(1, 12 - new Date().getMonth());
+      const remaining = Math.max(0, annualGoal - booksThisYear);
+      const pace = remaining > 0 ? (remaining / monthsLeft).toFixed(1) : '0';
+
+      document.getElementById('goal-year-label').textContent = String(selectedYear);
+      document.getElementById('annual-goal-input').value = String(annualGoal);
+      document.getElementById('goal-progress-label').textContent = `${booksThisYear} de ${annualGoal} livros`;
+      document.getElementById('goal-percent-label').textContent = `${goalPct}%`;
+      document.getElementById('goal-progress-bar').style.width = `${goalPct}%`;
+      document.getElementById('goal-pace-text').textContent = remaining > 0
+        ? `Ritmo sugerido: ~${pace} livro(s) por mês para bater a meta.`
+        : 'Meta batida! Parabéns pelo ano incrível de leituras.';
+
+      // Monthly Frequency Chart
+      const monthCounts = new Array(12).fill(0);
+      readBooks.forEach(b => {
+        if (!b.finishDate) return;
+        const parts = b.finishDate.split('-').map(Number);
+        if (parts[0] === selectedYear && parts[1] >= 1 && parts[1] <= 12) {
+          monthCounts[parts[1] - 1]++;
+        }
+      });
+
+      const maxVal = Math.max(1, ...monthCounts);
+      const chartEl = document.getElementById('monthly-chart');
+      if (chartEl) {
+        chartEl.innerHTML = monthCounts.map((count, i) => {
+          const pct = count > 0 ? Math.max(12, Math.round((count / maxVal) * 100)) : 4;
+          return `
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="text-[10px] font-bold ${count > 0 ? 'text-terracotta' : 'text-muted/50'}">${count}</span>
+              <div class="w-full h-28 flex items-end justify-center">
+                <div class="w-full max-w-[26px] rounded-t-lg transition-all duration-300 ${count > 0 ? 'bg-terracotta' : 'bg-borderwarm/70'}" style="height:${pct}%"></div>
+              </div>
+              <span class="text-[10px] font-semibold text-muted">${MONTH_NAMES_SHORT[i]}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Genre Breakdown
+      const genreEl = document.getElementById('genre-breakdown');
+      if (genreEl) {
+        const counts = {};
+        readBooks.forEach(b => {
+          const g = b.genre || 'Outro';
+          counts[g] = (counts[g] || 0) + 1;
+        });
+        const sortedGenres = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        if (!sortedGenres.length) {
+          genreEl.innerHTML = '<p class="text-xs text-muted italic">Conclua alguns livros para ver seus gêneros favoritos.</p>';
+        } else {
+          genreEl.innerHTML = sortedGenres.map(([genre, count]) => {
+            const pct = Math.round((count / readBooks.length) * 100);
+            return `
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-charcoal">${escapeHTML(genre)}</span>
+                  <span class="text-muted">${count} (${pct}%)</span>
+                </div>
+                <div class="w-full h-2 bg-cream rounded-full overflow-hidden border border-borderwarm/60">
+                  <div class="h-full bg-sage rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    // ==================== STORY GENERATOR (CANVAS 9:16) ====================
+    function setStoryMode(mode) {
+      storyMode = mode;
+      const isBook = mode === 'book';
+      document.getElementById('story-mode-book').className = isBook
+        ? 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-paper text-charcoal shadow-sm'
+        : 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-muted hover:text-charcoal';
+      document.getElementById('story-mode-wrapup').className = !isBook
+        ? 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-paper text-charcoal shadow-sm'
+        : 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-muted hover:text-charcoal';
+      document.getElementById('story-book-controls').classList.toggle('hidden', !isBook);
+      document.getElementById('story-wrapup-controls').classList.toggle('hidden', isBook);
+      renderStoryPreview();
+    }
+
+    function setStoryTheme(theme) {
+      storyTheme = theme;
+      document.querySelectorAll('.theme-chip').forEach(btn => {
+        if (btn.dataset.theme === theme) {
+          btn.className = 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition bg-charcoal text-cream border-charcoal shadow-sm';
+        } else {
+          btn.className = 'theme-chip flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition bg-cream text-charcoal border-borderwarm hover:border-terracotta/40';
+        }
+      });
+      renderStoryPreview();
+    }
+
+    function populateStorySelect(selectedId = null) {
+      const sel = document.getElementById('story-book-select');
+      if (!sel) return;
+      const prev = selectedId || sel.value;
+      if (!books.length) {
+        sel.innerHTML = '<option value="">Adicione um livro na Estante</option>';
+        return;
+      }
+      sel.innerHTML = books.map(b =>
+        `<option value="${escapeHTML(b.id)}">${escapeHTML(b.title)} — ${escapeHTML(b.author)}</option>`
+      ).join('');
+      if (prev && books.some(b => b.id === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function openStoryForBook(id) {
+      switchTab('story');
+      setStoryMode('book');
+      populateStorySelect(id);
+      renderStoryPreview();
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+      const words = String(text || '').split(/\s+/);
+      let line = '';
+      let lineCount = 0;
+
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line ? `${line} ${words[n]}` : words[n];
+        const testWidth = ctx.measureText(testLine).width;
+        if (testWidth > maxWidth && line) {
+          lineCount++;
+          if (lineCount >= maxLines) {
+            let trimmed = line;
+            while (ctx.measureText(trimmed + '…').width > maxWidth && trimmed.length > 1) {
+              trimmed = trimmed.slice(0, -1);
+            }
+            ctx.fillText(trimmed + '…', x, y);
+            return;
+          }
+          ctx.fillText(line, x, y);
+          line = words[n];
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, y);
+      }
+    }
+
+    function renderStoryPreview() {
+      const canvas = document.getElementById('story-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const seq = ++storyRenderSeq;
+      const t = STORY_THEMES[storyTheme] || STORY_THEMES.creme;
+      const W = 1080;
+      const H = 1920;
+
+      function drawBackground() {
+        ctx.fillStyle = t.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle decorative border
+        ctx.strokeStyle = t.border;
+        ctx.lineWidth = 8;
+        drawRoundRect(ctx, 42, 42, W - 84, H - 84, 56);
+        ctx.stroke();
+
+        // Decorative sparkles
+        ctx.fillStyle = t.sparkle;
+        ctx.font = 'bold 54px serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('✦', 100, 195);
+        ctx.fillText('✦', 920, 260);
+        ctx.fillStyle = t.accent1;
+        ctx.font = 'bold 38px serif';
+        ctx.fillText('✧', 145, 290);
+        ctx.fillText('✧', 865, 165);
+      }
+
+      function drawCardBox(y, h) {
+        ctx.fillStyle = t.cardBg;
+        drawRoundRect(ctx, 90, y, W - 180, h, 36);
+        ctx.fill();
+        ctx.strokeStyle = t.cardBorder;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      function drawThemedStar(cx, cy, spikes, outerRadius, innerRadius, filled) {
+        let rot = (Math.PI / 2) * 3;
+        const step = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerRadius);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius);
+          rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerRadius, cy + Math.sin(rot) * innerRadius);
+          rot += step;
+        }
+        ctx.closePath();
+        if (filled) {
+          ctx.fillStyle = t.star;
+          ctx.fill();
+        }
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = filled ? t.starStroke : t.cardBorder;
+        ctx.stroke();
+      }
+
+      if (storyMode === 'wrapup') {
+        drawBackground();
+        const monthIdx = Number(document.getElementById('story-month-select').value);
+        const yearVal = Number(document.getElementById('story-year-select').value) || new Date().getFullYear();
+
+        const monthBooks = books.filter(b => {
+          if (b.status !== 'Lido' || !b.finishDate) return false;
+          const [y, m] = b.finishDate.split('-').map(Number);
+          return y === yearVal && m === (monthIdx + 1);
+        });
+        const totalPages = monthBooks.reduce((acc, b) => acc + (Number(b.pages) || 0), 0);
+        const avgRating = monthBooks.length
+          ? (monthBooks.reduce((acc, b) => acc + (Number(b.rating) || 0), 0) / monthBooks.length).toFixed(1)
+          : '0.0';
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = t.titlePrimary;
+        ctx.font = '700 72px Fraunces, Georgia, serif';
+        ctx.fillText('WRAP-UP DE', W / 2, 200);
+        ctx.fillStyle = t.titleSecondary;
+        ctx.font = '700 84px Fraunces, Georgia, serif';
+        ctx.fillText(`${MONTH_NAMES_FULL[monthIdx]} ${yearVal}`, W / 2, 305);
+
+        // KPI Row
+        drawCardBox(380, 210);
+        ctx.textAlign = 'center';
+        const kpis = [
+          { lbl: 'LIVROS', val: String(monthBooks.length), x: 260 },
+          { lbl: 'PÁGINAS', val: totalPages.toLocaleString('pt-BR'), x: W / 2 },
+          { lbl: 'NOTA MÉDIA', val: `${avgRating} ★`, x: 820 }
+        ];
+        kpis.forEach(k => {
+          ctx.fillStyle = t.muted;
+          ctx.font = '700 28px Inter, sans-serif';
+          ctx.fillText(k.lbl, k.x, 455);
+          ctx.fillStyle = t.titlePrimary;
+          ctx.font = '700 62px Fraunces, Georgia, serif';
+          ctx.fillText(k.val, k.x, 540);
+        });
+
+        // List of Books
+        drawCardBox(630, 1140);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = t.text;
+        ctx.font = '700 42px Inter, sans-serif';
+        ctx.fillText('Leituras do mês:', 135, 715);
+
+        if (!monthBooks.length) {
+          ctx.fillStyle = t.muted;
+          ctx.font = 'italic 36px Georgia, serif';
+          ctx.fillText('Nenhum livro concluído neste mês ainda.', 135, 810);
+        } else {
+          monthBooks.slice(0, 7).forEach((b, idx) => {
+            const y = 795 + idx * 130;
+            ctx.fillStyle = t.titlePrimary;
+            ctx.font = '700 36px Fraunces, Georgia, serif';
+            let bt = b.title;
+            while (ctx.measureText(`${idx + 1}. ${bt}`).width > 790 && bt.length > 4) bt = bt.slice(0, -1);
+            if (bt !== b.title) bt += '…';
+            ctx.fillText(`${idx + 1}. ${bt}`, 135, y);
+
+            ctx.fillStyle = t.muted;
+            ctx.font = '500 30px Inter, sans-serif';
+            const r = Math.max(0, Math.min(5, Number(b.rating) || 0));
+            const stars = '★'.repeat(r) + '☆'.repeat(5 - r);
+            ctx.fillText(`${b.author}  ·  ${stars}`, 165, y + 44);
+          });
+        }
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = t.muted;
+        ctx.font = '600 28px Inter, sans-serif';
+        ctx.fillText('MEU DIÁRIO DE LEITURA', W / 2, 1848);
+        return;
+      }
+
+      // Single Book Card Mode
+      const selectedId = document.getElementById('story-book-select').value;
+      const book = books.find(b => b.id === selectedId) || {
+        title: 'Seu próximo livro favorito',
+        author: 'Autor(a)',
+        rating: 5,
+        surto: evalConfig.moodOptions[0] || '',
+        veredito: evalConfig.verdictOptions[0] || '',
+        stamp: 'Nenhum',
+        coverData: '',
+        summary: 'Adicione um livro na aba Estante para personalizar este Story.'
+      };
+
+      const finishDrawBookCard = (coverImg = null) => {
+        if (seq !== storyRenderSeq) return; // Ignore outdated async image load
+        drawBackground();
+
+        // Title Header
+        ctx.textAlign = 'center';
+        ctx.fillStyle = t.titlePrimary;
+        ctx.font = '700 80px Fraunces, Georgia, serif';
+        ctx.fillText('MEU LIVRO DO', W / 2, 200);
+        ctx.fillStyle = t.titleSecondary;
+        ctx.font = '700 88px Fraunces, Georgia, serif';
+        ctx.fillText('MOMENTO', W / 2, 296);
+
+        // Info Box (with optional cover)
+        drawCardBox(360, 290);
+        ctx.textAlign = 'left';
+        const textX = coverImg ? 330 : 130;
+        const maxInfoW = coverImg ? 600 : 800;
+
+        if (coverImg) {
+          ctx.save();
+          drawRoundRect(ctx, 125, 390, 175, 230, 20);
+          ctx.clip();
+          ctx.drawImage(coverImg, 125, 390, 175, 230);
+          ctx.restore();
+          ctx.strokeStyle = t.cardBorder;
+          ctx.lineWidth = 3;
+          drawRoundRect(ctx, 125, 390, 175, 230, 20);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = t.muted;
+        ctx.font = '700 26px Inter, sans-serif';
+        ctx.fillText('TÍTULO', textX, 428);
+        ctx.fillStyle = t.text;
+        ctx.font = '700 42px Fraunces, Georgia, serif';
+        let titleText = book.title || '';
+        while (ctx.measureText(titleText).width > maxInfoW && titleText.length > 4) {
+          titleText = titleText.slice(0, -1);
+        }
+        if (titleText !== book.title) titleText += '…';
+        ctx.fillText(titleText, textX, 480);
+
+        ctx.fillStyle = t.muted;
+        ctx.font = '700 26px Inter, sans-serif';
+        ctx.fillText('AUTOR(A)', textX, 548);
+        ctx.fillStyle = t.titleSecondary;
+        ctx.font = '600 36px Inter, sans-serif';
+        let authorText = book.author || '';
+        while (ctx.measureText(authorText).width > maxInfoW && authorText.length > 4) {
+          authorText = authorText.slice(0, -1);
+        }
+        if (authorText !== book.author) authorText += '…';
+        ctx.fillText(authorText, textX, 598);
+
+        // Stamp Badge overlaid neatly on top-right of card
+        if (book.stamp && book.stamp !== 'Nenhum') {
+          ctx.save();
+          ctx.translate(805, 355);
+          ctx.rotate(0.08);
+          ctx.fillStyle = t.accent1;
+          drawRoundRect(ctx, -185, -34, 370, 68, 34);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 26px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(book.stamp.toUpperCase(), 0, 9);
+          ctx.restore();
+        }
+
+        // Nota Box
+        drawCardBox(685, 134);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = t.text;
+        ctx.font = '700 40px Inter, sans-serif';
+        ctx.fillText('Nota:', 130, 766);
+        const starCount = Math.max(0, Math.min(5, Number(book.rating) || 0));
+        for (let s = 0; s < 5; s++) {
+          drawThemedStar(330 + s * 98, 752, 5, 36, 16, s < starCount);
+        }
+
+        function drawOptionBox(yBox, hBox, sectionTitle, baseOptions, selectedVal, accentColor) {
+          drawCardBox(yBox, hBox);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = t.text;
+          ctx.font = '700 38px Inter, sans-serif';
+          ctx.fillText(`${sectionTitle}:`, 130, yBox + 66);
+
+          const opts = [...baseOptions];
+          if (selectedVal && !opts.includes(selectedVal)) {
+            if (opts.length >= 5) {
+              opts[opts.length - 1] = selectedVal;
+            } else {
+              opts.push(selectedVal);
+            }
+          }
+          const n = Math.max(1, opts.length);
+          const layout = n <= 2
+            ? { start: yBox + 148, step: 78, box: 38, font: 34 }
+            : n === 3
+              ? { start: yBox + 128, step: 62, box: 36, font: 33 }
+              : n === 4
+                ? { start: yBox + 116, step: 49, box: 30, font: 29 }
+                : { start: yBox + 109, step: 40, box: 26, font: 25 };
+
+          opts.forEach((opt, i) => {
+            const baseline = layout.start + i * layout.step;
+            const checked = selectedVal === opt;
+            const rectY = baseline - Math.round(layout.box * 0.78);
+
+            ctx.fillStyle = checked ? accentColor : t.bg;
+            drawRoundRect(ctx, 132, rectY, layout.box, layout.box, 8);
+            ctx.fill();
+            ctx.strokeStyle = checked ? accentColor : t.muted;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            if (checked) {
+              ctx.fillStyle = '#FFFFFF';
+              ctx.font = `700 ${Math.round(layout.box * 0.72)}px sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.fillText('✓', 132 + layout.box / 2, rectY + layout.box * 0.78);
+              ctx.textAlign = 'left';
+            }
+
+            ctx.fillStyle = checked ? t.text : t.muted;
+            ctx.font = `${checked ? '700' : '500'} ${layout.font}px Inter, sans-serif`;
+            let optText = opt;
+            const textXPos = 132 + layout.box + 22;
+            const maxOptW = W - 120 - textXPos;
+            while (ctx.measureText(optText).width > maxOptW && optText.length > 4) {
+              optText = optText.slice(0, -1);
+            }
+            if (optText !== opt) optText += '…';
+            ctx.fillText(optText, textXPos, baseline);
+          });
+        }
+
+        // Categoria 1 Box (Estado emocional / Humor)
+        drawOptionBox(855, 310, evalConfig.moodTitle, evalConfig.moodOptions, book.surto, t.accent1);
+
+        // Categoria 2 Box (Veredito)
+        drawOptionBox(1200, 310, evalConfig.verdictTitle, evalConfig.verdictOptions, book.veredito, t.accent2);
+
+        // Resumo em 1 frase Box
+        drawCardBox(1545, 240);
+        ctx.fillStyle = t.text;
+        ctx.font = '700 38px Inter, sans-serif';
+        ctx.fillText('Resumo em 1 frase:', 130, 1612);
+        ctx.fillStyle = t.muted;
+        ctx.font = 'italic 34px Georgia, serif';
+        wrapText(ctx, book.summary || 'Uma leitura memorável.', 130, 1672, W - 260, 46, 3);
+
+        // Footer Branding
+        ctx.textAlign = 'center';
+        ctx.fillStyle = t.muted;
+        ctx.font = '600 28px Inter, sans-serif';
+        ctx.fillText('MEU DIÁRIO DE LEITURA', W / 2, 1848);
+      };
+
+      if (book.coverData) {
+        const img = new Image();
+        img.onload = () => finishDrawBookCard(img);
+        img.onerror = () => finishDrawBookCard(null);
+        img.src = book.coverData;
+      } else {
+        finishDrawBookCard(null);
+      }
+    }
+
+    function downloadStoryPNG() {
+      const canvas = document.getElementById('story-canvas');
+      try {
+        const link = document.createElement('a');
+        if (storyMode === 'wrapup') {
+          const m = Number(document.getElementById('story-month-select').value) + 1;
+          const y = document.getElementById('story-year-select').value;
+          link.download = `wrapup-${y}-${String(m).padStart(2, '0')}.png`;
+        } else {
+          const selectedId = document.getElementById('story-book-select').value;
+          const book = books.find(b => b.id === selectedId);
+          const slug = (book ? book.title : 'livro').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+          link.download = `story-${slug || 'leitura'}.png`;
+        }
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast('Story salvo em PNG! Pronto para o Instagram.');
+      } catch (e) {
+        showToast('Erro ao exportar imagem.', 'error');
+      }
+    }
+
+    // ==================== BACKUP & GOOGLE SHEETS ====================
+    function openBackupModal() {
+      document.getElementById('sheets-url-input').value = sheetsUrl;
+      document.getElementById('backup-modal').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    }
+
+    function saveSheetsUrl(val) {
+      sheetsUrl = String(val || '').trim();
+      try {
+        localStorage.setItem(STORAGE_KEY_SHEETS_URL, sheetsUrl);
+      } catch (e) {
+        // Ignore storage error
+      }
+    }
+
+    function exportJSON() {
+      const payload = JSON.stringify({ books, checkins, annualGoal, evalConfig, exportedAt: new Date().toISOString() }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `diario-de-leitura-backup-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON baixado!');
+    }
+
+    function exportCSV() {
+      const headers = ['Título', 'Autor', 'Gênero', 'Status', 'Página Atual', 'Total Páginas', 'Nota', evalConfig.moodTitle, evalConfig.verdictTitle, 'Carimbo', 'Resumo', 'Início', 'Término'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = books.map(b => [
+        b.title, b.author, b.genre, b.status, b.currentPage || 0, b.pages || 0,
+        b.rating, b.surto, b.veredito, b.stamp || '', b.summary || '', b.startDate || '', b.finishDate || ''
+      ].map(esc).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `diario-de-leitura-${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Planilha CSV baixada!');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const data = JSON.parse(evt.target.result);
+          if (Array.isArray(data.books)) books = data.books;
+          if (Array.isArray(data.checkins)) checkins = data.checkins;
+          if (data.annualGoal) annualGoal = Math.max(1, Number(data.annualGoal) || 12);
+          if (data.evalConfig && Array.isArray(data.evalConfig.moodOptions)) evalConfig = cloneEvalConfig(data.evalConfig);
+          saveData();
+          updateCheckInButtons();
+          renderMoodFilter();
+          renderBooks();
+          renderStats();
+          populateStorySelect();
+          renderStoryPreview();
+          showToast('Backup restaurado com sucesso!');
+        } catch (err) {
+          showToast('Arquivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    async function syncPushToSheets() {
+      if (!sheetsUrl) {
+        showToast('Cole a URL do Google Apps Script primeiro.', 'error');
+        return;
+      }
+      try {
+        showToast('Enviando para a planilha...');
+        await fetch(sheetsUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ books, checkins, annualGoal, evalConfig })
+        });
+        showToast('Dados enviados para a planilha!');
+      } catch (e) {
+        showToast('Erro ao enviar para a planilha.', 'error');
+      }
+    }
+
+    async function syncPullFromSheets() {
+      if (!sheetsUrl) {
+        showToast('Cole a URL do Google Apps Script primeiro.', 'error');
+        return;
+      }
+      try {
+        showToast('Carregando da planilha...');
+        const res = await fetch(sheetsUrl);
+        const data = await res.json();
+        if (Array.isArray(data.books)) books = data.books;
+        if (Array.isArray(data.checkins)) checkins = data.checkins;
+        if (data.annualGoal) annualGoal = Math.max(1, Number(data.annualGoal) || 12);
+        if (data.evalConfig && Array.isArray(data.evalConfig.moodOptions)) evalConfig = cloneEvalConfig(data.evalConfig);
+        saveData();
+        updateCheckInButtons();
+        renderMoodFilter();
+        renderBooks();
+        renderStats();
+        populateStorySelect();
+        renderStoryPreview();
+        showToast('Estante carregada da planilha!');
+      } catch (e) {
+        showToast('Erro ao carregar da planilha. Verifique a URL e permissões.', 'error');
+      }
+    }
+
+    function copyAppsScript() {
+      const snippet = document.getElementById('apps-script-snippet');
+      if (!snippet) return;
+      const text = snippet.textContent || '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('Código copiado!'))
+          .catch(() => fallbackCopyText(text));
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Código copiado!');
+      } catch (e) {
+        showToast('Selecione e copie o código manualmente.', 'error');
+      }
+    }
+
+    // ==================== CATÁLOGO, BUSCA ONLINE & IMPORTAÇÃO EM LOTE ====================
+    function isBookAlreadyAdded(title) {
+      const norm = String(title || '').trim().toLowerCase();
+      return books.some(b => String(b.title || '').trim().toLowerCase() === norm);
+    }
+
+    function openCatalogModal(tab = 'browse') {
+      document.getElementById('catalog-modal').classList.remove('hidden');
+      switchCatalogTab(tab);
+      renderCatalogList();
+      updateBatchCountPreview();
+      safeIcons();
+    }
+
+    function closeCatalogModal() {
+      document.getElementById('catalog-modal').classList.add('hidden');
+    }
+
+    function openCSVImporterFromBackup() {
+      closeBackupModal();
+      openCatalogModal('csv');
+    }
+
+    function switchCatalogTab(tab) {
+      catalogTab = tab;
+      ['browse', 'batch', 'csv'].forEach(name => {
+        const active = name === tab;
+        const btn = document.getElementById(`cat-tab-${name}`);
+        const view = document.getElementById(`cat-view-${name}`);
+        if (btn) {
+          btn.className = active
+            ? 'py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition bg-paper text-charcoal shadow-sm'
+            : 'py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition text-muted hover:text-charcoal';
+        }
+        if (view) view.classList.toggle('hidden', !active);
+      });
+      safeIcons();
+    }
+
+    function renderCatalogList() {
+      const list = document.getElementById('catalog-list');
+      if (!list) return;
+      const qRaw = String((document.getElementById('catalog-search-input') || {}).value || '').trim();
+      const q = qRaw.toLowerCase();
+      const filtered = CURATED_BOOKS.filter(item =>
+        !q || item.title.toLowerCase().includes(q) || item.author.toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        list.innerHTML = `
+          <div class="col-span-full bg-cream border border-dashed border-borderwarm rounded-xl p-4 text-center space-y-2.5">
+            <p class="text-xs text-muted"><strong>"${escapeHTML(qRaw)}"</strong> não está no catálogo rápido local.</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button type="button" onclick="searchBooksOnline()" class="inline-flex items-center gap-1.5 bg-sage hover:bg-sage/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                <span>Buscar online agora</span>
+              </button>
+              <button type="button" onclick="quickAddManualFromSearch()" class="inline-flex items-center gap-1.5 bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-terracotta"></i>
+                <span>Cadastrar manualmente</span>
+              </button>
+            </div>
+          </div>
+        `;
+        safeIcons();
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const origIdx = CURATED_BOOKS.indexOf(item);
+        const added = isBookAlreadyAdded(item.title);
+        return `
+          <div class="bg-cream border border-borderwarm rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-serif text-sm font-bold text-charcoal truncate">${escapeHTML(item.title)}</p>
+              <p class="text-[11px] text-muted truncate">${escapeHTML(item.author)} · ${item.pages} págs</p>
+            </div>
+            <button type="button" ${added ? 'disabled' : `onclick="addCatalogBook(${origIdx})"`} class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${added ? 'bg-sage-light text-sage cursor-default' : 'bg-terracotta hover:bg-terracotta-dark text-white'}">
+              ${added ? 'Na estante ✓' : '+ Adicionar'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickAddManualFromSearch() {
+      const q = String((document.getElementById('catalog-search-input') || {}).value || '').trim();
+      closeCatalogModal();
+      openBookModal();
+      if (q) {
+        const parts = q.match(/^(.*?)\s+[-–—]\s+(.+)$/);
+        document.getElementById('book-title').value = parts ? parts[1].trim() : q;
+        if (parts) document.getElementById('book-author').value = parts[2].trim();
+      }
+      document.getElementById('book-status').value = document.getElementById('catalog-default-status').value || 'Lido';
+    }
+
+    function addBookEntry(entry) {
+      const status = entry.status || 'Lido';
+      const totalPages = Number(entry.pages) || 0;
+      const hasRating = entry.rating !== undefined && entry.rating !== null && entry.rating !== '';
+      const parsedRating = hasRating ? Math.max(0, Math.min(5, Math.round(Number(entry.rating) || 0))) : 5;
+      const finishDate = entry.finishDate !== undefined
+        ? entry.finishDate
+        : (status === 'Lido' ? getTodayISO() : '');
+      const newBook = {
+        id: `book-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title: String(entry.title || '').trim(),
+        author: String(entry.author || 'Autor(a) não informado').trim(),
+        genre: entry.genre || 'Ficção',
+        status,
+        currentPage: entry.currentPage !== undefined
+          ? Math.max(0, Number(entry.currentPage) || 0)
+          : (status === 'Lido' ? totalPages : 0),
+        pages: totalPages,
+        days: Number(entry.days) || 0,
+        stamp: entry.stamp || 'Nenhum',
+        coverData: entry.coverData || '',
+        startDate: entry.startDate || '',
+        finishDate,
+        rating: parsedRating,
+        surto: entry.surto || evalConfig.moodOptions[0] || '',
+        veredito: entry.veredito || evalConfig.verdictOptions[0] || '',
+        summary: String(entry.summary || '').trim().slice(0, 220)
+      };
+      books.unshift(newBook);
+      return newBook;
+    }
+
+    function addCatalogBook(idx) {
+      const item = CURATED_BOOKS[idx];
+      if (!item || isBookAlreadyAdded(item.title)) return;
+      const status = document.getElementById('catalog-default-status').value;
+      const added = addBookEntry({ ...item, status });
+      saveData();
+      renderCatalogList();
+      renderOnlineResults();
+      renderMoodFilter();
+      renderBooks();
+      renderStats();
+      populateStorySelect(added.id);
+      showToast(`"${item.title}" adicionado à estante!`);
+    }
+
+    function normalizeKey(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function mapLooseGenre(raw) {
+      const s = normalizeKey(raw);
+      if (!s) return 'Ficção';
+      if (s.includes('romance') || s.includes('love')) return 'Romance';
+      if (s.includes('suspense') || s.includes('thriller') || s.includes('misterio') || s.includes('mystery') || s.includes('policial') || s.includes('crime')) return 'Suspense';
+      if (s.includes('fantasia') || s.includes('fantasy')) return 'Fantasia';
+      if (s.includes('ficcao cientifica') || s.includes('sci fi') || s.includes('scifi') || s.includes('science fiction')) return 'Sci-Fi';
+      if (s.includes('terror') || s.includes('horror')) return 'Terror';
+      if (s.includes('biografia') || s.includes('biography') || s.includes('memoir') || s.includes('memorias') || s.includes('autobiografia')) return 'Biografia';
+      if (s.includes('nao ficcao') || s.includes('nonfiction') || s.includes('non fiction') || s.includes('autoajuda') || s.includes('historia') || s.includes('negocios') || s.includes('psicologia') || s.includes('ciencia')) return 'Não-ficção';
+      if (s.includes('ficcao') || s.includes('fiction') || s.includes('literatura') || s.includes('drama')) return 'Ficção';
+      return 'Outro';
+    }
+
+    function extractISBN(query) {
+      const cleaned = String(query || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+      if (/^\d{13}$/.test(cleaned) || /^\d{9}[\dX]$/.test(cleaned)) return cleaned;
+      return '';
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 6500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function searchBrasilAPIISBN(isbn) {
+      try {
+        const res = await fetchWithTimeout(`https://brasilapi.com.br/api/isbn/v1/${isbn}`, 6500);
+        if (!res.ok) return { ok: false, source: 'BrasilAPI', items: [], status: res.status };
+        const data = await res.json();
+        if (!data || !data.title) return { ok: true, source: 'BrasilAPI', items: [] };
+        const subject = Array.isArray(data.subjects) && data.subjects.length ? data.subjects.join(' ') : '';
+        return {
+          ok: true,
+          source: 'BrasilAPI',
+          items: [{
+            title: data.subtitle ? `${data.title}: ${data.subtitle}` : data.title,
+            author: Array.isArray(data.authors) && data.authors.length ? data.authors.join(', ') : 'Autor(a) não informado',
+            genre: mapLooseGenre(subject),
+            pages: Number(data.page_count) || 0,
+            coverUrl: data.cover_url ? String(data.cover_url).replace(/^http:\/\//i, 'https://') : '',
+            source: 'BrasilAPI'
+          }]
+        };
+      } catch (e) {
+        return { ok: false, source: 'BrasilAPI', items: [], status: 0 };
+      }
+    }
+
+    async function searchGoogleBooks(query) {
+      try {
+        const res = await fetchWithTimeout(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&printType=books&country=BR&langRestrict=pt&maxResults=8`, 6500);
+        if (!res.ok) return { ok: false, source: 'Google Books', items: [], status: res.status };
+        const data = await res.json();
+        const rawItems = Array.isArray(data.items) ? data.items : [];
+        const items = rawItems.map(it => {
+          const info = it.volumeInfo || {};
+          const rawCover = (info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail)) || '';
+          const cats = Array.isArray(info.categories) ? info.categories.join(' ') : '';
+          return {
+            title: info.title || 'Sem título',
+            author: Array.isArray(info.authors) ? info.authors.join(', ') : 'Autor(a) não informado',
+            genre: mapLooseGenre(cats),
+            pages: Number(info.pageCount) || 0,
+            coverUrl: rawCover ? rawCover.replace(/^http:\/\//i, 'https://') : '',
+            source: 'Google Books'
+          };
+        });
+        return { ok: true, source: 'Google Books', items };
+      } catch (e) {
+        return { ok: false, source: 'Google Books', items: [], status: 0 };
+      }
+    }
+
+    async function searchOpenLibrary(query) {
+      try {
+        const res = await fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=8&fields=title,author_name,number_of_pages_median,cover_i,subject`, 7000);
+        if (!res.ok) return { ok: false, source: 'Open Library', items: [], status: res.status };
+        const data = await res.json();
+        const docs = Array.isArray(data.docs) ? data.docs : [];
+        const items = docs.map(doc => {
+          const subj = Array.isArray(doc.subject) ? doc.subject.slice(0, 4).join(' ') : '';
+          return {
+            title: doc.title || 'Sem título',
+            author: Array.isArray(doc.author_name) ? doc.author_name.slice(0, 2).join(', ') : 'Autor(a) não informado',
+            genre: mapLooseGenre(subj),
+            pages: Number(doc.number_of_pages_median) || 0,
+            coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : '',
+            source: 'Open Library'
+          };
+        });
+        return { ok: true, source: 'Open Library', items };
+      } catch (e) {
+        return { ok: false, source: 'Open Library', items: [], status: 0 };
+      }
+    }
+
+    function searchAppleBooksJSONP(query, timeoutMs = 6000) {
+      return new Promise(resolve => {
+        const cbName = `__appleBooksCb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+        let done = false;
+        let script = null;
+        let timer = null;
+
+        const finish = result => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (script && script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          resolve(result);
+        };
+
+        window[cbName] = data => {
+          if (!data || !Array.isArray(data.results)) {
+            finish({ ok: false, source: 'Apple Books', items: [] });
+            return;
+          }
+          const items = data.results.map(r => {
+            const art = r.artworkUrl100 || r.artworkUrl60 || '';
+            const hiRes = art ? art.replace(/\d+x\d+bb\./i, '300x300bb.') : '';
+            const genreRaw = Array.isArray(r.genres) ? r.genres.join(' ') : '';
+            return {
+              title: r.trackName || r.collectionName || 'Sem título',
+              author: r.artistName || 'Autor(a) não informado',
+              genre: mapLooseGenre(genreRaw),
+              pages: 0,
+              coverUrl: hiRes.replace(/^http:\/\//i, 'https://'),
+              source: 'Apple Books'
+            };
+          });
+          finish({ ok: true, source: 'Apple Books', items });
+        };
+
+        timer = setTimeout(() => finish({ ok: false, source: 'Apple Books', items: [], reason: 'timeout' }), timeoutMs);
+
+        try {
+          script = document.createElement('script');
+          script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&country=BR&media=ebook&lang=pt_br&limit=8&callback=${cbName}`;
+          script.async = true;
+          script.onerror = () => finish({ ok: false, source: 'Apple Books', items: [], reason: 'blocked' });
+          document.head.appendChild(script);
+        } catch (e) {
+          finish({ ok: false, source: 'Apple Books', items: [], reason: 'error' });
+        }
+      });
+    }
+
+    function mergeOnlineBooks(providerResults) {
+      const seen = new Map();
+      providerResults.forEach(res => {
+        if (!res || !Array.isArray(res.items)) return;
+        res.items.forEach(item => {
+          const firstAuthor = normalizeKey((item.author || '').split(',')[0]);
+          const key = `${normalizeKey(item.title)}|${firstAuthor}`;
+          if (!seen.has(key)) {
+            seen.set(key, item);
+          } else {
+            const existing = seen.get(key);
+            if (!existing.pages && item.pages) existing.pages = item.pages;
+            if (!existing.coverUrl && item.coverUrl) existing.coverUrl = item.coverUrl;
+          }
+        });
+      });
+      return Array.from(seen.values()).slice(0, 12);
+    }
+
+    async function searchBooksOnline() {
+      const input = document.getElementById('catalog-search-input');
+      const query = String((input || {}).value || '').trim();
+      if (!query) {
+        showToast('Digite o nome do livro, autor(a) ou ISBN para buscar.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('online-search-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      onlineResults = [];
+      const wrap = document.getElementById('online-results-wrap');
+      const list = document.getElementById('online-results-list');
+      const note = document.getElementById('online-status-note');
+      wrap.classList.remove('hidden');
+      if (note) note.textContent = 'Consultando fontes online...';
+      list.innerHTML = '<p class="text-xs text-muted py-2">Buscando em múltiplas bases (pode levar alguns segundos)...</p>';
+
+      try {
+        const isbn = extractISBN(query);
+        const providerPromises = isbn
+          ? [searchBrasilAPIISBN(isbn), searchGoogleBooks(isbn), searchOpenLibrary(isbn)]
+          : [searchGoogleBooks(query), searchAppleBooksJSONP(query), searchOpenLibrary(query)];
+
+        const results = await Promise.all(providerPromises);
+        const workingSources = results.filter(r => r.ok).map(r => r.source);
+        const rateLimited = results.some(r => r.status === 429);
+        const allFailed = workingSources.length === 0;
+
+        onlineResults = mergeOnlineBooks(results);
+
+        if (note) {
+          if (allFailed) {
+            note.textContent = 'As buscas externas não responderam (pode ser bloqueio de rede/pré-visualização ou limite temporário).';
+          } else {
+            const extra = rateLimited ? ' · Google Books em limite temporário' : '';
+            note.textContent = `Fontes consultadas: ${workingSources.join(', ')}${extra}.`;
+          }
+        }
+        renderOnlineResults(allFailed);
+      } catch (e) {
+        if (note) note.textContent = 'Erro inesperado ao consultar fontes online.';
+        renderOnlineResults(true);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    }
+
+    function renderOnlineResults(allFailed = false) {
+      const wrap = document.getElementById('online-results-wrap');
+      const list = document.getElementById('online-results-list');
+      if (!onlineResults.length) {
+        if (!wrap.classList.contains('hidden')) {
+          const msg = allFailed
+            ? 'Sem acesso às APIs de livros neste navegador/preview agora. Você pode cadastrar o livro em 1 clique abaixo ou importar via CSV / Colar Lista.'
+            : 'Nenhum resultado encontrado online. Tente buscar só pelo título (sem subtítulo), pelo ISBN ou cadastre manualmente.';
+          list.innerHTML = `
+            <div class="bg-cream border border-dashed border-borderwarm rounded-xl p-3.5 space-y-2.5">
+              <p class="text-xs text-muted leading-relaxed">${msg}</p>
+              <button type="button" onclick="quickAddManualFromSearch()" class="inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Cadastrar este livro manualmente</span>
+              </button>
+            </div>
+          `;
+          safeIcons();
+        }
+        return;
+      }
+      wrap.classList.remove('hidden');
+      list.innerHTML = onlineResults.map((item, idx) => {
+        const added = isBookAlreadyAdded(item.title);
+        const thumb = item.coverUrl
+          ? `<img src="${escapeHTML(item.coverUrl)}" alt="" onerror="this.style.display='none'" class="w-9 h-12 object-cover rounded-md border border-borderwarm shrink-0" />`
+          : '';
+        const srcBadge = item.source
+          ? `<span class="inline-block text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-paper border border-borderwarm text-muted ml-1">${escapeHTML(item.source)}</span>`
+          : '';
+        return `
+          <div class="bg-sage-light/50 border border-sage/25 rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${thumb}
+              <div class="min-w-0">
+                <p class="font-serif text-sm font-bold text-charcoal truncate">${escapeHTML(item.title)}</p>
+                <p class="text-[11px] text-muted truncate">${escapeHTML(item.author)}${item.pages ? ` · ${item.pages} págs` : ''}${srcBadge}</p>
+              </div>
+            </div>
+            <button type="button" ${added ? 'disabled' : `onclick="addOnlineBook(${idx})"`} class="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition ${added ? 'bg-sage-light text-sage cursor-default' : 'bg-sage hover:bg-sage/90 text-white'}">
+              ${added ? 'Na estante ✓' : '+ Adicionar'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearOnlineResults() {
+      onlineResults = [];
+      const note = document.getElementById('online-status-note');
+      if (note) note.textContent = '';
+      document.getElementById('online-results-wrap').classList.add('hidden');
+      document.getElementById('online-results-list').innerHTML = '';
+    }
+
+    function tryAttachRemoteCover(bookId, url) {
+      if (!url) return;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function() {
+        try {
+          const maxW = 320;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          const target = books.find(b => b.id === bookId);
+          if (target && !target.coverData) {
+            target.coverData = dataUrl;
+            saveData();
+            renderBooks();
+            if (activeTab === 'story') renderStoryPreview();
+          }
+        } catch (err) {
+          // CORS blocked canvas export — safely skip cover to keep Story PNG working
+        }
+      };
+      img.onerror = function() {
+        // Ignore broken remote cover
+      };
+      img.src = url;
+    }
+
+    function addOnlineBook(idx) {
+      const item = onlineResults[idx];
+      if (!item || isBookAlreadyAdded(item.title)) return;
+      const status = document.getElementById('catalog-default-status').value;
+      const added = addBookEntry({ ...item, status });
+      saveData();
+      renderOnlineResults();
+      renderCatalogList();
+      renderMoodFilter();
+      renderBooks();
+      renderStats();
+      populateStorySelect(added.id);
+      showToast(`"${item.title}" adicionado à estante!`);
+      if (item.coverUrl) tryAttachRemoteCover(added.id, item.coverUrl);
+    }
+
+    function parseBatchLines(raw) {
+      return String(raw || '')
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+          const cleaned = line.replace(/^[-*•\d.)]+\s*/, '').trim();
+          const sepMatch = cleaned.match(/^(.*?)\s*(?:\s[-–—]\s|;|\|)\s*(.+)$/);
+          if (sepMatch) {
+            return { title: sepMatch[1].trim(), author: sepMatch[2].trim() };
+          }
+          return { title: cleaned, author: 'Autor(a) não informado' };
+        })
+        .filter(item => item.title.length > 0);
+    }
+
+    function updateBatchCountPreview() {
+      const el = document.getElementById('batch-books-input');
+      const lbl = document.getElementById('batch-count-label');
+      if (!el || !lbl) return;
+      const parsed = parseBatchLines(el.value);
+      lbl.textContent = `${parsed.length} ${parsed.length === 1 ? 'livro detectado' : 'livros detectados'}`;
+    }
+
+    function importBatchBooks() {
+      const raw = document.getElementById('batch-books-input').value;
+      const parsed = parseBatchLines(raw);
+      if (!parsed.length) {
+        showToast('Cole pelo menos um título de livro.', 'error');
+        return;
+      }
+      const status = document.getElementById('batch-default-status').value;
+      const genre = document.getElementById('batch-default-genre').value;
+      let addedCount = 0;
+
+      parsed.forEach(item => {
+        if (!isBookAlreadyAdded(item.title)) {
+          addBookEntry({ title: item.title, author: item.author, status, genre, pages: 0 });
+          addedCount++;
+        }
+      });
+
+      saveData();
+      document.getElementById('batch-books-input').value = '';
+      updateBatchCountPreview();
+      renderCatalogList();
+      renderMoodFilter();
+      renderBooks();
+      renderStats();
+      populateStorySelect();
+      closeCatalogModal();
+      showToast(`${addedCount} livro(s) adicionado(s)!${parsed.length - addedCount > 0 ? ' (duplicados ignorados)' : ''}`);
+    }
+
+    // ==================== PERSONALIZAR HUMOR & VEREDITO ====================
+    function openEvalConfigModal() {
+      evalDraft = cloneEvalConfig(evalConfig);
+      document.getElementById('eval-mood-title').value = evalDraft.moodTitle;
+      document.getElementById('eval-verdict-title').value = evalDraft.verdictTitle;
+      renderEvalPresets();
+      renderEvalOptionInputs();
+      document.getElementById('eval-config-modal').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeEvalConfigModal() {
+      document.getElementById('eval-config-modal').classList.add('hidden');
+    }
+
+    function renderEvalPresets() {
+      const grid = document.getElementById('eval-presets-grid');
+      if (!grid) return;
+      grid.innerHTML = Object.entries(EVAL_PRESETS).map(([key, preset]) => `
+        <button type="button" onclick="applyEvalPreset('${key}')" class="text-left bg-cream hover:bg-terracotta/10 border border-borderwarm hover:border-terracotta/40 rounded-xl p-2.5 transition">
+          <p class="text-xs font-bold text-charcoal">${escapeHTML(preset.label)}</p>
+          <p class="text-[10px] text-muted truncate">${escapeHTML(preset.moodTitle)} · ${escapeHTML(preset.verdictTitle)}</p>
+        </button>
+      `).join('');
+    }
+
+    function applyEvalPreset(key) {
+      const preset = EVAL_PRESETS[key];
+      if (!preset) return;
+      evalDraft = cloneEvalConfig(preset);
+      document.getElementById('eval-mood-title').value = evalDraft.moodTitle;
+      document.getElementById('eval-verdict-title').value = evalDraft.verdictTitle;
+      renderEvalOptionInputs();
+      showToast(`Estilo "${preset.label}" aplicado!`);
+    }
+
+    function renderEvalOptionInputs() {
+      ['mood', 'verdict'].forEach(group => {
+        const listKey = group === 'mood' ? 'moodOptions' : 'verdictOptions';
+        const wrap = document.getElementById(`eval-${group}-options-list`);
+        if (!wrap) return;
+        const arr = evalDraft[listKey];
+        wrap.innerHTML = arr.map((opt, idx) => `
+          <div class="flex items-center gap-2">
+            <input type="text" maxlength="40" value="${escapeHTML(opt)}" oninput="updateEvalOptionText('${group}', ${idx}, this.value)" placeholder="Texto da opção..." class="flex-1 bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            <button type="button" onclick="removeEvalOption('${group}', ${idx})" ${arr.length <= 2 ? 'disabled' : ''} title="Remover opção" class="p-2 rounded-xl border border-borderwarm text-muted hover:text-terracotta hover:bg-terracotta/10 disabled:opacity-30 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `).join('');
+      });
+      safeIcons();
+    }
+
+    function updateEvalOptionText(group, idx, val) {
+      const listKey = group === 'mood' ? 'moodOptions' : 'verdictOptions';
+      if (evalDraft[listKey] && idx >= 0 && idx < evalDraft[listKey].length) {
+        evalDraft[listKey][idx] = val;
+      }
+    }
+
+    function addEvalOption(group) {
+      const listKey = group === 'mood' ? 'moodOptions' : 'verdictOptions';
+      if (evalDraft[listKey].length >= 5) {
+        showToast('Máximo de 5 opções por seção.', 'error');
+        return;
+      }
+      evalDraft[listKey].push('');
+      renderEvalOptionInputs();
+    }
+
+    function removeEvalOption(group, idx) {
+      const listKey = group === 'mood' ? 'moodOptions' : 'verdictOptions';
+      if (evalDraft[listKey].length <= 2) return;
+      evalDraft[listKey].splice(idx, 1);
+      renderEvalOptionInputs();
+    }
+
+    function saveEvalConfig() {
+      const moodTitle = (evalDraft.moodTitle || '').trim();
+      const verdictTitle = (evalDraft.verdictTitle || '').trim();
+      const moodOptions = evalDraft.moodOptions.map(s => String(s || '').trim()).filter(Boolean);
+      const verdictOptions = evalDraft.verdictOptions.map(s => String(s || '').trim()).filter(Boolean);
+
+      if (!moodTitle || !verdictTitle || moodOptions.length < 2 || verdictOptions.length < 2) {
+        showToast('Preencha os títulos e pelo menos 2 opções em cada seção.', 'error');
+        return;
+      }
+
+      evalConfig = { moodTitle, moodOptions, verdictTitle, verdictOptions };
+      saveData();
+      closeEvalConfigModal();
+
+      // Refresh book modal pills if currently open
+      if (!document.getElementById('book-modal').classList.contains('hidden')) {
+        const curSurto = (document.getElementById('book-surto-custom').value || '').trim()
+          || (document.querySelector('input[name="surto"]:checked') || {}).value || '';
+        const curVer = (document.getElementById('book-veredito-custom').value || '').trim()
+          || (document.querySelector('input[name="veredito"]:checked') || {}).value || '';
+        renderFormEvalOptions(curSurto, curVer);
+      }
+
+      renderMoodFilter();
+      renderBooks();
+      renderStoryPreview();
+      showToast('Humor e veredito atualizados em todo o app!');
+    }
+
+    // ==================== IMPORTADOR CSV (SKOOB / GOODREADS / EXCEL) ====================
+    function detectCSVDelimiter(text) {
+      const sampleLines = String(text || '').split(/\r?\n/).slice(0, 6).join('\n');
+      let counts = { ';': 0, ',': 0, '\t': 0 };
+      let inQuotes = false;
+      for (let i = 0; i < sampleLines.length; i++) {
+        const ch = sampleLines[i];
+        if (ch === '"') {
+          if (inQuotes && sampleLines[i + 1] === '"') { i++; continue; }
+          inQuotes = !inQuotes;
+        } else if (!inQuotes && counts[ch] !== undefined) {
+          counts[ch]++;
+        }
+      }
+      if (counts[';'] > counts[','] && counts[';'] >= counts['\t']) return ';';
+      if (counts['\t'] > counts[','] && counts['\t'] > counts[';']) return '\t';
+      return ',';
+    }
+
+    function parseCSVMatrix(raw, delimiter) {
+      const text = String(raw || '').replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === delimiter) {
+          row.push(field.trim());
+          field = '';
+        } else if (ch === '\r' && next === '\n') {
+          row.push(field.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+          field = '';
+          i++;
+        } else if (ch === '\n' || ch === '\r') {
+          row.push(field.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += ch;
+        }
+      }
+      row.push(field.trim());
+      if (row.some(c => c !== '')) rows.push(row);
+      return rows;
+    }
+
+    function parseFlexibleDate(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      // YYYY-MM-DD or YYYY/MM/DD
+      let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+      // DD/MM/YYYY or DD-MM-YYYY
+      m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (m) return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+      return '';
+    }
+
+    function mapImportedStatus(rawStatus, rawShelves) {
+      const s = normalizeKey(`${rawStatus || ''} ${rawShelves || ''}`);
+      if (!s) return 'Lido';
+      if (s.includes('abandon') || s.includes('did not finish') || /\bdnf\b/.test(s) || s.includes('desist') || s.includes('parei')) return 'Abandonado';
+      if (s.includes('lendo') || s.includes('currently reading') || s.includes('relendo') || s.includes('reread') || s.includes('pausado') || s.includes('paused') || s.includes('em andamento')) return 'Lendo';
+      if (s.includes('quero ler') || s.includes('to read') || s.includes('desejad') || s.includes('wishlist') || s.includes('vou ler')) return 'Quero ler';
+      if (s.includes('lido') || s.includes('read') || s.includes('conclui') || s.includes('finaliz')) return 'Lido';
+      return 'Lido';
+    }
+
+    function parseRatingValue(raw) {
+      const clean = String(raw || '').trim().replace(',', '.');
+      if (!clean) return 0;
+      const num = parseFloat(clean);
+      if (Number.isNaN(num)) return 0;
+      return Math.max(0, Math.min(5, Math.round(num)));
+    }
+
+    function parseCSVToBooks(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return { books: [], source: '', error: '' };
+      const delimiter = detectCSVDelimiter(text);
+      const matrix = parseCSVMatrix(text, delimiter);
+      if (matrix.length < 2) {
+        return { books: [], source: '', error: 'O CSV precisa ter uma linha de cabeçalho (ex.: Título;Autor) e pelo menos um livro.' };
+      }
+
+      const headers = matrix[0].map(normalizeKey);
+      const findCol = candidates => {
+        for (const c of candidates) {
+          const idx = headers.indexOf(c);
+          if (idx >= 0) return idx;
+        }
+        for (const c of candidates) {
+          const idx = headers.findIndex(h => h.includes(c));
+          if (idx >= 0) return idx;
+        }
+        return -1;
+      };
+
+      const colTitle = findCol(['titulo', 'title', 'nome do livro', 'livro', 'book title', 'nome']);
+      const colSubtitle = findCol(['subtitulo', 'subtitle']);
+      const colAuthor = findCol(['autor', 'autores', 'author', 'authors', 'escritor']);
+      const colExtraAuthor = findCol(['additional authors', 'autores adicionais']);
+      const colStatus = findCol(['exclusive shelf', 'status', 'situacao de leitura', 'situacao', 'estante', 'prateleira', 'shelf']);
+      const colShelves = findCol(['bookshelves', 'estantes', 'prateleiras', 'estantes personalizadas']);
+      const colRating = findCol(['my rating', 'avaliacao pessoal', 'nota', 'rating', 'avaliacao', 'estrelas', 'stars']);
+      const colPages = findCol(['number of pages', 'paginas', 'pages', 'num paginas', 'qtd paginas', 'numero de paginas', 'page count']);
+      const colFinish = findCol(['date read', 'data de leitura', 'data leitura', 'data de termino', 'data termino', 'termino', 'lido em', 'finished', 'end date', 'read at']);
+      const colStart = findCol(['data de inicio', 'data inicio', 'inicio', 'start date', 'started', 'started at']);
+      const colReview = findCol(['my review', 'resenha', 'comentario', 'review', 'resumo', 'sinopse', 'observacoes']);
+      const colGenre = findCol(['genero', 'generos', 'genre', 'genres', 'categoria', 'category']);
+      if (colTitle < 0) {
+        return { books: [], source: '', error: 'Não encontrei a coluna "Título" ou "Title" na primeira linha do CSV. Se for só uma lista simples, use a aba "Colar Lista".' };
+      }
+
+      const isGoodreads = headers.includes('exclusive shelf') || headers.includes('my rating') || headers.includes('book id');
+      const isSkoob = headers.some(h => h.includes('skoob') || h.includes('estante') || h.includes('prateleira') || h.includes('paginas'));
+      const source = isGoodreads ? 'Goodreads CSV' : isSkoob ? 'Skoob / PT-BR CSV' : 'Planilha CSV';
+
+      const parsed = [];
+      for (let r = 1; r < matrix.length; r++) {
+        const line = matrix[r];
+        let title = String(line[colTitle] || '').trim();
+        if (!title) continue;
+        const subtitle = colSubtitle >= 0 ? String(line[colSubtitle] || '').trim() : '';
+        if (subtitle && !normalizeKey(title).includes(normalizeKey(subtitle))) {
+          title = `${title}: ${subtitle}`;
+        }
+        let author = colAuthor >= 0 ? String(line[colAuthor] || '').trim() : '';
+        if (colExtraAuthor >= 0 && line[colExtraAuthor]) {
+          author = author ? `${author}, ${line[colExtraAuthor]}` : String(line[colExtraAuthor]).trim();
+        }
+        const statusRaw = colStatus >= 0 ? line[colStatus] : '';
+        const shelvesRaw = colShelves >= 0 ? line[colShelves] : '';
+        const status = mapImportedStatus(statusRaw, shelvesRaw);
+        const pages = colPages >= 0 ? (parseInt(String(line[colPages] || '').replace(/\D/g, ''), 10) || 0) : 0;
+        const rating = colRating >= 0 ? parseRatingValue(line[colRating]) : 0;
+        const finishDate = colFinish >= 0 ? parseFlexibleDate(line[colFinish]) : '';
+        const startDate = colStart >= 0 ? parseFlexibleDate(line[colStart]) : '';
+        const rawReview = colReview >= 0 ? String(line[colReview] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+        const genre = colGenre >= 0 && line[colGenre] ? mapLooseGenre(line[colGenre]) : 'Ficção';
+
+        parsed.push({
+          title,
+          author: author || 'Autor(a) não informado',
+          status,
+          pages,
+          currentPage: status === 'Lido' ? pages : 0,
+          rating: rating || (status === 'Lido' ? 0 : 0),
+          finishDate,
+          startDate,
+          summary: rawReview.slice(0, 220),
+          genre
+        });
+      }
+
+      if (!parsed.length) {
+        return { books: [], source, error: 'Nenhum livro válido foi encontrado após o cabeçalho.' };
+      }
+      return { books: parsed, source, error: '' };
+    }
+
+    function handleCSVFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const lbl = document.getElementById('csv-file-label');
+      if (lbl) lbl.textContent = file.name;
+
+      const reader = new FileReader();
+      reader.onload = evt => {
+        let content = String(evt.target.result || '');
+        if (content.includes('\uFFFD')) {
+          const fallbackReader = new FileReader();
+          fallbackReader.onload = ev2 => {
+            const fixed = String(ev2.target.result || '');
+            document.getElementById('csv-paste-input').value = fixed;
+            analyzeCSVText(fixed);
+          };
+          fallbackReader.readAsText(file, 'ISO-8859-1');
+          return;
+        }
+        document.getElementById('csv-paste-input').value = content;
+        analyzeCSVText(content);
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    function analyzeCSVText(raw) {
+      const errBox = document.getElementById('csv-error-box');
+      const prevBox = document.getElementById('csv-preview-box');
+      if (!String(raw || '').trim()) {
+        pendingCSVBooks = [];
+        pendingCSVSource = '';
+        errBox.classList.add('hidden');
+        prevBox.classList.add('hidden');
+        return;
+      }
+      const res = parseCSVToBooks(raw);
+      if (res.error) {
+        pendingCSVBooks = [];
+        pendingCSVSource = '';
+        prevBox.classList.add('hidden');
+        errBox.textContent = res.error;
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+      pendingCSVBooks = res.books;
+      pendingCSVSource = res.source;
+      updateCSVPreviewUI();
+    }
+
+    function updateCSVPreviewUI() {
+      const prevBox = document.getElementById('csv-preview-box');
+      if (!pendingCSVBooks.length) {
+        prevBox.classList.add('hidden');
+        return;
+      }
+      const skipWant = document.getElementById('csv-skip-want').checked;
+      const filtered = skipWant ? pendingCSVBooks.filter(b => b.status !== 'Quero ler') : pendingCSVBooks;
+      const dupCount = filtered.filter(b => isBookAlreadyAdded(b.title)).length;
+      const toAddCount = filtered.length - dupCount;
+
+      const cRead = pendingCSVBooks.filter(b => b.status === 'Lido').length;
+      const cReading = pendingCSVBooks.filter(b => b.status === 'Lendo').length;
+      const cWant = pendingCSVBooks.filter(b => b.status === 'Quero ler').length;
+      const cDrop = pendingCSVBooks.filter(b => b.status === 'Abandonado').length;
+
+      document.getElementById('csv-source-badge').textContent = pendingCSVSource || 'CSV';
+      document.getElementById('csv-summary-label').textContent =
+        `${pendingCSVBooks.length} livros (${cRead} lidos, ${cReading} lendo, ${cWant} quero ler, ${cDrop} aband.) · ${dupCount} já na estante`;
+
+      const sampleEl = document.getElementById('csv-sample-list');
+      sampleEl.innerHTML = filtered.slice(0, 6).map(b => `
+        <div class="flex items-center justify-between gap-2 text-[11px] bg-cream border border-borderwarm/70 rounded-lg px-2.5 py-1.5">
+          <div class="min-w-0 truncate">
+            <strong class="text-charcoal">${escapeHTML(b.title)}</strong>
+            <span class="text-muted"> — ${escapeHTML(b.author)}</span>
+          </div>
+          <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-paper border border-borderwarm text-muted">${escapeHTML(b.status)}${b.rating ? ` · ${b.rating}★` : ''}</span>
+        </div>
+      `).join('') + (filtered.length > 6 ? `<p class="text-[10px] text-muted text-center pt-1">... e mais ${filtered.length - 6} livro(s)</p>` : '');
+
+      const confirmBtn = document.getElementById('csv-confirm-btn');
+      confirmBtn.disabled = toAddCount === 0;
+      confirmBtn.classList.toggle('opacity-50', toAddCount === 0);
+      confirmBtn.querySelector('span').textContent = toAddCount > 0
+        ? `Importar ${toAddCount} livro(s) novo(s)`
+        : 'Todos esses livros já estão na estante';
+
+      prevBox.classList.remove('hidden');
+      safeIcons();
+    }
+
+    function clearCSVImport() {
+      pendingCSVBooks = [];
+      pendingCSVSource = '';
+      document.getElementById('csv-paste-input').value = '';
+      document.getElementById('csv-file-label').textContent = 'Selecionar arquivo .CSV';
+      document.getElementById('csv-preview-box').classList.add('hidden');
+      document.getElementById('csv-error-box').classList.add('hidden');
+    }
+
+    function confirmCSVImport() {
+      if (!pendingCSVBooks.length) return;
+      const skipWant = document.getElementById('csv-skip-want').checked;
+      const candidates = skipWant ? pendingCSVBooks.filter(b => b.status !== 'Quero ler') : pendingCSVBooks;
+      let addedCount = 0;
+
+      candidates.forEach(item => {
+        if (!isBookAlreadyAdded(item.title)) {
+          addBookEntry(item);
+          addedCount++;
+        }
+      });
+
+      saveData();
+      clearCSVImport();
+      renderCatalogList();
+      renderMoodFilter();
+      renderBooks();
+      renderStats();
+      populateStorySelect();
+      closeCatalogModal();
+      showToast(`${addedCount} livro(s) importado(s) com sucesso!`);
+    }
+
+    // ==================== INIT ====================
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('eval-config-modal').classList.contains('hidden')) {
+          closeEvalConfigModal();
+        } else if (!document.getElementById('catalog-modal').classList.contains('hidden')) {
+          closeCatalogModal();
+        } else {
+          closeBookModal();
+          closeDeleteModal();
+          closeBackupModal();
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      document.getElementById('story-month-select').value = String(new Date().getMonth());
+      updateCheckInButtons();
+      renderMoodFilter();
+      setFilter('Todos');
+      setStoryTheme('creme');
+      switchTab('estante');
+      renderStats();
+      populateStorySelect();
+      renderStoryPreview();
+      safeIcons();
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (activeTab === 'story') renderStoryPreview();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
