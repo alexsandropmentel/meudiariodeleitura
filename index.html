@@ -819,6 +819,24 @@
           </button>
         </div>
 
+        <!-- Busca Rápida na Internet (preenche automaticamente ao cadastrar novo livro) -->
+        <div id="book-quick-search-wrap" class="bg-sage/10 border border-sage/30 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="book-quick-search-input" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-charcoal">
+              <i data-lucide="globe" class="w-3.5 h-3.5 text-sage"></i> Buscar livro na internet
+            </label>
+            <span class="text-[10px] font-medium text-muted">Preenche título, autor, capa e págs</span>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="book-quick-search-input" type="search" placeholder="Ex.: Dom Casmurro, Duna ou ISBN..." onkeydown="if(event.key==='Enter'){event.preventDefault();runQuickBookSearch();}" class="flex-1 min-w-0 bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-sage/40" />
+            <button type="button" onclick="runQuickBookSearch()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage hover:bg-sage/90 text-white text-xs font-semibold shrink-0 transition active:scale-95">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i>
+              <span>Buscar</span>
+            </button>
+          </div>
+          <div id="book-quick-search-results" class="hidden space-y-1.5 max-h-56 overflow-y-auto pt-0.5"></div>
+        </div>
+
         <!-- Capa + Título + Autor -->
         <div class="flex gap-3.5 items-start">
           <div class="w-[74px] shrink-0 space-y-1.5">
@@ -1337,8 +1355,9 @@
             <div id="skoob-preview-summary" class="flex flex-wrap gap-1 text-[10px] font-semibold"></div>
           </div>
           <p id="skoob-detected-cols" class="hidden text-[10px] text-muted"></p>
+          <p class="text-[10px] text-muted">Toque no selo de status de qualquer livro abaixo para ajustar manualmente antes de importar.</p>
           <div id="skoob-status-warning" class="hidden bg-mustard/15 border border-mustard/40 rounded-xl px-2.5 py-2 text-[11px] text-charcoal"></div>
-          <ul id="skoob-preview-list" class="space-y-1.5 text-[11px] text-muted max-h-48 overflow-y-auto"></ul>
+          <ul id="skoob-preview-list" class="space-y-1.5 text-[11px] text-muted max-h-60 overflow-y-auto"></ul>
         </div>
       </div>
 
@@ -1417,6 +1436,9 @@
     let coverPickerTarget = null;
     let coverPickerCandidates = [];
     let coverPickerToken = 0;
+
+    let quickBookCandidates = [];
+    let quickBookSearchToken = 0;
 
     let batchActiveTab = 'skoob';
     let skoobStatusColOverride = null;
@@ -1542,13 +1564,7 @@
 
     // ==================== ESTADO & PERSISTÊNCIA ====================
     function defaultState() {
-      const today = new Date();
-      const d = offset => {
-        const dt = new Date(today);
-        dt.setDate(dt.getDate() - offset);
-        return toLocalISO(dt);
-      };
-      const year = today.getFullYear();
+      const year = new Date().getFullYear();
       return {
         profile: {
           name: 'Leitor(a)',
@@ -1564,63 +1580,9 @@
           font: 'Fraunces'
         },
         goals: { [year]: 12 },
-        checkIns: [d(0), d(1), d(2)],
-        books: [
-          {
-            id: uid('bk'),
-            title: 'Dom Casmurro',
-            author: 'Machado de Assis',
-            status: 'Lido',
-            favorite: true,
-            rating: 5,
-            progressUnit: 'pages',
-            currentPage: 256,
-            totalPages: 256,
-            progressPercent: 100,
-            genre: 'Clássico',
-            series: '',
-            isbn: '',
-            coverUrl: '',
-            startDate: d(14),
-            finishDate: d(5),
-            tags: ['Reflexivo', 'Favorito da vida'],
-            quote: 'A imaginação é companheira das grandes horas.',
-            notes: '',
-            createdAt: Date.now() - 86400000 * 14
-          },
-          {
-            id: uid('bk'),
-            title: 'A Hora da Estrela',
-            author: 'Clarice Lispector',
-            status: 'Lendo',
-            favorite: false,
-            rating: 0,
-            progressUnit: 'pages',
-            currentPage: 48,
-            totalPages: 88,
-            progressPercent: 55,
-            genre: 'Ficção Brasileira',
-            series: '',
-            isbn: '',
-            coverUrl: '',
-            startDate: d(2),
-            finishDate: '',
-            tags: ['Emocionante'],
-            quote: '',
-            notes: '',
-            createdAt: Date.now() - 86400000 * 2
-          }
-        ],
-        sessions: [
-          {
-            id: uid('ss'),
-            bookId: '',
-            date: d(0),
-            pages: 22,
-            minutes: 35,
-            note: 'Leitura tranquila com café.'
-          }
-        ]
+        checkIns: [],
+        books: [],
+        sessions: []
       };
     }
 
@@ -1685,11 +1647,10 @@
 
       const def = defaultState();
       if (!parsed || typeof parsed !== 'object') {
-        if (def.sessions[0] && def.books[1]) def.sessions[0].bookId = def.books[1].id;
         return def;
       }
 
-      const books = Array.isArray(parsed.books) ? parsed.books.map(normalizeBook) : def.books;
+      const books = Array.isArray(parsed.books) ? parsed.books.map(normalizeBook) : [];
       const checkIns = Array.isArray(parsed.checkIns)
         ? Array.from(new Set(parsed.checkIns.filter(x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x))))
         : [];
@@ -2367,6 +2328,14 @@
       const b = bookId ? state.books.find(x => x.id === bookId) : null;
 
       document.getElementById('book-modal-title').textContent = b ? 'Editar Livro' : 'Novo Livro';
+      const qsWrap = document.getElementById('book-quick-search-wrap');
+      const qsInput = document.getElementById('book-quick-search-input');
+      const qsRes = document.getElementById('book-quick-search-results');
+      if (qsWrap) qsWrap.classList.toggle('hidden', Boolean(b));
+      if (qsInput) qsInput.value = '';
+      if (qsRes) { qsRes.innerHTML = ''; qsRes.classList.add('hidden'); }
+      quickBookCandidates = [];
+
       document.getElementById('book-id').value = b ? b.id : '';
       document.getElementById('book-title').value = b ? b.title : '';
       document.getElementById('book-author').value = b ? b.author : '';
@@ -2564,6 +2533,12 @@
       };
       reader.readAsDataURL(file);
       input.value = '';
+    }
+
+    function clearCoverUpload() {
+      document.getElementById('book-cover-data').value = '';
+      document.getElementById('book-cover-url').value = '';
+      syncCoverPreview();
     }
     // ==================== BUSCA MULTI-FONTE DE CAPAS (PT-BR + ALTA RESOLUÇÃO) ====================
     function normalizeIsbn(isbn) {
@@ -2893,6 +2868,69 @@
       document.getElementById('cover-picker-modal').classList.add('hidden');
     }
 
+    async function runQuickBookSearch() {
+      const input = document.getElementById('book-quick-search-input');
+      const resultsEl = document.getElementById('book-quick-search-results');
+      const raw = (input?.value || '').trim();
+      if (!raw) {
+        return toast('Digite um título, autor ou ISBN para pesquisar.', 'error');
+      }
+
+      const token = ++quickBookSearchToken;
+      resultsEl.classList.remove('hidden');
+      resultsEl.innerHTML = '<p class="text-[11px] text-muted text-center py-3">Pesquisando edições na internet...</p>';
+
+      const cleanDigits = normalizeIsbn(raw);
+      const isIsbn = cleanDigits.length === 10 || cleanDigits.length === 13;
+      const list = await searchBookCoverCandidates(isIsbn ? '' : raw, '', isIsbn ? cleanDigits : '');
+      if (token !== quickBookSearchToken) return;
+      quickBookCandidates = list;
+
+      if (!list.length) {
+        resultsEl.innerHTML = '<p class="text-[11px] text-muted text-center py-3">Nenhum livro encontrado. Tente outro termo ou preencha manualmente abaixo.</p>';
+        return;
+      }
+
+      resultsEl.innerHTML = list.slice(0, 8).map((c, idx) => `
+        <button type="button" onclick="applyQuickBookCandidate(${idx})" class="w-full flex items-center gap-2.5 p-2 rounded-xl bg-paper hover:bg-cream border border-borderwarm hover:border-sage/50 text-left transition group">
+          <div class="w-9 h-[54px] rounded-md overflow-hidden bg-cream border border-borderwarm/70 shrink-0">
+            <img src="${esc(c.url)}" alt="${esc(c.title)}" loading="lazy" onerror="this.remove()" class="w-full h-full object-cover" />
+          </div>
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <p class="text-xs font-bold text-charcoal line-clamp-1 group-hover:text-terracotta transition">${esc(c.title || raw)}</p>
+            <p class="text-[10.5px] text-muted line-clamp-1">${esc(c.author || 'Autor não informado')}</p>
+            <p class="text-[9.5px] font-semibold text-sage">${esc(c.source)}${c.pages > 0 ? ` · ${c.pages} págs` : ''}${c.genre ? ` · ${esc(c.genre)}` : ''}</p>
+          </div>
+          <span class="shrink-0 text-[10px] font-bold text-sage px-2 py-1 rounded-lg bg-sage/15">Usar</span>
+        </button>`).join('');
+      refreshIcons();
+    }
+
+    function applyQuickBookCandidate(idx) {
+      const c = quickBookCandidates[idx];
+      if (!c) return;
+      if (c.title) document.getElementById('book-title').value = c.title;
+      if (c.author) document.getElementById('book-author').value = c.author;
+      if (c.url) {
+        document.getElementById('book-cover-data').value = '';
+        document.getElementById('book-cover-url').value = c.resolvedUrl || c.url;
+        syncCoverPreview();
+      }
+      if (c.pages > 0) {
+        document.getElementById('book-total-pages').value = c.pages;
+        updateModalProgressUI();
+      }
+      if (c.genre) document.getElementById('book-genre').value = c.genre;
+      if (c.isbn) document.getElementById('book-isbn').value = c.isbn;
+
+      const resultsEl = document.getElementById('book-quick-search-results');
+      if (resultsEl) {
+        resultsEl.innerHTML = '';
+        resultsEl.classList.add('hidden');
+      }
+      toast(`"${c.title || 'Livro'}" preenchido! Confira e clique em Salvar.`);
+    }
+
     async function runCoverPickerSearch() {
       const title = document.getElementById('cover-picker-title').value.trim();
       const author = document.getElementById('cover-picker-author').value.trim();
@@ -3173,77 +3211,6 @@
       if (!id) return;
       closeBookModal();
       openStoryModal(id, 'book');
-    }
-
-    // ==================== OPENLIBRARY: CAPAS & PÁGINAS ====================
-    async function fetchBookMetaFromOpenLibrary(title, author, isbn) {
-      const cleanIsbn = String(isbn || '').replace(/[^0-9Xx]/g, '');
-      const q = cleanIsbn
-        ? `isbn=${encodeURIComponent(cleanIsbn)}`
-        : `title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ''}`;
-      const res = await fetch(`https://openlibrary.org/search.json?${q}&limit=3`);
-      if (!res.ok) return null;
-      const data = await res.json();
-      const docs = Array.isArray(data.docs) ? data.docs : [];
-      const doc = docs.find(d => d.cover_i) || docs[0];
-      if (!doc) return null;
-      return {
-        coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : '',
-        pages: Number(doc.number_of_pages_median) || 0,
-        genre: Array.isArray(doc.subject) && doc.subject[0] ? String(doc.subject[0]).slice(0, 28) : ''
-      };
-    }
-
-    async function searchSingleBookCover() {
-      const title = document.getElementById('book-title').value.trim();
-      const author = document.getElementById('book-author').value.trim();
-      const isbn = document.getElementById('book-isbn').value.trim();
-      if (!title && !isbn) return toast('Digite o título ou ISBN antes de buscar.', 'error');
-      toast('Buscando capa na OpenLibrary...');
-      try {
-        const meta = await fetchBookMetaFromOpenLibrary(title, author, isbn);
-        if (!meta || (!meta.coverUrl && !meta.pages)) {
-          return toast('Nenhuma capa encontrada para este título.');
-        }
-        if (meta.coverUrl) {
-          document.getElementById('book-cover-data').value = '';
-          document.getElementById('book-cover-url').value = meta.coverUrl;
-          syncCoverPreview();
-        }
-        if (meta.pages && !document.getElementById('book-total-pages').value) {
-          document.getElementById('book-total-pages').value = meta.pages;
-          updateModalProgressUI();
-        }
-        if (meta.genre && !document.getElementById('book-genre').value) {
-          document.getElementById('book-genre').value = meta.genre;
-        }
-        toast('Dados encontrados e preenchidos!');
-      } catch (e) {
-        toast('Falha ao consultar a OpenLibrary.', 'error');
-      }
-    }
-
-    async function fetchAllCovers() {
-      const targets = state.books.filter(b => !b.coverUrl);
-      if (!targets.length) return toast('Todos os seus livros já possuem capa!');
-      toast(`Buscando capas para ${targets.length} livro(s)...`);
-      let updated = 0;
-      for (const b of targets) {
-        try {
-          const meta = await fetchBookMetaFromOpenLibrary(b.title, b.author, b.isbn);
-          if (meta) {
-            let changed = false;
-            if (meta.coverUrl && !b.coverUrl) { b.coverUrl = meta.coverUrl; changed = true; }
-            if (meta.pages && !b.totalPages) { b.totalPages = meta.pages; changed = true; }
-            if (meta.genre && !b.genre) { b.genre = meta.genre; changed = true; }
-            if (changed) updated++;
-          }
-        } catch (e) {}
-        await new Promise(r => setTimeout(r, 140));
-      }
-      saveState();
-      renderBooks();
-      toast(updated > 0 ? `${updated} capa(s)/informação(ões) atualizada(s)!` : 'Nenhuma nova capa encontrada.');
     }
 
     // ==================== ESTATÍSTICAS / FREQUÊNCIA ====================
@@ -3691,7 +3658,7 @@
       const id = document.getElementById('story-book-select').value;
       const b = state.books.find(x => x.id === id);
       const qInp = document.getElementById('story-quote-input');
-      if (qInp && b && b.quote) qInp.value = b.quote;
+      if (qInp) qInp.value = (b && b.quote) ? b.quote : '';
       if (shouldRender) renderStoryCanvas();
     }
 
@@ -3909,6 +3876,68 @@
       ctx.restore();
     }
 
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines = 3) {
+      const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const lines = [];
+      let current = words[0];
+      for (let i = 1; i < words.length; i++) {
+        const test = `${current} ${words[i]}`;
+        if (ctx.measureText(test).width <= maxWidth) {
+          current = test;
+        } else {
+          lines.push(current);
+          if (lines.length === maxLines) {
+            const lastIdx = maxLines - 1;
+            let trimmed = lines[lastIdx];
+            while (trimmed.length > 1 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
+              trimmed = trimmed.slice(0, -1).trimEnd();
+            }
+            lines[lastIdx] = `${trimmed}…`;
+            return lines;
+          }
+          current = words[i];
+        }
+      }
+      lines.push(current);
+      return lines;
+    }
+
+    function drawCanvasStar(ctx, cx, cy, outerR, innerR, filled, color) {
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = (Math.PI / 5) * i - Math.PI / 2;
+        const r = i % 2 === 0 ? outerR : innerR;
+        const px = cx + Math.cos(angle) * r;
+        const py = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      if (filled) {
+        ctx.fillStyle = color;
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function drawCoverPlaceholder(ctx, book, x, y, w, h, radius = 28) {
       const [c1, c2] = hashGradient(book ? book.title : 'Diário');
       ctx.save();
@@ -4024,153 +4053,178 @@
       ctx.beginPath(); ctx.moveTo(W / 2 - 120, 175); ctx.lineTo(W / 2 + 120, 175); ctx.stroke();
 
       // 3) Conteúdo por modo
-      if (storyMode === 'book' && book) {
-        // Preserva proporção natural da capa dentro do limite (evita cortar títulos nas bordas)
-        const maxW = 560, maxH = 810;
-        let cw = 530, ch = 795;
-        if (mainCoverImg) {
-          const ratio = (mainCoverImg.naturalWidth || 2) / (mainCoverImg.naturalHeight || 3);
-          const clampedRatio = Math.min(0.84, Math.max(0.56, ratio));
-          if (clampedRatio >= maxW / maxH) {
-            cw = maxW;
-            ch = Math.round(maxW / clampedRatio);
-          } else {
-            ch = maxH;
-            cw = Math.round(maxH * clampedRatio);
+      try {
+        if (storyMode === 'book' && book) {
+          // Preserva proporção natural da capa dentro do limite (evita cortar títulos nas bordas)
+          const maxW = 560, maxH = 810;
+          let cw = 530, ch = 795;
+          if (mainCoverImg) {
+            const ratio = (mainCoverImg.naturalWidth || 2) / (mainCoverImg.naturalHeight || 3);
+            const clampedRatio = Math.min(0.84, Math.max(0.56, ratio));
+            if (clampedRatio >= maxW / maxH) {
+              cw = maxW;
+              ch = Math.round(maxW / clampedRatio);
+            } else {
+              ch = maxH;
+              cw = Math.round(maxH * clampedRatio);
+            }
           }
-        }
-        const cx = (W - cw) / 2;
-        const cy = 245 + Math.round((maxH - ch) / 2);
+          const cx = (W - cw) / 2;
+          const cy = 245 + Math.round((maxH - ch) / 2);
 
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.36)'; ctx.shadowBlur = 54; ctx.shadowOffsetY = 26;
-        drawRoundedRect(ctx, cx, cy, cw, ch, 26);
-        ctx.fillStyle = '#120F0D'; ctx.fill();
-        ctx.restore();
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.36)'; ctx.shadowBlur = 54; ctx.shadowOffsetY = 26;
+          drawRoundedRect(ctx, cx, cy, cw, ch, 26);
+          ctx.fillStyle = '#120F0D'; ctx.fill();
+          ctx.restore();
 
-        if (mainCoverImg) {
-          drawCoverImageHighQuality(ctx, mainCoverImg, cx, cy, cw, ch, 26, outScale);
-        } else {
-          drawCoverPlaceholder(ctx, book, cx, cy, cw, ch, 26);
-        }
+          if (mainCoverImg) {
+            drawCoverImageHighQuality(ctx, mainCoverImg, cx, cy, cw, ch, 26, outScale);
+          } else {
+            drawCoverPlaceholder(ctx, book, cx, cy, cw, ch, 26);
+          }
 
-        const badgeSel = document.getElementById('story-badge-select')?.value || 'auto';
-        const badgeMap = { auto: book.status, reading: 'Lendo agora', finished: 'Finalizado', favorite: 'Favorito', reread: 'Releitura' };
-        const badgeText = (badgeMap[badgeSel] || book.status).toUpperCase();
-        ctx.font = '700 26px Inter, sans-serif';
-        const bw = Math.max(220, ctx.measureText(badgeText).width + 64);
-        drawRoundedRect(ctx, (W - bw) / 2, 1110, bw, 58, 29);
-        ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.22)' : `rgb(${accentTriplet})`;
-        ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(badgeText, W / 2, 1139);
-        const pct = getBookPercent(book);
-        if (book.rating > 0) {
-          const rounded = Math.round(book.rating);
-          const starGap = 68;
-          const sx0 = W / 2 - (4 * starGap) / 2;
-          const starColor = isLight ? '#D49B3A' : '#F4C96B';
-          for (let i = 0; i < 5; i++) drawCanvasStar(ctx, sx0 + i * starGap, ty + 104, 24, 11, i < rounded, starColor);
-        } else if (pct > 0 && pct < 100) {
-          const barW = 540, barX = (W - barW) / 2, barY = ty + 88;
-          drawRoundedRect(ctx, barX, barY, barW, 20, 10);
-          ctx.fillStyle = lineCol; ctx.fill();
-          drawRoundedRect(ctx, barX, barY, Math.max(20, (barW * pct) / 100), 20, 10);
-          ctx.fillStyle = storyTheme === 'accent' ? '#FFFFFF' : `rgb(${accentTriplet})`;
+          const badgeSel = document.getElementById('story-badge-select')?.value || 'auto';
+          const badgeMap = { auto: book.status, reading: 'Lendo agora', finished: 'Finalizado', favorite: 'Favorito', reread: 'Releitura' };
+          const badgeText = (badgeMap[badgeSel] || book.status).toUpperCase();
+          ctx.font = '700 26px Inter, sans-serif';
+          const bw = Math.max(220, ctx.measureText(badgeText).width + 64);
+          drawRoundedRect(ctx, (W - bw) / 2, 1110, bw, 58, 29);
+          ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.22)' : `rgb(${accentTriplet})`;
           ctx.fill();
-          ctx.fillStyle = textSub; ctx.font = '600 28px Inter, sans-serif';
-          ctx.fillText(`${pct}% lido`, W / 2, barY + 58);
-        }
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(badgeText, W / 2, 1139);
 
-        if (book.tags && book.tags.length) {
+          ctx.fillStyle = textMain;
+          ctx.font = `700 60px "${displayFont}", Georgia, serif`;
+          const titleLines = wrapCanvasText(ctx, book.title, 880, 2);
+          let ty = titleLines.length > 1 ? 1248 : 1264;
+          titleLines.forEach(ln => { ctx.fillText(ln, W / 2, ty); ty += 72; });
+
+          if (book.author) {
+            ctx.fillStyle = textSub;
+            ctx.font = '500 34px Inter, sans-serif';
+            const authorLine = wrapCanvasText(ctx, book.author, 860, 1)[0] || '';
+            ctx.fillText(authorLine, W / 2, ty + 16);
+          }
+
+          const pct = getBookPercent(book);
+          if (book.rating > 0) {
+            const rounded = Math.round(book.rating);
+            const starGap = 68;
+            const sx0 = W / 2 - (4 * starGap) / 2;
+            const starColor = isLight ? '#D49B3A' : '#F4C96B';
+            for (let i = 0; i < 5; i++) drawCanvasStar(ctx, sx0 + i * starGap, ty + 104, 24, 11, i < rounded, starColor);
+          } else if (pct > 0 && pct < 100) {
+            const barW = 540, barX = (W - barW) / 2, barY = ty + 88;
+            drawRoundedRect(ctx, barX, barY, barW, 20, 10);
+            ctx.fillStyle = lineCol; ctx.fill();
+            drawRoundedRect(ctx, barX, barY, Math.max(20, (barW * pct) / 100), 20, 10);
+            ctx.fillStyle = storyTheme === 'accent' ? '#FFFFFF' : `rgb(${accentTriplet})`;
+            ctx.fill();
+            ctx.fillStyle = textSub; ctx.font = '600 28px Inter, sans-serif';
+            ctx.fillText(`${pct}% lido`, W / 2, barY + 58);
+          }
+
+          if (book.tags && book.tags.length) {
+            ctx.fillStyle = textSub;
+            ctx.font = '500 28px Inter, sans-serif';
+            const tagsY = Math.min(1655, Math.max(1595, ty + 210));
+            ctx.fillText(book.tags.slice(0, 2).join('  ·  '), W / 2, tagsY);
+          }
+        } else if (storyMode === 'book') {
           ctx.fillStyle = textSub;
-          ctx.font = '500 28px Inter, sans-serif';
-          ctx.fillText(book.tags.slice(0, 2).join('  ·  '), W / 2, 1600);
-        }
-      } else if (storyMode === 'quote') {
-        const quote = (document.getElementById('story-quote-input').value || (book ? book.quote : '') || 'Os livros nos dão asas quando precisamos voar.').trim();
-        ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.28)' : `rgb(${accentTriplet})`;
-        ctx.font = `700 220px "${displayFont}", Georgia, serif`;
-        ctx.fillText('“', W / 2, 430);
+          ctx.font = '500 36px Inter, sans-serif';
+          ctx.fillText('Adicione um livro para gerar seu Story.', W / 2, 960);
+        } else if (storyMode === 'quote') {
+          const quote = (document.getElementById('story-quote-input').value || (book ? book.quote : '') || 'Os livros nos dão asas quando precisamos voar.').trim();
+          ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.28)' : `rgb(${accentTriplet})`;
+          ctx.font = `700 220px "${displayFont}", Georgia, serif`;
+          ctx.fillText('“', W / 2, 430);
 
-        ctx.fillStyle = textMain;
-        ctx.font = `italic 600 58px "${displayFont}", Georgia, serif`;
-        const qLines = wrapCanvasText(ctx, quote, 840, 7);
-        let qy = 860 - ((qLines.length - 1) * 78) / 2;
-        qLines.forEach(ln => { ctx.fillText(ln, W / 2, qy); qy += 80; });
+          ctx.fillStyle = textMain;
+          ctx.font = `italic 600 58px "${displayFont}", Georgia, serif`;
+          const qLines = wrapCanvasText(ctx, quote, 840, 7);
+          let qy = 860 - ((qLines.length - 1) * 78) / 2;
+          qLines.forEach(ln => { ctx.fillText(ln, W / 2, qy); qy += 80; });
 
-        ctx.strokeStyle = lineCol; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(W / 2 - 80, qy + 50); ctx.lineTo(W / 2 + 80, qy + 50); ctx.stroke();
-        if (book) {
-          ctx.fillStyle = textMain; ctx.font = '700 36px Inter, sans-serif';
-          ctx.fillText(book.title, W / 2, qy + 125);
-          ctx.fillStyle = textSub; ctx.font = '500 30px Inter, sans-serif';
-          ctx.fillText(book.author || '', W / 2, qy + 175);
-        }
-      } else {
-        const period = document.getElementById('story-wrapup-period').value;
-        const m = Number(document.getElementById('story-month-select').value);
-        const y = Number(document.getElementById('story-year-select').value);
-        const label = period === 'month' ? `${MONTH_LONG[m]} de ${y}` : `Ano de ${y}`;
-        const readList = state.books.filter(b => {
-          if (b.status !== 'Lido') return false;
-          if (!b.finishDate) return period === 'year';
-          const prefix = period === 'month' ? `${y}-${String(m + 1).padStart(2, '0')}` : `${y}-`;
-          return b.finishDate.startsWith(prefix);
-        });
-        const pages = readList.reduce((s, b) => s + (Number(b.totalPages) || 0), 0);
-
-        ctx.fillStyle = textSub; ctx.font = '700 30px Inter, sans-serif';
-        ctx.fillText('WRAP-UP LITERÁRIO', W / 2, 260);
-        ctx.fillStyle = textMain; ctx.font = `700 72px "${displayFont}", Georgia, serif`;
-        ctx.fillText(label, W / 2, 345);
-
-        ctx.fillStyle = storyTheme === 'accent' ? '#FFFFFF' : `rgb(${accentTriplet})`;
-        ctx.font = `700 130px "${displayFont}", Georgia, serif`;
-        ctx.fillText(String(readList.length), W / 2 - 220, 520);
-        ctx.fillStyle = textSub; ctx.font = '600 28px Inter, sans-serif';
-        ctx.fillText(readList.length === 1 ? 'LIVRO LIDO' : 'LIVROS LIDOS', W / 2 - 220, 610);
-
-        ctx.fillStyle = textMain;
-        ctx.font = `700 84px "${displayFont}", Georgia, serif`;
-        ctx.fillText(pages.toLocaleString('pt-BR'), W / 2 + 220, 520);
-        ctx.fillStyle = textSub; ctx.font = '600 28px Inter, sans-serif';
-        ctx.fillText('PÁGINAS', W / 2 + 220, 610);
-
-        const showBooks = readList.slice(0, 6);
-        const cols = Math.min(3, Math.max(1, showBooks.length));
-        const cw = 250, ch = 375, gap = 36;
-        const rows = Math.ceil(showBooks.length / cols);
-        const gridW = cols * cw + (cols - 1) * gap;
-        const startX = (W - gridW) / 2;
-        const startY = 740;
-
-        for (let i = 0; i < showBooks.length; i++) {
-          const bk = showBooks[i];
-          const r = Math.floor(i / cols), c = i % cols;
-          const bx = startX + c * (cw + gap), by = startY + r * (ch + gap);
-          let img = null;
-          if (bk.coverUrl) {
-            const res = await loadStoryCoverSafe(bk.coverUrl);
-            if (token !== storyRenderToken) return;
-            img = res.img;
-            if (res.corsBlocked) anyCors = true;
+          ctx.strokeStyle = lineCol; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(W / 2 - 80, qy + 50); ctx.lineTo(W / 2 + 80, qy + 50); ctx.stroke();
+          if (book) {
+            ctx.fillStyle = textMain; ctx.font = '700 36px Inter, sans-serif';
+            const qTitle = wrapCanvasText(ctx, book.title, 860, 1)[0] || '';
+            ctx.fillText(qTitle, W / 2, qy + 125);
+            ctx.fillStyle = textSub; ctx.font = '500 30px Inter, sans-serif';
+            const qAuthor = wrapCanvasText(ctx, book.author || '', 860, 1)[0] || '';
+            ctx.fillText(qAuthor, W / 2, qy + 175);
           }
-          if (img) {
-            ctx.save();
-            ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
-            drawRoundedRect(ctx, bx, by, cw, ch, 18);
-            ctx.fillStyle = '#120F0D'; ctx.fill();
-            ctx.restore();
-            drawCoverImageHighQuality(ctx, img, bx, by, cw, ch, 18, outScale);
-          } else {
-            drawCoverPlaceholder(ctx, bk, bx, by, cw, ch, 18);
+        } else {
+          const period = document.getElementById('story-wrapup-period').value;
+          const m = Number(document.getElementById('story-month-select').value);
+          const y = Number(document.getElementById('story-year-select').value);
+          const label = period === 'month' ? `${MONTH_LONG[m]} de ${y}` : `Ano de ${y}`;
+          const readList = state.books.filter(b => {
+            if (b.status !== 'Lido') return false;
+            if (!b.finishDate) return period === 'year';
+            const prefix = period === 'month' ? `${y}-${String(m + 1).padStart(2, '0')}` : `${y}-`;
+            return b.finishDate.startsWith(prefix);
+          });
+          const pages = readList.reduce((s, b) => s + (Number(b.totalPages) || 0), 0);
+
+          ctx.fillStyle = textSub; ctx.font = '700 30px Inter, sans-serif';
+          ctx.fillText('WRAP-UP LITERÁRIO', W / 2, 260);
+          ctx.fillStyle = textMain; ctx.font = `700 72px "${displayFont}", Georgia, serif`;
+          ctx.fillText(label, W / 2, 345);
+
+          ctx.fillStyle = storyTheme === 'accent' ? '#FFFFFF' : `rgb(${accentTriplet})`;
+          ctx.font = `700 130px "${displayFont}", Georgia, serif`;
+          ctx.fillText(String(readList.length), W / 2 - 220, 520);
+          ctx.fillStyle = textSub; ctx.font = '600 28px Inter, sans-serif';
+          ctx.fillText(readList.length === 1 ? 'LIVRO LIDO' : 'LIVROS LIDOS', W / 2 - 220, 610);
+
+          ctx.fillStyle = textMain;
+          ctx.font = `700 84px "${displayFont}", Georgia, serif`;
+          ctx.fillText(pages.toLocaleString('pt-BR'), W / 2 + 220, 520);
+          ctx.fillStyle = textSub; ctx.font = '600 28px Inter, sans-serif';
+          ctx.fillText('PÁGINAS', W / 2 + 220, 610);
+
+          const showBooks = readList.slice(0, 6);
+          const cols = Math.min(3, Math.max(1, showBooks.length));
+          const cw = 250, ch = 375, gap = 36;
+          const gridW = cols * cw + (cols - 1) * gap;
+          const startX = (W - gridW) / 2;
+          const startY = 740;
+
+          for (let i = 0; i < showBooks.length; i++) {
+            const bk = showBooks[i];
+            const r = Math.floor(i / cols), c = i % cols;
+            const bx = startX + c * (cw + gap), by = startY + r * (ch + gap);
+            let img = null;
+            if (bk.coverUrl) {
+              const res = await loadStoryCoverSafe(bk.coverUrl);
+              if (token !== storyRenderToken) return;
+              img = res.img;
+              if (res.corsBlocked) anyCors = true;
+            }
+            if (img) {
+              ctx.save();
+              ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
+              drawRoundedRect(ctx, bx, by, cw, ch, 18);
+              ctx.fillStyle = '#120F0D'; ctx.fill();
+              ctx.restore();
+              drawCoverImageHighQuality(ctx, img, bx, by, cw, ch, 18, outScale);
+            } else {
+              drawCoverPlaceholder(ctx, bk, bx, by, cw, ch, 18);
+            }
+          }
+          if (!showBooks.length) {
+            ctx.fillStyle = textSub; ctx.font = '500 36px Inter, sans-serif';
+            ctx.fillText('Nenhum livro concluído neste período ainda.', W / 2, 1080);
           }
         }
-        if (!showBooks.length) {
-          ctx.fillStyle = textSub; ctx.font = '500 36px Inter, sans-serif';
-          ctx.fillText('Nenhum livro concluído neste período ainda.', W / 2, 1080);
-        }
+      } catch (err) {
+        console.error('Erro ao renderizar Story:', err);
+        toast('Não foi possível montar a prévia do Story.', 'error');
       }
 
       if (corsWarn) corsWarn.classList.toggle('hidden', !anyCors);
@@ -4372,23 +4426,43 @@
       input.value = '';
     }
 
+    function stripHtmlAndExcelWrapper(raw) {
+      return String(raw ?? '')
+        .replace(/^\uFEFF/, '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/^=\s*"(.*)"$/s, '$1')
+        .replace(/^["']|["']$/g, '')
+        .trim();
+    }
+
     function normalizeStatusValue(raw) {
-      const s = normalizeStr(raw)
+      const cleaned = stripHtmlAndExcelWrapper(raw);
+      if (!cleaned) return null;
+      const s = normalizeStr(cleaned)
         .replace(/\(#\d+\)/g, ' ')
-        .replace(/[_\-\/]+/g, ' ')
+        .replace(/\bd\.?\s*n\.?\s*f\.?\b/g, ' dnf ')
+        .replace(/['’´`]/g, '')
+        .replace(/[_.,;:()[\]{}\/\\\-–—]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
       if (!s) return null;
-      // Negações / não lidos primeiro (antes de "lido" / "read")
-      if (/\b(nao lido|nao lida|nao li|ainda nao|unread|not read)\b/.test(s)) return 'Quero ler';
-      // Abandonado (aceita singular, plural, gênero e siglas Goodreads/Skoob)
-      if (/\b(abandonad[oa]s?|abandonei|abandono|abandoned|dnf|did not finish|larguei|desisti|interrompid[oa]s?|pausad[oa]s?|paused|dropped)\b/.test(s)) return 'Abandonado';
-      // Quero ler (antes de "lido" / "read" para evitar "to read" cair em "read")
-      if (/\b(quero ler|queroler|vou ler|para ler|lista de leitura|na fila|desejad[oa]s?|to read|want to read|wishlist|tbr|plan to read|read later)\b/.test(s)) return 'Quero ler';
+
+      // Abandonado primeiro (captura "não concluído", "não finalizado", "did not finish", DNF, etc.)
+      if (/\b(abandonad[oa]s?|abandonei|abandono|abandoned|dnf|did not finish|didnt finish|not finished|unfinished|nao terminei|nao terminad[oa]s?|nao conclu[ií]|nao concluid[oa]s?|nao finalizei|nao finalizad[oa]s?|nao completei|nao completad[oa]s?|inconcluid[oa]s?|larguei|largad[oa]s?|desisti|desistid[oa]s?|interrompid[oa]s?|pausad[oa]s?|paused|on hold|hiato|dropped|dropad[oa]s?|drop|parei)\b/.test(s)) {
+        return 'Abandonado';
+      }
+      // Quero ler (antes de "lido" / "read" para evitar falso positivo em "não lido" / "to read")
+      if (/\b(nao lido|nao lida|nao li|ainda nao|unread|not read|sem leitura|quero ler|queroler|vou ler|para ler|pra ler|lista de leitura|lista de desejos|desejo ler|desejad[oa]s?|na fila|ler depois|proximas leituras|pendente|a ler|to read|want to read|wishlist|wish list|tbr|plan to read|read later)\b/.test(s)) {
+        return 'Quero ler';
+      }
       // Lendo / relendo (antes de "read" para evitar "currently reading" / "rereading" cair em "read")
-      if (/\b(lendo|lendo agora|em leitura|em andamento|relendo|currently reading|reading|re reading|rereading|in progress)\b/.test(s)) return 'Lendo';
-      // Lido
-      if (/\b(lid[oa]s?|ja li|concluid[oa]s?|finalizad[oa]s?|terminad[oa]s?|read|finished|completed)\b/.test(s)) return 'Lido';
+      if (/\b(lendo|lendo agora|lendo atualmente|estou lendo|leitura atual|em leitura|em andamento|em progresso|relendo|iniciad[oa]s?|currently reading|reading|re reading|rereading|in progress)\b/.test(s)) {
+        return 'Lendo';
+      }
+      // Lido / relido
+      if (/\b(lid[oa]s?|relid[oa]s?|ja li|concluid[oa]s?|finalizad[oa]s?|terminad[oa]s?|completad[oa]s?|read|reread|re read|finished|completed)\b/.test(s)) {
+        return 'Lido';
+      }
       // Códigos numéricos Skoob (1=Lido, 2=Lendo, 3=Quero ler, 4=Relendo, 5=Abandonado)
       if (s === '1') return 'Lido';
       if (s === '2' || s === '4') return 'Lendo';
@@ -4401,7 +4475,7 @@
       return String(raw || '')
         .replace(/\(#\d+\)/g, '')
         .split(/[,;|]+/)
-        .map(t => t.trim())
+        .map(t => stripHtmlAndExcelWrapper(t))
         .filter(Boolean);
     }
 
@@ -4415,44 +4489,90 @@
     }
 
     function isFavoriteShelfToken(tok) {
-      return /^(favorit[oa]s?|favorites?|favs?)$/.test(normalizeStr(tok));
+      const s = normalizeStr(stripHtmlAndExcelWrapper(tok)).replace(/[_\-]+/g, ' ');
+      if (/\b(nao|not)\s+favorit/.test(s)) return false;
+      return /\b(favorit[oa]s?|favorites?|favs?)\b/.test(s);
     }
 
     function extractStatusFromText(raw) {
-      const s = String(raw || '');
-      if (!s) return null;
-      const m = s.match(/(?:status|estante|situacao|situação|shelf|prateleira)(?:\s+original)?(?:\s+no\s+skoob)?\s*[:=\-–]\s*([^\n.;,|]+)/i);
-      if (m && m[1]) return normalizeStatusValue(m[1]);
+      const s = String(raw || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ');
+      if (!s.trim()) return null;
+      const labeled = s.match(/(?:status|estante|situacao|situação|shelf|prateleira|skoob)(?:\s+(?:original|atual|no\s+skoob|do\s+skoob))?\s*[:=\-–]\s*([^\n.;,|]+)/i);
+      if (labeled && labeled[1]) {
+        const st = normalizeStatusValue(labeled[1]);
+        if (st) return st;
+      }
+      const bracketed = s.match(/\[\s*(abandonad[oa]s?|dnf|d\.n\.f\.?|lendo|relendo|lid[oa]s?|quero\s*ler|to[\s-]read|currently[\s-]reading|read)\s*\]/i);
+      if (bracketed && bracketed[1]) {
+        const st = normalizeStatusValue(bracketed[1]);
+        if (st) return st;
+      }
       return null;
     }
 
+    function extractProgressFromText(raw) {
+      const s = String(raw || '').replace(/<[^>]+>/g, ' ');
+      let progressPercent = 0;
+      let currentPage = 0;
+      const pctMatch = s.match(/(?:progresso|percentual|andamento|leitura)\s*[:=\-–]?\s*(\d{1,3})\s*%/i);
+      if (pctMatch) progressPercent = Math.min(100, Math.max(0, Number(pctMatch[1]) || 0));
+      const pgMatch = s.match(/(?:p[áa]gina\s+atual|p[áa]ginas?\s+lidas?|parei\s+na\s+p[áa]gina|p[áa]g\.?)\s*[:=\-–]?\s*(\d{1,5})/i);
+      if (pgMatch) currentPage = Math.max(0, Number(pgMatch[1]) || 0);
+      return { progressPercent, currentPage };
+    }
+
     function parseGoodreadsDate(raw) {
-      const s = String(raw || '').trim().replace(/[="]/g, '');
-      if (!s) return '';
-      let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
-      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      const cleaned = stripHtmlAndExcelWrapper(raw);
+      if (!cleaned) return '';
+      const parts = cleaned.split(/[;,]+/).map(p => p.trim()).filter(Boolean);
+      for (const p of parts) {
+        if (/^0{4}[-\/.]0{2}[-\/.]0{2}/.test(p)) continue;
+        let m = p.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+        if (m && Number(m[1]) >= 1900 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[3]) >= 1 && Number(m[3]) <= 31) {
+          return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        }
+        m = p.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);
+        if (m && Number(m[3]) >= 1900 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[1]) >= 1 && Number(m[1]) <= 31) {
+          return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        }
+      }
       return '';
     }
 
+    function parseProgressNumber(raw, isPercent = false) {
+      const s = stripHtmlAndExcelWrapper(raw).replace(',', '.');
+      if (!s) return 0;
+      const m = s.match(/(\d+(?:\.\d+)?)/);
+      if (!m) return 0;
+      const n = Math.round(Number(m[1]) || 0);
+      return isPercent ? Math.max(0, Math.min(100, n)) : Math.max(0, n);
+    }
+
     function isTruthyFlag(val) {
-      const s = normalizeStr(val);
+      const s = normalizeStr(stripHtmlAndExcelWrapper(val));
       return ['1', 'sim', 's', 'true', 'x', 'yes', 'y'].includes(s);
     }
 
-    function detectDelimiter(lines) {
-      const first = lines[0] || '';
-      if (/^sep=(.)$/i.test(first.trim())) {
-        return { delim: first.trim().slice(4), skipFirst: true };
+    function detectDelimiter(rawText) {
+      let bodyText = String(rawText || '').replace(/^\uFEFF/, '');
+      const sepMatch = bodyText.match(/^sep=(.|\\t|tab)\s*\r?\n/i);
+      if (sepMatch) {
+        const token = sepMatch[1].toLowerCase();
+        const delim = (token === '\\t' || token === 'tab') ? '\t' : sepMatch[1];
+        return { delim, bodyText: bodyText.slice(sepMatch[0].length) };
       }
-      // Conta delimitadores apenas no cabeçalho (fora de aspas) para evitar ";" em resenhas
-      const headerLine = first.replace(/"([^"]|"")*"/g, '');
-      const count = ch => (headerLine.match(new RegExp(ch === '\t' ? '\t' : '\\' + ch, 'g')) || []).length;
-      const semi = count(';'), comma = count(','), tab = count('\t');
-      if (tab >= semi && tab >= comma && tab > 0) return { delim: '\t', skipFirst: false };
-      if (semi >= comma && semi > 0) return { delim: ';', skipFirst: false };
-      return { delim: ',', skipFirst: false };
+
+      const sampleLines = bodyText.split(/\r?\n/).filter(l => l.trim() !== '').slice(0, 5);
+      let semi = 0, comma = 0, tab = 0;
+      for (const line of sampleLines) {
+        const clean = line.replace(/"([^"]|"")*"/g, '');
+        semi += (clean.match(/;/g) || []).length;
+        comma += (clean.match(/,/g) || []).length;
+        tab += (clean.match(/\t/g) || []).length;
+      }
+      if (tab >= semi && tab >= comma && tab > 0) return { delim: '\t', bodyText };
+      if (semi >= comma && semi > 0) return { delim: ';', bodyText };
+      return { delim: ',', bodyText };
     }
 
     function parseDelimitedRows(text, delim) {
@@ -4481,7 +4601,7 @@
     }
 
     function findHeaderIdx(headers, patterns, exactOnly = false) {
-      const norm = headers.map(normalizeStr);
+      const norm = headers.map(h => normalizeStr(String(h || '').replace(/^\uFEFF/, '')));
       for (const pat of patterns) {
         const idx = norm.findIndex(h => h === pat);
         if (idx >= 0) return idx;
@@ -4494,26 +4614,54 @@
       return -1;
     }
 
+    function findHeaderRowIndex(rows) {
+      const limit = Math.min(5, rows.length);
+      for (let i = 0; i < limit; i++) {
+        if (rows[i].length < 2) continue;
+        const tCol = findHeaderIdx(rows[i], ['title', 'titulo', 'nome_portugues', 'nome do livro', 'nome', 'livro', 'book']);
+        if (tCol >= 0) return i;
+      }
+      return -1;
+    }
+
     function guessStatusColumn(headers, dataRows) {
       const byName = findHeaderIdx(headers, [
-        'exclusive shelf', 'status', 'estante', 'situacao', 'situacao de leitura', 'prateleira', 'shelf', 'bookshelves', 'bookshelves with positions', 'tipo_leitura', 'estado', 'categoria'
+        'exclusive shelf', 'estante exclusiva', 'prateleira exclusiva',
+        'status', 'estante', 'situacao', 'situacao de leitura', 'reading status',
+        'prateleira', 'shelf', 'skoob status', 'status skoob', 'estante skoob',
+        'skoob shelf', 'bookshelves', 'bookshelves with positions', 'estantes',
+        'tipo_leitura', 'estado', 'categoria'
       ]);
       if (byName >= 0) return byName;
+
       let bestIdx = -1, bestScore = 0;
-      const sample = dataRows.slice(0, 40);
+      const sample = dataRows.slice(0, 50);
       for (let c = 0; c < headers.length; c++) {
-        // Ignora colunas numéricas/datas para não confundir nota ou contagem com código de status
         const hNorm = normalizeStr(headers[c]);
-        if (/(rating|nota|ranking|page|pag|year|ano|isbn|id|count|copy|copia|owned|date|data)/.test(hNorm)) continue;
+        if (/(rating|nota|ranking|avaliacao|page|pag|year|ano|isbn|id|count|copy|copia|owned|date|data|title|titulo|author|autor|publisher|editora|review|resenha|note|observ|spoiler|url|capa|cover)/.test(hNorm)) continue;
         let hits = 0;
         for (const r of sample) {
-          if (normalizeStatusValue(r[c])) hits++;
+          if (normalizeStatusValue(r[c]) || resolveStatusFromTokens(parseShelfTokenList(r[c]))) hits++;
         }
-        if (hits > bestScore && hits >= Math.max(1, Math.floor(sample.length * 0.25))) {
-          bestScore = hits; bestIdx = c;
+        if (hits > bestScore && hits >= Math.max(1, Math.floor(sample.length * 0.2))) {
+          bestScore = hits;
+          bestIdx = c;
         }
       }
       return bestIdx;
+    }
+
+    function getExtraStatusColumns(headers, excludeSet) {
+      const out = [];
+      for (let i = 0; i < headers.length; i++) {
+        if (excludeSet.has(i)) continue;
+        const hNorm = normalizeStr(headers[i]);
+        if (/(rating|nota|ranking|avaliacao|page|pag|year|ano|isbn|id|count|copy|copia|owned|date|data|title|titulo|author|autor|publisher|editora|review|resenha|note|observ|spoiler|binding|url|capa|cover|progress|percent)/.test(hNorm)) continue;
+        if (/(status|estante|shelf|prateleira|situac|estado|skoob|categ|lista|grupo|tag)/.test(hNorm)) {
+          out.push(i);
+        }
+      }
+      return out;
     }
 
     function parseSkoobStructured(raw) {
@@ -4529,31 +4677,56 @@
             if (!obj || typeof obj !== 'object') return;
             const title = obj.titulo || obj.title || obj.nome_portugues || obj.nome || '';
             if (!title) return;
-            const rawSt = forcedStatus || obj.status || obj.estante || obj.situacao || obj.shelf || obj.prateleira || obj.tipo;
-            const shelfTokens = parseShelfTokenList(obj.bookshelves || obj.estantes || obj.tags || '');
+            const rawSt = forcedStatus || obj.status || obj.estante || obj.situacao || obj.exclusive_shelf || obj['Exclusive Shelf'] || obj.shelf || obj.prateleira || obj.tipo;
+            const shelfTokens = parseShelfTokenList([obj.bookshelves, obj.Bookshelves, obj.estantes, obj.tags].filter(Boolean).join(','));
             const shelfSt = resolveStatusFromTokens(shelfTokens);
-            let st = shelfSt === 'Abandonado' ? 'Abandonado' : (normalizeStatusValue(rawSt) || shelfSt);
-            if (!st) {
-              if (isTruthyFlag(obj.abandonado)) st = 'Abandonado';
-              else if (isTruthyFlag(obj.lendo) || isTruthyFlag(obj.relendo)) st = 'Lendo';
-              else if (isTruthyFlag(obj.lido)) st = 'Lido';
-              else if (isTruthyFlag(obj.quero_ler) || isTruthyFlag(obj.desejado)) st = 'Quero ler';
+            const reviewText = String(obj.resenha || obj.notas || obj.notes || obj.my_review || '').trim();
+            const noteSt = extractStatusFromText(reviewText);
+
+            let st = null;
+            let statusSource = 'Padrão';
+            if (shelfSt === 'Abandonado') { st = 'Abandonado'; statusSource = 'Estantes'; }
+            else {
+              const primarySt = normalizeStatusValue(rawSt) || resolveStatusFromTokens(parseShelfTokenList(rawSt));
+              if (primarySt === 'Abandonado') { st = 'Abandonado'; statusSource = forcedStatus ? 'Grupo JSON' : 'Status'; }
+              else if (noteSt === 'Abandonado') { st = 'Abandonado'; statusSource = 'Resenha/Notas'; }
+              else if (primarySt) { st = primarySt; statusSource = forcedStatus ? 'Grupo JSON' : 'Status'; }
+              else if (shelfSt) { st = shelfSt; statusSource = 'Estantes'; }
+              else if (noteSt) { st = noteSt; statusSource = 'Resenha/Notas'; }
             }
+            if (!st) {
+              if (isTruthyFlag(obj.abandonado)) { st = 'Abandonado'; statusSource = 'Flag'; }
+              else if (isTruthyFlag(obj.lendo) || isTruthyFlag(obj.relendo)) { st = 'Lendo'; statusSource = 'Flag'; }
+              else if (isTruthyFlag(obj.lido)) { st = 'Lido'; statusSource = 'Flag'; }
+              else if (isTruthyFlag(obj.quero_ler) || isTruthyFlag(obj.desejado)) { st = 'Quero ler'; statusSource = 'Flag'; }
+            }
+            const finishDate = parseGoodreadsDate(obj.data_leitura || obj.finishDate || obj.dt_leitura || obj.date_read || '');
+            if (!st && finishDate) { st = 'Lido'; statusSource = 'Data de leitura'; }
+
+            const totalPages = parseProgressNumber(obj.paginas || obj.totalPages || obj.pages || obj.num_paginas || 0);
+            const progressPercent = parseProgressNumber(obj.progresso || obj.progressPercent || obj.percentual || 0, true);
+            const currentPage = parseProgressNumber(obj.pagina_atual || obj.paginas_lidas || obj.currentPage || 0);
+            const progressUnit = progressPercent > 0 && currentPage === 0 ? 'percent' : 'pages';
             const favorite = Boolean(isTruthyFlag(obj.favorito) || shelfTokens.some(isFavoriteShelfToken));
+
             out.push({
               title: String(title).trim(),
               author: String(obj.autor || obj.author || obj.autores || '').trim(),
               status: st || 'Quero ler',
               hasStatus: Boolean(st),
+              statusSource,
               favorite,
-              totalPages: Number(obj.paginas || obj.totalPages || obj.pages || 0) || 0,
+              progressUnit,
+              currentPage,
+              progressPercent,
+              totalPages,
               rating: Math.min(5, Math.max(0, Number(String(obj.nota || obj.rating || obj.ranking || 0).replace(',', '.')) || 0)),
-              isbn: String(obj.isbn13 || obj.isbn || '').trim(),
+              isbn: normalizeIsbn(obj.isbn13 || obj.isbn || ''),
               coverUrl: String(obj.capa || obj.coverUrl || obj.capa_grande || obj.capa_media || '').trim(),
               genre: String(obj.genero || obj.genre || '').trim(),
-              startDate: parseGoodreadsDate(obj.data_inicio || obj.startDate || ''),
-              finishDate: parseGoodreadsDate(obj.data_leitura || obj.finishDate || obj.dt_leitura || ''),
-              notes: String(obj.resenha || obj.notas || obj.notes || '').trim()
+              startDate: parseGoodreadsDate(obj.data_inicio || obj.startDate || obj.date_added || ''),
+              finishDate,
+              notes: reviewText
             });
           };
 
@@ -4578,29 +4751,31 @@
         } catch (e) {}
       }
 
-      // 2) CSV / TSV (Goodreads, Skoob, Excel)
-      const lines = trimmed.split(/\r?\n/).filter(l => l.trim() !== '');
-      const { delim, skipFirst } = detectDelimiter(lines);
-      const bodyText = skipFirst ? lines.slice(1).join('\n') : trimmed;
+      // 2) CSV / TSV (Skoob → Goodreads, Skoob direto, Excel)
+      const { delim, bodyText } = detectDelimiter(trimmed);
       const rows = parseDelimitedRows(bodyText, delim);
-      if (rows.length >= 2 && rows[0].length >= 2) {
-        const headers = rows[0];
-        const dataRows = rows.slice(1);
-        const titleCol = findHeaderIdx(headers, ['title', 'titulo', 'nome_portugues', 'nome', 'livro', 'book']);
-        const authorCol = findHeaderIdx(headers, ['author', 'autor', 'autores']);
-        const pagesCol = findHeaderIdx(headers, ['number of pages', 'paginas', 'pages', 'num_paginas', 'nro_paginas']);
-        const ratingCol = findHeaderIdx(headers, ['my rating', 'nota', 'rating', 'ranking', 'avaliacao']);
+      const headerRowIdx = findHeaderRowIndex(rows);
+      if (headerRowIdx >= 0 && rows.length > headerRowIdx + 1) {
+        const headers = rows[headerRowIdx].map(h => String(h || '').replace(/^\uFEFF/, '').trim());
+        const dataRows = rows.slice(headerRowIdx + 1);
+
+        const titleCol = findHeaderIdx(headers, ['title', 'titulo', 'nome_portugues', 'nome do livro', 'nome', 'livro', 'book']);
+        const authorCol = findHeaderIdx(headers, ['author', 'autor', 'autores', 'author l-f']);
+        const pagesCol = findHeaderIdx(headers, ['number of pages', 'numero de paginas', 'paginas', 'pages', 'num_paginas', 'nro_paginas']);
+        const currentPageCol = findHeaderIdx(headers, ['pagina atual', 'paginas lidas', 'pages read', 'current page', 'pag atual']);
+        const progressPctCol = findHeaderIdx(headers, ['progresso', 'progress', 'porcentagem', 'percentual', 'percent', '% lido']);
+        const ratingCol = findHeaderIdx(headers, ['my rating', 'minha avaliacao', 'nota', 'rating', 'ranking', 'avaliacao']);
         const isbn13Col = findHeaderIdx(headers, ['isbn13']);
         const isbnCol = findHeaderIdx(headers, ['isbn']);
         const coverCol = findHeaderIdx(headers, ['capa', 'cover', 'imagem']);
         const genreCol = findHeaderIdx(headers, ['genero', 'genre', 'categoria_livro']);
-        const dateCol = findHeaderIdx(headers, ['date read', 'data_leitura', 'dt_leitura', 'conclusao', 'finish date', 'finish']);
-        const dateAddedCol = findHeaderIdx(headers, ['date added', 'data_inicio', 'start date']);
-        const readCountCol = findHeaderIdx(headers, ['read count', 'vezes_lido', 'leituras']);
-        const bookshelvesCol = findHeaderIdx(headers, ['bookshelves', 'estantes', 'tags']);
-        const bookshelvesPosCol = findHeaderIdx(headers, ['bookshelves with positions']);
-        const reviewCol = findHeaderIdx(headers, ['my review', 'resenha', 'review']);
-        const privateNotesCol = findHeaderIdx(headers, ['private notes', 'notas', 'anotacoes', 'observacoes']);
+        const dateCol = findHeaderIdx(headers, ['date read', 'data de leitura', 'data_leitura', 'dt_leitura', 'data conclusao', 'data termino', 'lido_em', 'conclusao', 'finish date', 'finish']);
+        const dateAddedCol = findHeaderIdx(headers, ['date started', 'data de inicio', 'data_inicio', 'start date', 'date added', 'data de adicao']);
+        const readCountCol = findHeaderIdx(headers, ['read count', 'contagem de leitura', 'vezes_lido', 'leituras']);
+        const bookshelvesCol = findHeaderIdx(headers, ['bookshelves', 'estantes', 'tags', 'prateleiras', 'shelves']);
+        const bookshelvesPosCol = findHeaderIdx(headers, ['bookshelves with positions', 'estantes com posicoes']);
+        const reviewCol = findHeaderIdx(headers, ['my review', 'minha resenha', 'resenha', 'review']);
+        const privateNotesCol = findHeaderIdx(headers, ['private notes', 'anotacoes privadas', 'notas', 'anotacoes', 'observacoes']);
 
         // Colunas booleanas separadas (correspondência exata para evitar falso positivo)
         const colLido = findHeaderIdx(headers, ['lido', 'lidos'], true);
@@ -4612,12 +4787,21 @@
 
         const manualOverride = skoobStatusColOverride !== null && skoobStatusColOverride >= 0;
         const autoStatusCol = guessStatusColumn(headers, dataRows);
-        const statusCol = (skoobStatusColOverride !== null && skoobStatusColOverride >= -1) ? skoobStatusColOverride : autoStatusCol;
+        const statusCol = manualOverride ? skoobStatusColOverride : autoStatusCol;
+
+        const excludedForExtra = new Set([
+          titleCol, authorCol, pagesCol, currentPageCol, progressPctCol, ratingCol,
+          isbn13Col, isbnCol, coverCol, genreCol, dateCol, dateAddedCol, readCountCol,
+          bookshelvesCol, bookshelvesPosCol, reviewCol, privateNotesCol,
+          colLido, colLendo, colQuero, colAband, colRelendo, colFav, statusCol
+        ].filter(idx => idx >= 0));
+        const extraStatusCols = getExtraStatusColumns(headers, excludedForExtra);
 
         const detectedInfo = [];
         if (statusCol >= 0) detectedInfo.push(`Status: ${headers[statusCol]}`);
         if (bookshelvesCol >= 0 && bookshelvesCol !== statusCol) detectedInfo.push(`Estantes: ${headers[bookshelvesCol]}`);
         else if (bookshelvesPosCol >= 0 && bookshelvesPosCol !== statusCol) detectedInfo.push(`Estantes: ${headers[bookshelvesPosCol]}`);
+        if (extraStatusCols.length) detectedInfo.push(`Extras: ${extraStatusCols.map(i => headers[i]).join(', ')}`);
         if (dateCol >= 0) detectedInfo.push(`Data: ${headers[dateCol]}`);
         if (readCountCol >= 0) detectedInfo.push(`Leituras: ${headers[readCountCol]}`);
         if (ratingCol >= 0) detectedInfo.push(`Nota: ${headers[ratingCol]}`);
@@ -4625,7 +4809,7 @@
         if (titleCol >= 0) {
           const items = [];
           for (const r of dataRows) {
-            const title = (r[titleCol] || '').trim();
+            const title = stripHtmlAndExcelWrapper(r[titleCol] || '');
             if (!title) continue;
 
             const reviewText = reviewCol >= 0 ? String(r[reviewCol] || '').trim() : '';
@@ -4641,55 +4825,97 @@
             const shelfTokens = parseShelfTokenList(rawShelves);
             const shelfSt = resolveStatusFromTokens(shelfTokens);
 
+            const extraTokens = extraStatusCols.flatMap(ci => parseShelfTokenList(r[ci] || ''));
+            const extraSt = resolveStatusFromTokens(extraTokens);
+
             const primaryRaw = statusCol >= 0 ? (r[statusCol] || '') : '';
             const primarySt = statusCol >= 0
               ? (normalizeStatusValue(primaryRaw) || resolveStatusFromTokens(parseShelfTokenList(primaryRaw)))
               : null;
 
+            const noteSt = extractStatusFromText(reviewText) || extractStatusFromText(privateNotesText);
+
+            const totalPages = pagesCol >= 0 ? parseProgressNumber(r[pagesCol]) : 0;
+            let currentPage = currentPageCol >= 0 ? parseProgressNumber(r[currentPageCol]) : 0;
+            let progressPercent = progressPctCol >= 0 ? parseProgressNumber(r[progressPctCol], true) : 0;
+            if (!currentPage && !progressPercent) {
+              const fromText = extractProgressFromText(`${reviewText}\n${privateNotesText}`);
+              currentPage = fromText.currentPage;
+              progressPercent = fromText.progressPercent;
+            }
+            const progressUnit = progressPercent > 0 && currentPage === 0 ? 'percent' : 'pages';
+
             let st = null;
+            let statusSource = 'Padrão';
+
             if (manualOverride) {
-              st = primarySt || shelfSt;
+              if (primarySt) { st = primarySt; statusSource = headers[statusCol]; }
+              else if (shelfSt) { st = shelfSt; statusSource = 'Estantes'; }
+              else if (extraSt) { st = extraSt; statusSource = 'Extra'; }
+              else if (noteSt) { st = noteSt; statusSource = 'Resenha/Notas'; }
             } else {
-              // Goodreads não possui Exclusive Shelf "abandoned": se Bookshelves indicar Abandonado, respeita sempre
-              if (shelfSt === 'Abandonado') st = 'Abandonado';
-              else if (shelfSt === 'Lendo' && (!primarySt || primarySt === 'Quero ler')) st = 'Lendo';
-              else st = primarySt || shelfSt;
+              // Prioridade inteligente para Skoob → Goodreads:
+              // Goodreads não tem Exclusive Shelf "abandoned", então checa Bookshelves, extras e notas
+              if (shelfSt === 'Abandonado') { st = 'Abandonado'; statusSource = 'Estantes'; }
+              else if (extraSt === 'Abandonado') { st = 'Abandonado'; statusSource = 'Coluna extra'; }
+              else if (primarySt === 'Abandonado') { st = 'Abandonado'; statusSource = headers[statusCol]; }
+              else if (noteSt === 'Abandonado') { st = 'Abandonado'; statusSource = 'Resenha/Notas'; }
+              else if (shelfSt === 'Lendo' && (!primarySt || primarySt === 'Quero ler')) { st = 'Lendo'; statusSource = 'Estantes'; }
+              else if (extraSt === 'Lendo' && (!primarySt || primarySt === 'Quero ler')) { st = 'Lendo'; statusSource = 'Coluna extra'; }
+              else if (noteSt && (!primarySt || primarySt === 'Quero ler')) { st = noteSt; statusSource = 'Resenha/Notas'; }
+              else if (primarySt) { st = primarySt; statusSource = headers[statusCol]; }
+              else if (shelfSt) { st = shelfSt; statusSource = 'Estantes'; }
+              else if (extraSt) { st = extraSt; statusSource = 'Coluna extra'; }
             }
 
             if (!st) {
-              if (colAband >= 0 && isTruthyFlag(r[colAband])) st = 'Abandonado';
-              else if (colLendo >= 0 && isTruthyFlag(r[colLendo])) st = 'Lendo';
-              else if (colRelendo >= 0 && isTruthyFlag(r[colRelendo])) st = 'Lendo';
-              else if (colLido >= 0 && isTruthyFlag(r[colLido])) st = 'Lido';
-              else if (colQuero >= 0 && isTruthyFlag(r[colQuero])) st = 'Quero ler';
+              if (colAband >= 0 && isTruthyFlag(r[colAband])) { st = 'Abandonado'; statusSource = 'Flag'; }
+              else if (colLendo >= 0 && isTruthyFlag(r[colLendo])) { st = 'Lendo'; statusSource = 'Flag'; }
+              else if (colRelendo >= 0 && isTruthyFlag(r[colRelendo])) { st = 'Lendo'; statusSource = 'Flag'; }
+              else if (colLido >= 0 && isTruthyFlag(r[colLido])) { st = 'Lido'; statusSource = 'Flag'; }
+              else if (colQuero >= 0 && isTruthyFlag(r[colQuero])) { st = 'Quero ler'; statusSource = 'Flag'; }
             }
-            if (!st) st = extractStatusFromText(reviewText) || extractStatusFromText(privateNotesText);
-            if (!st && (readCount >= 1 || finishDate)) st = 'Lido';
+            if (!st && (readCount >= 1 || finishDate)) {
+              st = 'Lido';
+              statusSource = finishDate ? 'Data de leitura' : 'Contagem de leitura';
+            }
+            if (!st && ((currentPage > 0 && (totalPages === 0 || currentPage < totalPages)) || (progressPercent > 0 && progressPercent < 100))) {
+              st = 'Lendo';
+              statusSource = 'Progresso';
+            }
 
-            const favorite = Boolean((colFav >= 0 && isTruthyFlag(r[colFav])) || shelfTokens.some(isFavoriteShelfToken));
+            const favorite = Boolean(
+              (colFav >= 0 && isTruthyFlag(r[colFav])) ||
+              shelfTokens.some(isFavoriteShelfToken) ||
+              extraTokens.some(isFavoriteShelfToken)
+            );
 
             let rating = ratingCol >= 0 ? Math.min(5, Math.max(0, Number(String(r[ratingCol]).replace(',', '.')) || 0)) : 0;
-            const halfMatch = reviewText.match(/nota\s+original[^0-9]{0,20}(\d(?:[.,]\d+)?)/i);
+            const halfMatch = `${reviewText}\n${privateNotesText}`.match(/(?:nota\s+(?:original|no\s+skoob|skoob)|avalia[çc][ãa]o)[^0-9]{0,20}(\d(?:[.,]\d+)?)/i);
             if (halfMatch && halfMatch[1]) {
               const orig = Math.min(5, Math.max(0, Number(halfMatch[1].replace(',', '.')) || 0));
               if (orig > 0) rating = orig;
             }
 
-            const rawIsbn13 = isbn13Col >= 0 ? String(r[isbn13Col] || '').replace(/[="]/g, '').trim() : '';
-            const rawIsbn = isbnCol >= 0 ? String(r[isbnCol] || '').replace(/[="]/g, '').trim() : '';
+            const rawIsbn13 = isbn13Col >= 0 ? normalizeIsbn(r[isbn13Col]) : '';
+            const rawIsbn = isbnCol >= 0 ? normalizeIsbn(r[isbnCol]) : '';
             const mergedNotes = [reviewText, privateNotesText].filter(Boolean).join('\n\n').slice(0, 1200);
 
             items.push({
               title,
-              author: authorCol >= 0 ? (r[authorCol] || '').trim() : '',
+              author: authorCol >= 0 ? stripHtmlAndExcelWrapper(r[authorCol] || '') : '',
               status: st || 'Quero ler',
               hasStatus: Boolean(st),
+              statusSource,
               favorite,
-              totalPages: pagesCol >= 0 ? Math.max(0, Math.round(Number(String(r[pagesCol]).replace(/\D/g, '')) || 0)) : 0,
+              progressUnit,
+              currentPage,
+              progressPercent,
+              totalPages,
               rating,
               isbn: rawIsbn13 || rawIsbn,
-              coverUrl: coverCol >= 0 ? String(r[coverCol] || '').trim() : '',
-              genre: genreCol >= 0 ? String(r[genreCol] || '').trim() : '',
+              coverUrl: coverCol >= 0 ? stripHtmlAndExcelWrapper(r[coverCol] || '') : '',
+              genre: genreCol >= 0 ? stripHtmlAndExcelWrapper(r[genreCol] || '') : '',
               startDate,
               finishDate,
               notes: mergedNotes
@@ -4700,14 +4926,15 @@
       }
 
       // 3) Texto livre dividido por seções (Lidos:, Lendo:, Quero ler:, Abandonados:)
+      const lines = trimmed.split(/\r?\n/).filter(l => l.trim() !== '');
       let sectionStatus = null;
       const items = [];
       for (const line of lines) {
         const clean = line.trim().replace(/^[-•*]\s+/, '');
         if (!clean) continue;
-        const headerOnly = clean.replace(/[:\-–—]+$/, '').trim();
+        const headerOnly = clean.replace(/^[#=*]+\s*/, '').replace(/\s*[#=*:—–\-]+$/, '').trim();
         const maybeSec = /^\d+$/.test(headerOnly) ? null : normalizeStatusValue(headerOnly);
-        if (maybeSec && headerOnly.split(/\s+/).length <= 3 && (clean.endsWith(':') || headerOnly.length <= 16)) {
+        if (maybeSec && headerOnly.split(/\s+/).length <= 3 && (clean.endsWith(':') || clean.startsWith('#') || headerOnly.length <= 18)) {
           sectionStatus = maybeSec;
           continue;
         }
@@ -4721,7 +4948,11 @@
           author,
           status: finalSt || 'Quero ler',
           hasStatus: Boolean(finalSt),
+          statusSource: explicitSt ? 'Linha' : (sectionStatus ? 'Seção' : 'Padrão'),
           favorite: false,
+          progressUnit: 'pages',
+          currentPage: 0,
+          progressPercent: 0,
           totalPages: 0, rating: 0, isbn: '', coverUrl: '', genre: '', startDate: '', finishDate: '', notes: ''
         });
       }
@@ -4729,8 +4960,42 @@
     }
 
     function onSkoobStatusColChange(val) {
-      skoobStatusColOverride = Number(val);
+      const n = Number(val);
+      skoobStatusColOverride = n >= 0 ? n : null;
       updateSkoobPreview();
+    }
+
+    function onSkoobItemStatusChange(idx, newStatus) {
+      const item = skoobParsedItems[idx];
+      if (!item || !['Quero ler', 'Lendo', 'Lido', 'Abandonado'].includes(newStatus)) return;
+      item.status = newStatus;
+      item.hasStatus = true;
+      item.statusSource = 'Manual';
+      renderSkoobPreviewSummaryAndList();
+    }
+
+    function renderSkoobPreviewSummaryAndList() {
+      const cMap = { 'Lido': 0, 'Lendo': 0, 'Quero ler': 0, 'Abandonado': 0 };
+      skoobParsedItems.forEach(x => { cMap[x.status] = (cMap[x.status] || 0) + 1; });
+      document.getElementById('skoob-preview-summary').innerHTML = Object.entries(cMap)
+        .filter(([, v]) => v > 0)
+        .map(([k, v]) => `<span class="px-2 py-0.5 rounded-full border ${getStatusBadgeClass(k)} tabular-nums">${esc(k)}: ${v}</span>`)
+        .join('');
+
+      document.getElementById('skoob-preview-list').innerHTML = skoobParsedItems.slice(0, 200).map((it, idx) => `
+        <li class="flex items-center justify-between gap-2 bg-paper border border-borderwarm/70 rounded-xl px-2.5 py-1.5">
+          <div class="min-w-0 flex-1">
+            <div class="truncate flex items-center gap-1">
+              ${it.favorite ? '<i data-lucide="heart" class="w-3 h-3 text-terracotta fill-current shrink-0"></i>' : ''}
+              <span class="truncate"><strong class="text-charcoal">${esc(it.title)}</strong>${it.author ? ` — ${esc(it.author)}` : ''}</span>
+            </div>
+            <p class="text-[9.5px] text-muted/80 truncate">${esc(it.statusSource || 'Padrão')}${it.rating > 0 ? ` · ${it.rating}★` : ''}${it.totalPages > 0 ? ` · ${it.totalPages} págs` : ''}</p>
+          </div>
+          <select aria-label="Status de ${esc(it.title)}" onchange="onSkoobItemStatusChange(${idx}, this.value)" class="shrink-0 px-2 py-0.5 rounded-full border text-[9.5px] font-bold cursor-pointer focus:outline-none ${getStatusBadgeClass(it.status)}">
+            ${['Quero ler', 'Lendo', 'Lido', 'Abandonado'].map(st => `<option value="${st}" ${it.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+          </select>
+        </li>`).join('');
+      refreshIcons();
     }
 
     function updateSkoobPreview() {
@@ -4742,9 +5007,9 @@
       const colSel = document.getElementById('skoob-status-col-select');
       if (parsed.headers.length > 0) {
         colWrap.classList.remove('hidden');
-        colSel.innerHTML = `<option value="-1">(Nenhuma / Detectar automático)</option>` +
+        colSel.innerHTML = `<option value="-1">(Detectar automático)</option>` +
           parsed.headers.map((h, i) => `<option value="${i}">${esc(h || `Coluna ${i + 1}`)}</option>`).join('');
-        colSel.value = String(parsed.statusCol);
+        colSel.value = skoobStatusColOverride !== null ? String(skoobStatusColOverride) : String(parsed.statusCol);
       } else {
         colWrap.classList.add('hidden');
       }
@@ -4767,32 +5032,17 @@
         }
       }
 
-      const cMap = { 'Lido': 0, 'Lendo': 0, 'Quero ler': 0, 'Abandonado': 0 };
-      parsed.items.forEach(x => { cMap[x.status] = (cMap[x.status] || 0) + 1; });
-      document.getElementById('skoob-preview-summary').innerHTML = Object.entries(cMap)
-        .filter(([, v]) => v > 0)
-        .map(([k, v]) => `<span class="px-2 py-0.5 rounded-full border ${getStatusBadgeClass(k)} tabular-nums">${esc(k)}: ${v}</span>`)
-        .join('');
-
       const warn = document.getElementById('skoob-status-warning');
       if (!parsed.detectedAnyStatus) {
         warn.classList.remove('hidden');
         warn.textContent = parsed.headers.length
-          ? 'Não detectamos uma coluna de status automaticamente. Selecione a coluna certa no menu acima ou os livros entrarão como "Quero ler".'
+          ? 'Não detectamos uma coluna de status automaticamente. Selecione a coluna certa no menu acima ou ajuste cada livro na prévia.'
           : 'Nenhum status foi identificado no texto; os livros entrarão como "Quero ler" (ou separe com títulos como Lidos:, Lendo:, Abandonados:).';
       } else {
         warn.classList.add('hidden');
       }
 
-      document.getElementById('skoob-preview-list').innerHTML = parsed.items.slice(0, 60).map(it => `
-        <li class="flex items-center justify-between gap-2 bg-paper border border-borderwarm/70 rounded-xl px-2.5 py-1.5">
-          <div class="min-w-0 truncate flex items-center gap-1">
-            ${it.favorite ? '<i data-lucide="heart" class="w-3 h-3 text-terracotta fill-current shrink-0"></i>' : ''}
-            <span class="truncate"><strong class="text-charcoal">${esc(it.title)}</strong>${it.author ? ` — ${esc(it.author)}` : ''}</span>
-          </div>
-          <span class="shrink-0 px-1.5 py-0.5 rounded-full border text-[9.5px] font-bold ${getStatusBadgeClass(it.status)}">${esc(it.status)}</span>
-        </li>`).join('');
-      refreshIcons();
+      renderSkoobPreviewSummaryAndList();
     }
 
     function importBatchBooks() {
@@ -4802,7 +5052,7 @@
         const lines = document.getElementById('simple-raw-input').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         incoming = lines.map(line => {
           const parts = line.split(/\s+[—–-]\s+|\s*;\s*/).map(p => p.trim()).filter(Boolean);
-          return { title: parts[0] || line, author: parts[1] || '', status: defSt, hasStatus: true, favorite: false, totalPages: 0, rating: 0, isbn: '', coverUrl: '', genre: '', startDate: '', finishDate: '', notes: '' };
+          return { title: parts[0] || line, author: parts[1] || '', status: defSt, hasStatus: true, favorite: false, progressUnit: 'pages', currentPage: 0, progressPercent: 0, totalPages: 0, rating: 0, isbn: '', coverUrl: '', genre: '', startDate: '', finishDate: '', notes: '' };
         });
       } else {
         incoming = skoobParsedItems;
@@ -4815,10 +5065,20 @@
 
       incoming.forEach(it => {
         const normTitle = normalizeStr(it.title);
-        const existing = state.books.find(b => normalizeStr(b.title) === normTitle);
+        const normIsbn = normalizeIsbn(it.isbn);
+        const existing = state.books.find(b =>
+          (normIsbn.length >= 10 && normalizeIsbn(b.isbn) === normIsbn) ||
+          normalizeStr(b.title) === normTitle
+        );
         if (existing) {
           if (mergeExisting) {
-            if (it.hasStatus) existing.status = it.status;
+            if (it.hasStatus) {
+              existing.status = it.status;
+              if (it.status === 'Quero ler' && existing.progressPercent === 100 && !it.finishDate) {
+                existing.progressPercent = 0;
+                existing.currentPage = 0;
+              }
+            }
             if (it.favorite) existing.favorite = true;
             if (it.author && !existing.author) existing.author = it.author;
             if (it.totalPages > 0 && !existing.totalPages) existing.totalPages = it.totalPages;
@@ -4832,6 +5092,12 @@
             if (existing.status === 'Lido') {
               existing.progressPercent = 100;
               if (existing.totalPages > 0) existing.currentPage = existing.totalPages;
+            } else if (it.progressUnit === 'percent' && it.progressPercent > 0 && !existing.progressPercent) {
+              existing.progressUnit = 'percent';
+              existing.progressPercent = it.progressPercent;
+            } else if (it.currentPage > 0 && !existing.currentPage) {
+              existing.currentPage = existing.totalPages > 0 ? Math.min(it.currentPage, existing.totalPages) : it.currentPage;
+              if (existing.totalPages > 0) existing.progressPercent = Math.round((existing.currentPage / existing.totalPages) * 100);
             }
             updated++;
           }
@@ -4841,6 +5107,9 @@
             author: it.author,
             status: it.status,
             favorite: Boolean(it.favorite),
+            progressUnit: it.progressUnit || 'pages',
+            currentPage: it.currentPage || 0,
+            progressPercent: it.progressPercent || 0,
             totalPages: it.totalPages,
             rating: it.rating,
             isbn: it.isbn,
