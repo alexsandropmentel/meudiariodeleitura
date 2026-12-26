@@ -282,35 +282,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
-        <button type="button" onclick="openAppThemeModal()" title="Personalizar aparência e identidade" aria-label="Personalizar aparência" class="inline-flex items-center justify-center bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal p-2.5 rounded-xl transition shadow-sm">
-          <i data-lucide="palette" class="w-4 h-4 text-terracotta"></i>
-        </button>
-
-        <!-- Ações diretas no desktop -->
-        <button type="button" onclick="openBackupModal()" title="Backup e Dados" aria-label="Backup" class="hidden sm:inline-flex items-center justify-center bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal p-2.5 rounded-xl transition shadow-sm">
-          <i data-lucide="cloud" class="w-4 h-4 text-sage"></i>
-        </button>
-        <button type="button" onclick="openBatchModal('skoob')" title="Importar do Skoob ou em lote" aria-label="Importar do Skoob" class="hidden sm:inline-flex items-center justify-center gap-1.5 bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal px-3 py-2.5 rounded-xl transition shadow-sm text-xs font-semibold">
-          <i data-lucide="list-plus" class="w-4 h-4 text-sage"></i>
-          <span>Skoob</span>
-        </button>
-
-        <!-- Menu compacto no celular -->
-        <div id="header-more-wrap" class="relative sm:hidden">
-          <button type="button" onclick="toggleHeaderMenu()" title="Mais opções" aria-label="Mais opções" class="inline-flex items-center justify-center bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal p-2.5 rounded-xl transition shadow-sm">
-            <i data-lucide="more-horizontal" class="w-4 h-4"></i>
-          </button>
-          <div id="header-more-menu" class="hidden absolute right-0 mt-2 w-48 bg-paper border border-borderwarm rounded-2xl shadow-xl p-1.5 z-50 fade-in">
-            <button type="button" onclick="toggleHeaderMenu(false); openBatchModal('skoob');" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-charcoal hover:bg-cream transition">
-              <i data-lucide="list-plus" class="w-4 h-4 text-sage"></i> Importar Skoob
-            </button>
-            <button type="button" onclick="toggleHeaderMenu(false); openBackupModal();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-charcoal hover:bg-cream transition">
-              <i data-lucide="cloud" class="w-4 h-4 text-terracotta"></i> Backup e Dados
-            </button>
-          </div>
-        </div>
-
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button type="button" onclick="openBookModal()" class="shrink-0 inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2.5 rounded-xl shadow-sm">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Novo Livro</span>
@@ -726,7 +698,6 @@
             </h3>
             <p class="text-xs text-muted">Crie artes prontas para compartilhar sua leitura, uma citação ou o wrap-up do mês.</p>
           </div>
-          <button type="button" onclick="openAppThemeModal()" class="text-xs font-semibold text-terracotta hover:underline self-start sm:self-center">Personalizar tema</button>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2">
@@ -741,6 +712,62 @@
           </div>
         </div>
       </div>
+
+      <!-- Configurações -->
+      <details id="profile-settings-section" class="bg-paper border border-borderwarm rounded-2xl shadow-sm overflow-hidden">
+        <summary class="px-5 py-4 flex items-center justify-between gap-3 cursor-pointer select-none hover:bg-cream/60 transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-9 h-9 rounded-xl bg-terracotta/15 text-terracotta flex items-center justify-center shrink-0">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <h3 class="font-serif text-base sm:text-lg font-bold text-charcoal leading-tight">Configurações</h3>
+              <p class="text-[11px] text-muted truncate">Aparência, importar do Skoob e backup de dados</p>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-muted transition-transform details-chevron shrink-0"></i>
+        </summary>
+        <div class="px-5 pb-5 pt-2.5 border-t border-borderwarm space-y-2.5">
+          <button type="button" onclick="openAppThemeModal()" class="w-full flex items-center justify-between gap-3 bg-cream hover:bg-borderwarm/40 border border-borderwarm rounded-2xl px-3.5 py-3 text-left transition active:scale-[0.99] group">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-terracotta/15 text-terracotta flex items-center justify-center shrink-0">
+                <i data-lucide="palette" class="w-4 h-4"></i>
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-charcoal truncate">Personalizar aparência</p>
+                <p class="text-[11px] text-muted truncate">Tema claro/escuro, paletas, fontes e nome do diário</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-muted group-hover:text-terracotta shrink-0 transition"></i>
+          </button>
+
+          <button type="button" onclick="openBatchModal('skoob')" class="w-full flex items-center justify-between gap-3 bg-cream hover:bg-borderwarm/40 border border-borderwarm rounded-2xl px-3.5 py-3 text-left transition active:scale-[0.99] group">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-sage/15 text-sage flex items-center justify-center shrink-0">
+                <i data-lucide="list-plus" class="w-4 h-4"></i>
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-charcoal truncate">Importar do Skoob / Lote</p>
+                <p class="text-[11px] text-muted truncate">Suba CSV, TSV, JSON ou cole sua lista de livros</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-muted group-hover:text-terracotta shrink-0 transition"></i>
+          </button>
+
+          <button type="button" onclick="openBackupModal()" class="w-full flex items-center justify-between gap-3 bg-cream hover:bg-borderwarm/40 border border-borderwarm rounded-2xl px-3.5 py-3 text-left transition active:scale-[0.99] group">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-mustard/15 text-mustard flex items-center justify-center shrink-0">
+                <i data-lucide="cloud" class="w-4 h-4"></i>
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-charcoal truncate">Backup e Dados</p>
+                <p class="text-[11px] text-muted truncate">Exportar cópia em JSON, restaurar ou limpar dados</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-muted group-hover:text-terracotta shrink-0 transition"></i>
+          </button>
+        </div>
+      </details>
 
       <!-- Prateleira de Favoritos -->
       <div class="bg-paper border border-borderwarm rounded-2xl p-5 shadow-sm space-y-3">
@@ -810,8 +837,9 @@
             <input id="book-author" type="text" placeholder="Autor(a)" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
             <div class="flex gap-1.5">
               <input id="book-cover-url" type="url" oninput="syncCoverPreview()" placeholder="URL da capa (opcional)" class="flex-1 min-w-0 bg-cream border border-borderwarm rounded-xl px-2.5 py-1.5 text-[11px] text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
-              <button type="button" onclick="searchSingleBookCover()" title="Buscar capa automaticamente na OpenLibrary" class="px-2.5 py-1.5 rounded-xl bg-sage/15 border border-sage/30 text-sage text-[11px] font-semibold hover:bg-sage/25 transition shrink-0">
+              <button type="button" onclick="openCoverPickerFromBookModal()" title="Buscar e escolher capa em português" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sage/15 border border-sage/30 text-sage text-[11px] font-semibold hover:bg-sage/25 transition shrink-0">
                 <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Buscar</span>
               </button>
             </div>
           </div>
@@ -1083,9 +1111,10 @@
   </div>
 
   <!-- ==================== MODAL: ESTÚDIO STORY (9:16) ==================== -->
-  <div id="story-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeStoryModal()">
-    <div class="modal-panel bg-paper border border-borderwarm rounded-3xl w-full max-w-2xl max-h-[94vh] overflow-y-auto shadow-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex items-center justify-between pb-2 border-b border-borderwarm">
+  <div id="story-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeStoryModal()">
+    <div class="modal-panel bg-paper border border-borderwarm rounded-t-3xl sm:rounded-3xl w-full max-w-2xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0"><span class="w-10 h-1 rounded-full bg-borderwarm"></span></div>
+      <div class="flex items-center justify-between px-4 sm:px-5 pt-2 pb-2.5 border-b border-borderwarm shrink-0">
         <h2 class="font-serif text-lg font-bold text-charcoal flex items-center gap-2">
           <i data-lucide="instagram" class="w-4 h-4 text-terracotta"></i> Estúdio de Story (9:16)
         </h2>
@@ -1094,91 +1123,141 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-4 items-start">
-        <div class="mx-auto w-[210px] sm:w-[235px] aspect-[9/16] rounded-2xl overflow-hidden border border-borderwarm shadow-lg bg-cream">
-          <canvas id="story-canvas" width="1080" height="1920" class="w-full h-full block"></canvas>
-        </div>
-
-        <div class="space-y-3">
-          <div class="grid grid-cols-3 gap-1 bg-cream p-1 rounded-xl border border-borderwarm text-[11px] font-semibold">
-            <button type="button" data-story-mode="book" onclick="setStoryMode('book')" class="story-mode-btn py-1.5 rounded-lg transition">Livro</button>
-            <button type="button" data-story-mode="quote" onclick="setStoryMode('quote')" class="story-mode-btn py-1.5 rounded-lg transition">Citação</button>
-            <button type="button" data-story-mode="wrapup" onclick="setStoryMode('wrapup')" class="story-mode-btn py-1.5 rounded-lg transition">Wrap-up</button>
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+        <div class="grid grid-cols-1 md:grid-cols-[248px_1fr] gap-4 items-start">
+          <div class="mx-auto w-[212px] sm:w-[242px] aspect-[9/16] rounded-2xl overflow-hidden border border-borderwarm shadow-xl bg-cream">
+            <canvas id="story-canvas" width="1080" height="1920" class="w-full h-full block"></canvas>
           </div>
 
-          <div id="story-book-wrap" class="space-y-1">
-            <label for="story-book-select" class="block text-[11px] font-semibold text-muted">Livro</label>
-            <select id="story-book-select" onchange="onStoryBookChange()" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs font-semibold text-charcoal"></select>
-          </div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-3 gap-1 bg-cream p-1 rounded-xl border border-borderwarm text-[11px] font-semibold">
+              <button type="button" data-story-mode="book" onclick="setStoryMode('book')" class="story-mode-btn py-1.5 rounded-lg transition">Livro</button>
+              <button type="button" data-story-mode="quote" onclick="setStoryMode('quote')" class="story-mode-btn py-1.5 rounded-lg transition">Citação</button>
+              <button type="button" data-story-mode="wrapup" onclick="setStoryMode('wrapup')" class="story-mode-btn py-1.5 rounded-lg transition">Wrap-up</button>
+            </div>
 
-          <div id="story-badge-wrap" class="space-y-1">
-            <label for="story-badge-select" class="block text-[11px] font-semibold text-muted">Selo do card</label>
-            <select id="story-badge-select" onchange="renderStoryCanvas()" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs font-semibold text-charcoal">
-              <option value="auto">Automático (status do livro)</option>
-              <option value="reading">Lendo agora</option>
-              <option value="finished">Finalizado</option>
-              <option value="favorite">Favorito</option>
-              <option value="reread">Releitura</option>
-            </select>
-          </div>
+            <div id="story-book-wrap" class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <label for="story-book-select" class="block text-[11px] font-semibold text-muted">Livro</label>
+                <button type="button" onclick="openCoverPickerFromStory()" class="inline-flex items-center gap-1 text-[11px] font-semibold text-sage hover:text-terracotta transition">
+                  <i data-lucide="image" class="w-3 h-3"></i> Trocar capa
+                </button>
+              </div>
+              <select id="story-book-select" onchange="onStoryBookChange()" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs font-semibold text-charcoal"></select>
+            </div>
 
-          <div id="story-quote-wrap" class="hidden space-y-1">
-            <label for="story-quote-input" class="block text-[11px] font-semibold text-muted">Frase / Citação</label>
-            <textarea id="story-quote-input" rows="3" maxlength="300" oninput="renderStoryCanvas()" placeholder="Digite ou cole a citação..." class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal resize-none"></textarea>
-          </div>
-
-          <div id="story-wrapup-wrap" class="hidden grid grid-cols-3 gap-2">
-            <div>
-              <label for="story-wrapup-period" class="block text-[10px] font-semibold text-muted mb-1">Período</label>
-              <select id="story-wrapup-period" onchange="updateStoryControlsUI(); renderStoryCanvas();" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal">
-                <option value="month">Mês</option>
-                <option value="year">Ano</option>
+            <div id="story-badge-wrap" class="space-y-1">
+              <label for="story-badge-select" class="block text-[11px] font-semibold text-muted">Selo do card</label>
+              <select id="story-badge-select" onchange="renderStoryCanvas()" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs font-semibold text-charcoal">
+                <option value="auto">Automático (status do livro)</option>
+                <option value="reading">Lendo agora</option>
+                <option value="finished">Finalizado</option>
+                <option value="favorite">Favorito</option>
+                <option value="reread">Releitura</option>
               </select>
             </div>
-            <div id="story-month-col">
-              <label for="story-month-select" class="block text-[10px] font-semibold text-muted mb-1">Mês</label>
-              <select id="story-month-select" onchange="renderStoryCanvas()" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal"></select>
+
+            <div id="story-quote-wrap" class="hidden space-y-1">
+              <label for="story-quote-input" class="block text-[11px] font-semibold text-muted">Frase / Citação</label>
+              <textarea id="story-quote-input" rows="3" maxlength="300" oninput="renderStoryCanvas()" placeholder="Digite ou cole a citação..." class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal resize-none"></textarea>
             </div>
-            <div>
-              <label for="story-year-select" class="block text-[10px] font-semibold text-muted mb-1">Ano</label>
-              <select id="story-year-select" onchange="renderStoryCanvas()" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal tabular-nums"></select>
+
+            <div id="story-wrapup-wrap" class="hidden grid grid-cols-3 gap-2">
+              <div>
+                <label for="story-wrapup-period" class="block text-[10px] font-semibold text-muted mb-1">Período</label>
+                <select id="story-wrapup-period" onchange="updateStoryControlsUI(); renderStoryCanvas();" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal">
+                  <option value="month">Mês</option>
+                  <option value="year">Ano</option>
+                </select>
+              </div>
+              <div id="story-month-col">
+                <label for="story-month-select" class="block text-[10px] font-semibold text-muted mb-1">Mês</label>
+                <select id="story-month-select" onchange="renderStoryCanvas()" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal"></select>
+              </div>
+              <div>
+                <label for="story-year-select" class="block text-[10px] font-semibold text-muted mb-1">Ano</label>
+                <select id="story-year-select" onchange="renderStoryCanvas()" class="w-full bg-cream border border-borderwarm rounded-xl px-2 py-2 text-[11px] font-semibold text-charcoal tabular-nums"></select>
+              </div>
             </div>
-          </div>
 
-          <div class="space-y-1">
-            <span class="block text-[11px] font-semibold text-muted">Fundo do Story</span>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-semibold">
-              <button type="button" data-story-theme="light" onclick="setStoryTheme('light')" class="story-theme-btn py-1.5 rounded-xl border transition">Papel</button>
-              <button type="button" data-story-theme="dark" onclick="setStoryTheme('dark')" class="story-theme-btn py-1.5 rounded-xl border transition">Escuro</button>
-              <button type="button" data-story-theme="accent" onclick="setStoryTheme('accent')" class="story-theme-btn py-1.5 rounded-xl border transition">Cor</button>
-              <button type="button" data-story-theme="blur" onclick="setStoryTheme('blur')" class="story-theme-btn py-1.5 rounded-xl border transition">Desfocado</button>
+            <div class="space-y-1">
+              <span class="block text-[11px] font-semibold text-muted">Fundo do Story</span>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-semibold">
+                <button type="button" data-story-theme="light" onclick="setStoryTheme('light')" class="story-theme-btn py-1.5 rounded-xl border transition">Papel</button>
+                <button type="button" data-story-theme="dark" onclick="setStoryTheme('dark')" class="story-theme-btn py-1.5 rounded-xl border transition">Escuro</button>
+                <button type="button" data-story-theme="accent" onclick="setStoryTheme('accent')" class="story-theme-btn py-1.5 rounded-xl border transition">Cor</button>
+                <button type="button" data-story-theme="blur" onclick="setStoryTheme('blur')" class="story-theme-btn py-1.5 rounded-xl border transition">Desfocado</button>
+              </div>
             </div>
-          </div>
 
-          <div class="space-y-2">
-            <label class="flex items-center gap-2 text-xs font-medium text-charcoal cursor-pointer select-none">
-              <input id="story-include-handle" type="checkbox" checked onchange="renderStoryCanvas()" class="rounded accent-terracotta" />
-              <span>Mostrar meu @handle no rodapé</span>
-            </label>
-            <label class="flex items-center gap-2 text-xs font-medium text-charcoal cursor-pointer select-none">
-              <input id="story-paper-texture" type="checkbox" checked onchange="renderStoryCanvas()" class="rounded accent-terracotta" />
-              <span>Textura de papel e vinheta sutil</span>
-            </label>
-          </div>
+            <div class="space-y-1">
+              <span class="block text-[11px] font-semibold text-muted">Qualidade de exportação</span>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold">
+                <button type="button" data-story-quality="1" onclick="setStoryQuality(1)" class="story-quality-btn py-1.5 px-2 rounded-xl border transition tabular-nums">IG Nativo · 1080p</button>
+                <button type="button" data-story-quality="1.5" onclick="setStoryQuality(1.5)" class="story-quality-btn py-1.5 px-2 rounded-xl border transition tabular-nums">Ultra HD · 1620p</button>
+              </div>
+            </div>
 
-          <div id="story-cors-warning" class="hidden bg-mustard/15 border border-mustard/40 rounded-xl p-2.5 text-[11px] text-charcoal">
-            Esta capa externa impede exportação direta (CORS). O Story foi desenhado no modo editorial seguro para você conseguir baixar o PNG.
-          </div>
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 text-xs font-medium text-charcoal cursor-pointer select-none">
+                <input id="story-include-handle" type="checkbox" checked onchange="renderStoryCanvas()" class="rounded accent-terracotta" />
+                <span>Mostrar meu @handle no rodapé</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs font-medium text-charcoal cursor-pointer select-none">
+                <input id="story-paper-texture" type="checkbox" checked onchange="renderStoryCanvas()" class="rounded accent-terracotta" />
+                <span>Textura de papel e vinheta sutil</span>
+              </label>
+            </div>
 
-          <div class="flex gap-2 pt-1">
-            <button type="button" onclick="shareStoryPNG()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-xs font-semibold py-2.5 rounded-xl transition">
-              <i data-lucide="share-2" class="w-4 h-4 text-sage"></i> Compartilhar
-            </button>
-            <button type="button" onclick="downloadStoryPNG()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold py-2.5 rounded-xl transition">
-              <i data-lucide="download" class="w-4 h-4"></i> Baixar PNG
-            </button>
+            <div id="story-cors-warning" class="hidden bg-mustard/15 border border-mustard/40 rounded-xl p-2.5 text-[11px] text-charcoal space-y-1.5">
+              <p>Esta capa externa bloqueia exportação direta (CORS). Para aparecer nítida no PNG, escolha outra edição.</p>
+              <button type="button" onclick="openCoverPickerFromStory()" class="inline-flex items-center gap-1 font-bold text-terracotta hover:underline">
+                <i data-lucide="search" class="w-3 h-3"></i> Buscar capa compatível
+              </button>
+            </div>
           </div>
         </div>
+      </div>
+
+      <!-- Barra de ações fixa no rodapé do modal -->
+      <div class="shrink-0 flex gap-2 px-4 sm:px-5 py-3 border-t border-borderwarm bg-paper/95 backdrop-blur-sm safe-nav-pb">
+        <button type="button" onclick="shareStoryPNG()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-xs sm:text-sm font-semibold py-2.5 rounded-xl transition active:scale-95">
+          <i data-lucide="share-2" class="w-4 h-4 text-sage"></i> Compartilhar
+        </button>
+        <button type="button" onclick="downloadStoryPNG()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold py-2.5 rounded-xl shadow-sm transition active:scale-95">
+          <i data-lucide="download" class="w-4 h-4"></i> Baixar PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SELETOR DE CAPAS (MULTI-FONTE BR) ==================== -->
+  <div id="cover-picker-modal" class="hidden fixed inset-0 z-[60] bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeCoverPickerModal()">
+    <div class="modal-panel bg-paper border border-borderwarm rounded-t-3xl sm:rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0"><span class="w-10 h-1 rounded-full bg-borderwarm"></span></div>
+      <div class="flex items-center justify-between px-5 pt-2 pb-2.5 border-b border-borderwarm shrink-0">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-charcoal">Escolher Capa</h2>
+          <p class="text-[11px] text-muted">Busca em Apple Books BR, BrasilAPI (ISBN), OpenLibrary (PT) e Google Books</p>
+        </div>
+        <button type="button" onclick="closeCoverPickerModal()" aria-label="Fechar" class="p-1.5 rounded-xl text-muted hover:text-charcoal hover:bg-borderwarm/40 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); runCoverPickerSearch();" class="shrink-0 p-4 border-b border-borderwarm bg-cream/60 flex flex-col sm:flex-row gap-2">
+        <input id="cover-picker-title" type="text" placeholder="Título do livro" class="flex-1 bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+        <input id="cover-picker-author" type="text" placeholder="Autor(a)" class="sm:w-40 bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+        <input id="cover-picker-isbn" type="text" placeholder="ISBN (opcional)" class="sm:w-36 bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal tabular-nums focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold shrink-0 transition active:scale-95">
+          <i data-lucide="search" class="w-3.5 h-3.5"></i> Buscar
+        </button>
+      </form>
+
+      <div id="cover-picker-status" class="hidden shrink-0 px-4 py-2 text-[11px] font-medium text-muted border-b border-borderwarm/70 bg-paper"></div>
+
+      <div class="flex-1 overflow-y-auto p-4">
+        <div id="cover-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
       </div>
     </div>
   </div>
@@ -1257,8 +1336,9 @@
             <span id="skoob-preview-count" class="text-xs font-bold text-charcoal tabular-nums">0 livros encontrados</span>
             <div id="skoob-preview-summary" class="flex flex-wrap gap-1 text-[10px] font-semibold"></div>
           </div>
+          <p id="skoob-detected-cols" class="hidden text-[10px] text-muted"></p>
           <div id="skoob-status-warning" class="hidden bg-mustard/15 border border-mustard/40 rounded-xl px-2.5 py-2 text-[11px] text-charcoal"></div>
-          <ul id="skoob-preview-list" class="space-y-1.5 text-[11px] text-muted max-h-40 overflow-y-auto"></ul>
+          <ul id="skoob-preview-list" class="space-y-1.5 text-[11px] text-muted max-h-48 overflow-y-auto"></ul>
         </div>
       </div>
 
@@ -1331,7 +1411,12 @@
 
     let storyMode = 'book';
     let storyTheme = 'light';
+    let storyQualityScale = 1;
     let storyRenderToken = 0;
+
+    let coverPickerTarget = null;
+    let coverPickerCandidates = [];
+    let coverPickerToken = 0;
 
     let batchActiveTab = 'skoob';
     let skoobStatusColOverride = null;
@@ -1434,14 +1519,6 @@
         el.style.transition = 'opacity 0.2s ease';
         setTimeout(() => el.remove(), 220);
       }, 2800);
-    }
-
-    function toggleHeaderMenu(force) {
-      const menu = document.getElementById('header-more-menu');
-      if (!menu) return;
-      const show = typeof force === 'boolean' ? force : menu.classList.contains('hidden');
-      menu.classList.toggle('hidden', !show);
-      if (show) refreshIcons();
     }
 
     function getStatusBadgeClass(status) {
@@ -2470,13 +2547,16 @@
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxW = 320;
+          const maxW = 800;
           const scale = Math.min(1, maxW / img.width);
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          document.getElementById('book-cover-data').value = canvas.toDataURL('image/jpeg', 0.82);
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          document.getElementById('book-cover-data').value = canvas.toDataURL('image/jpeg', 0.88);
           document.getElementById('book-cover-url').value = '';
           syncCoverPreview();
         };
@@ -2485,11 +2565,496 @@
       reader.readAsDataURL(file);
       input.value = '';
     }
+    // ==================== BUSCA MULTI-FONTE DE CAPAS (PT-BR + ALTA RESOLUÇÃO) ====================
+    function normalizeIsbn(isbn) {
+      return String(isbn || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+    }
 
-    function clearCoverUpload() {
-      document.getElementById('book-cover-data').value = '';
-      document.getElementById('book-cover-url').value = '';
-      syncCoverPreview();
+    function getHighResCoverUrl(url) {
+      let u = String(url || '').trim();
+      if (!u || u.startsWith('data:')) return u;
+      if (u.startsWith('http://is') && u.includes('mzstatic.com')) {
+        u = u.replace(/^http:\/\/(is\d*)\./i, 'https://$1-ssl.');
+      } else if (u.startsWith('http://books.google.') || u.startsWith('http://covers.openlibrary.')) {
+        u = u.replace(/^http:\/\//i, 'https://');
+      }
+      // Apple Books: troca 100x100bb por 1200x1200bb (mantém proporção retrato original em alta nitidez)
+      if (u.includes('mzstatic.com')) {
+        u = u.replace(/\/\d+x\d+bb\.(jpg|jpeg|png|webp)$/i, '/1200x1200bb.jpg');
+      }
+      // Google Books: remove dobra de página (&edge=curl) e sobe resolução
+      if (u.includes('books.google.') && u.includes('/books/content')) {
+        u = u.replace(/&edge=curl/gi, '').replace(/zoom=1\b/gi, 'zoom=2');
+      }
+      // OpenLibrary: garante tamanho grande (-L) sem devolver GIF 1x1 vazio
+      if (u.includes('covers.openlibrary.org')) {
+        u = u.replace(/-(S|M)\.jpg/i, '-L.jpg');
+        if (!u.includes('default=false')) {
+          u += (u.includes('?') ? '&' : '?') + 'default=false';
+        }
+      }
+      return u;
+    }
+
+    function tokenMatchRatio(target, candidate) {
+      const a = normalizeStr(target).split(/\s+/).filter(w => w.length >= 2);
+      const b = normalizeStr(candidate);
+      if (!a.length || !b) return 0;
+      let hits = 0;
+      for (const w of a) {
+        if (b.includes(w)) hits++;
+      }
+      return hits / a.length;
+    }
+
+    function scoreCoverCandidate(cand, title, author, isbn) {
+      let score = 0;
+      const nTarget = normalizeStr(title);
+      const nCand = normalizeStr(cand.title);
+      const nAuthorTarget = normalizeStr(author);
+      const nAuthorCand = normalizeStr(cand.author);
+      const cleanIsbn = normalizeIsbn(isbn);
+
+      if (cleanIsbn && cand.isbn && normalizeIsbn(cand.isbn) === cleanIsbn) score += 60;
+      if (nCand && nTarget) {
+        if (nCand === nTarget) score += 48;
+        else if (nCand.startsWith(nTarget) || nTarget.startsWith(nCand)) score += 34;
+        else {
+          const ratio = tokenMatchRatio(title, cand.title);
+          if (ratio >= 0.75) score += 28;
+          else if (ratio >= 0.45) score += 12;
+          else score -= 28; // Penaliza títulos em outro idioma (ex.: "The Hour of the Star")
+        }
+      }
+      if (nAuthorTarget && nAuthorCand) {
+        const aRatio = tokenMatchRatio(author, cand.author);
+        if (aRatio >= 0.5) score += 26;
+      }
+      if (cand.isPortuguese) score += 28;
+      if (cand.source === 'BrasilAPI') score += 35;
+      else if (cand.source === 'Apple BR') score += 26;
+      else if (cand.source === 'OpenLibrary PT') score += 22;
+      else if (cand.source === 'Google Books') score += 12;
+      if (cand.corsLikely) score += 12;
+      return score;
+    }
+
+    function fetchJsonWithTimeout(url, timeoutMs = 5500) {
+      return new Promise((resolve, reject) => {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = setTimeout(() => {
+          if (ctrl) ctrl.abort();
+          reject(new Error('timeout'));
+        }, timeoutMs);
+        fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+          .then(r => {
+            clearTimeout(timer);
+            if (!r.ok) return reject(new Error(`http_${r.status}`));
+            return r.json();
+          })
+          .then(resolve)
+          .catch(err => { clearTimeout(timer); reject(err); });
+      });
+    }
+
+    function fetchAppleBooksCandidates(title, author) {
+      return new Promise(resolve => {
+        const term = [title, author].filter(Boolean).join(' ').trim();
+        if (!term) return resolve([]);
+        const cbName = `__dlItunes_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const script = document.createElement('script');
+        let finished = false;
+        const cleanup = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+        const timer = setTimeout(() => { cleanup(); resolve([]); }, 5500);
+
+        window[cbName] = data => {
+          cleanup();
+          const results = Array.isArray(data?.results) ? data.results : [];
+          const out = results
+            .filter(r => r && r.artworkUrl100)
+            .map(r => {
+              const rawArt = String(r.artworkUrl100).replace(/^http:\/\/(is\d*)\./i, 'https://$1-ssl.');
+              const hiRes = rawArt.replace(/\/\d+x\d+bb\.(jpg|jpeg|png|webp)$/i, '/1200x1200bb.jpg');
+              return {
+                url: hiRes,
+                fallbackUrl: rawArt.replace(/\/\d+x\d+bb\.(jpg|jpeg|png|webp)$/i, '/600x600bb.jpg'),
+                title: String(r.trackName || '').trim(),
+                author: String(r.artistName || '').trim(),
+                genre: Array.isArray(r.genres) && r.genres[0] ? String(r.genres[0]).slice(0, 28) : '',
+                pages: 0,
+                isbn: '',
+                source: 'Apple BR',
+                isPortuguese: true,
+                corsLikely: true
+              };
+            });
+          resolve(out);
+        };
+
+        script.onerror = () => { cleanup(); resolve([]); };
+        script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=BR&media=ebook&entity=ebook&lang=pt_br&limit=10&callback=${cbName}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function fetchBrasilApiCandidate(isbn) {
+      const clean = normalizeIsbn(isbn);
+      if (clean.length !== 10 && clean.length !== 13) return [];
+      try {
+        const data = await fetchJsonWithTimeout(`https://brasilapi.com.br/api/isbn/v1/${encodeURIComponent(clean)}`, 5000);
+        if (!data || !data.cover_url) return [];
+        return [{
+          url: getHighResCoverUrl(data.cover_url),
+          fallbackUrl: data.cover_url,
+          title: String(data.title || '').trim(),
+          author: Array.isArray(data.authors) ? data.authors.join(', ') : '',
+          genre: Array.isArray(data.subjects) && data.subjects[0] ? String(data.subjects[0]).slice(0, 28) : '',
+          pages: Number(data.page_count) || 0,
+          isbn: clean,
+          source: 'BrasilAPI',
+          isPortuguese: true,
+          corsLikely: true
+        }];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function fetchOpenLibraryCandidates(title, author, isbn) {
+      const out = [];
+      const cleanIsbn = normalizeIsbn(isbn);
+      if (cleanIsbn.length === 10 || cleanIsbn.length === 13) {
+        out.push({
+          url: `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(cleanIsbn)}-L.jpg?default=false`,
+          fallbackUrl: '',
+          title: title || cleanIsbn,
+          author: author || '',
+          genre: '',
+          pages: 0,
+          isbn: cleanIsbn,
+          source: 'OpenLibrary PT',
+          isPortuguese: true,
+          corsLikely: true
+        });
+      }
+
+      try {
+        const params = cleanIsbn
+          ? `isbn=${encodeURIComponent(cleanIsbn)}`
+          : `title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ''}`;
+        const url = `https://openlibrary.org/search.json?${params}&fields=key,title,author_name,language,cover_i,number_of_pages_median,subject&limit=8`;
+        const data = await fetchJsonWithTimeout(url, 6000);
+        const docs = Array.isArray(data?.docs) ? data.docs : [];
+
+        // Busca edições em português (/languages/por) da obra principal
+        const bestWork = docs.find(d => d && d.key && (!title || tokenMatchRatio(title, d.title || '') >= 0.4)) || docs[0];
+        if (bestWork && bestWork.key) {
+          try {
+            const edData = await fetchJsonWithTimeout(`https://openlibrary.org${bestWork.key}/editions.json?limit=35`, 4500);
+            const entries = Array.isArray(edData?.entries) ? edData.entries : [];
+            const ptEditions = entries.filter(ed =>
+              Array.isArray(ed.languages) && ed.languages.some(l => String(l.key || '').includes('/por')) &&
+              Array.isArray(ed.covers) && ed.covers.length > 0
+            );
+            ptEditions.slice(0, 4).forEach(ed => {
+              const cid = ed.covers[0];
+              if (!cid || cid <= 0) return;
+              out.push({
+                url: `https://covers.openlibrary.org/b/id/${cid}-L.jpg?default=false`,
+                fallbackUrl: '',
+                title: String(ed.title || bestWork.title || '').trim(),
+                author: Array.isArray(bestWork.author_name) ? bestWork.author_name.join(', ') : (author || ''),
+                genre: Array.isArray(bestWork.subject) && bestWork.subject[0] ? String(bestWork.subject[0]).slice(0, 28) : '',
+                pages: Number(ed.number_of_pages || bestWork.number_of_pages_median) || 0,
+                isbn: Array.isArray(ed.isbn_13) ? ed.isbn_13[0] : (Array.isArray(ed.isbn_10) ? ed.isbn_10[0] : ''),
+                source: 'OpenLibrary PT',
+                isPortuguese: true,
+                corsLikely: true
+              });
+            });
+          } catch (e) {}
+        }
+
+        // Fallback: resultados gerais da busca (priorizando aqueles com language 'por')
+        docs.forEach(d => {
+          if (!d || !d.cover_i) return;
+          const isPt = Array.isArray(d.language) && d.language.includes('por');
+          out.push({
+            url: `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg?default=false`,
+            fallbackUrl: '',
+            title: String(d.title || '').trim(),
+            author: Array.isArray(d.author_name) ? d.author_name.join(', ') : '',
+            genre: Array.isArray(d.subject) && d.subject[0] ? String(d.subject[0]).slice(0, 28) : '',
+            pages: Number(d.number_of_pages_median) || 0,
+            isbn: '',
+            source: isPt ? 'OpenLibrary PT' : 'OpenLibrary',
+            isPortuguese: isPt,
+            corsLikely: true
+          });
+        });
+      } catch (e) {}
+      return out;
+    }
+
+    async function fetchGoogleBooksCandidates(title, author, isbn) {
+      const cleanIsbn = normalizeIsbn(isbn);
+      const q = cleanIsbn
+        ? `isbn:${cleanIsbn}`
+        : `intitle:${title}${author ? `+inauthor:${author}` : ''}`;
+      try {
+        const data = await fetchJsonWithTimeout(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&langRestrict=pt&country=BR&maxResults=8`, 5500);
+        const items = Array.isArray(data?.items) ? data.items : [];
+        return items
+          .map(it => {
+            const info = it?.volumeInfo;
+            const links = info?.imageLinks;
+            if (!info || !links) return null;
+            const raw = links.extraLarge || links.large || links.medium || links.small || links.thumbnail || links.smallThumbnail;
+            if (!raw) return null;
+            const cleanThumb = String(raw).replace(/^http:\/\//i, 'https://').replace(/&edge=curl/gi, '');
+            const upgraded = cleanThumb.replace(/zoom=1\b/gi, 'zoom=2');
+            return {
+              url: upgraded,
+              fallbackUrl: cleanThumb,
+              title: String(info.title || '').trim(),
+              author: Array.isArray(info.authors) ? info.authors.join(', ') : '',
+              genre: Array.isArray(info.categories) && info.categories[0] ? String(info.categories[0]).slice(0, 28) : '',
+              pages: Number(info.pageCount) || 0,
+              isbn: cleanIsbn || '',
+              source: 'Google Books',
+              isPortuguese: String(info.language || '').toLowerCase().startsWith('pt'),
+              corsLikely: false
+            };
+          })
+          .filter(Boolean);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function searchBookCoverCandidates(title, author, isbn) {
+      const results = await Promise.allSettled([
+        fetchBrasilApiCandidate(isbn),
+        fetchAppleBooksCandidates(title, author),
+        fetchOpenLibraryCandidates(title, author, isbn),
+        fetchGoogleBooksCandidates(title, author, isbn)
+      ]);
+      const combined = [];
+      results.forEach(r => {
+        if (r.status === 'fulfilled' && Array.isArray(r.value)) combined.push(...r.value);
+      });
+      const seen = new Set();
+      const unique = [];
+      for (const c of combined) {
+        if (!c || !c.url || seen.has(c.url)) continue;
+        seen.add(c.url);
+        c.score = scoreCoverCandidate(c, title, author, isbn);
+        unique.push(c);
+      }
+      unique.sort((a, b) => b.score - a.score);
+      return unique.slice(0, 18);
+    }
+
+    function openCoverPickerFromBookModal() {
+      const title = document.getElementById('book-title').value.trim();
+      const author = document.getElementById('book-author').value.trim();
+      const isbn = document.getElementById('book-isbn').value.trim();
+      openCoverPickerModal({ target: 'book-modal', title, author, isbn });
+    }
+
+    function openCoverPickerFromStory() {
+      const id = document.getElementById('story-book-select').value;
+      const b = state.books.find(x => x.id === id);
+      if (!b) return;
+      openCoverPickerModal({ target: 'book-id', bookId: b.id, title: b.title, author: b.author, isbn: b.isbn });
+    }
+
+    function openCoverPickerModal(opts) {
+      coverPickerTarget = opts || { target: 'book-modal' };
+      document.getElementById('cover-picker-title').value = coverPickerTarget.title || '';
+      document.getElementById('cover-picker-author').value = coverPickerTarget.author || '';
+      document.getElementById('cover-picker-isbn').value = coverPickerTarget.isbn || '';
+      document.getElementById('cover-picker-modal').classList.remove('hidden');
+      refreshIcons();
+      if (coverPickerTarget.title || coverPickerTarget.isbn) {
+        runCoverPickerSearch();
+      } else {
+        document.getElementById('cover-picker-grid').innerHTML = '<p class="col-span-full text-center text-xs text-muted py-10">Digite o título ou ISBN acima e toque em <strong>Buscar</strong>.</p>';
+      }
+    }
+
+    function closeCoverPickerModal() {
+      document.getElementById('cover-picker-modal').classList.add('hidden');
+    }
+
+    async function runCoverPickerSearch() {
+      const title = document.getElementById('cover-picker-title').value.trim();
+      const author = document.getElementById('cover-picker-author').value.trim();
+      const isbn = document.getElementById('cover-picker-isbn').value.trim();
+      const statusEl = document.getElementById('cover-picker-status');
+      const grid = document.getElementById('cover-picker-grid');
+
+      if (!title && !isbn) {
+        return toast('Informe o título ou ISBN para buscar capas.', 'error');
+      }
+
+      const token = ++coverPickerToken;
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = 'Buscando edições brasileiras em alta resolução...';
+      grid.innerHTML = Array(4).fill(0).map(() => `
+        <div class="space-y-1.5 animate-pulse">
+          <div class="aspect-[2/3] w-full rounded-xl bg-cream border border-borderwarm"></div>
+          <div class="h-3 w-3/4 rounded bg-cream"></div>
+          <div class="h-2.5 w-1/2 rounded bg-cream"></div>
+        </div>`).join('');
+
+      const list = await searchBookCoverCandidates(title, author, isbn);
+      if (token !== coverPickerToken) return;
+      coverPickerCandidates = list;
+
+      if (!list.length) {
+        statusEl.textContent = 'Nenhuma capa encontrada.';
+        grid.innerHTML = '<p class="col-span-full text-center text-xs text-muted py-10">Tente buscar apenas pelo título ou informar o ISBN da edição brasileira.</p>';
+        return;
+      }
+
+      statusEl.textContent = `${list.length} opção(ões) encontrada(s). Prefira capas com o selo "Story OK" para exportar sem bloqueio.`;
+      grid.innerHTML = list.map((c, idx) => `
+        <button type="button" id="cp-card-${idx}" onclick="applyCoverCandidate(${idx})" class="group text-left bg-cream border border-borderwarm hover:border-terracotta rounded-2xl p-2 space-y-1.5 transition hover:shadow-md">
+          <div class="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-paper border border-borderwarm/70">
+            <img src="${esc(c.url)}" alt="${esc(c.title)}" loading="lazy" data-fallback="${esc(c.fallbackUrl || '')}" onload="onCoverCandidateLoad(this, ${idx})" onerror="onCoverCandidateError(this, ${idx})" class="w-full h-full object-cover" />
+            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/75 text-white text-[9px] font-bold">${esc(c.source)}</span>
+            <span id="cp-cors-${idx}" class="hidden absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold"></span>
+            <span id="cp-res-${idx}" class="hidden absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[9px] font-semibold tabular-nums"></span>
+          </div>
+          <p class="text-[11px] font-bold text-charcoal line-clamp-1 group-hover:text-terracotta transition">${esc(c.title || title)}</p>
+          <p class="text-[10px] text-muted line-clamp-1">${esc(c.author || (c.isPortuguese ? 'Português' : 'Edição intl.'))}</p>
+        </button>`).join('');
+      refreshIcons();
+    }
+
+    function onCoverCandidateLoad(img, idx) {
+      // Descarta placeholders minúsculos (1x1 GIF / miniaturas ilegíveis)
+      if (img.naturalWidth < 130 || img.naturalHeight < 130) {
+        const fb = img.dataset.fallback;
+        if (fb && fb !== img.src) {
+          img.dataset.fallback = '';
+          img.src = fb;
+          return;
+        }
+        const card = document.getElementById(`cp-card-${idx}`);
+        if (card) card.remove();
+        return;
+      }
+      const resEl = document.getElementById(`cp-res-${idx}`);
+      if (resEl) {
+        resEl.textContent = `${img.naturalWidth}×${img.naturalHeight}`;
+        resEl.classList.remove('hidden');
+      }
+      const cand = coverPickerCandidates[idx];
+      if (!cand) return;
+      cand.resolvedUrl = img.currentSrc || img.src;
+      // Testa silenciosamente compatibilidade CORS para exportação de Story PNG
+      const probe = new Image();
+      probe.crossOrigin = 'anonymous';
+      probe.onload = () => {
+        const badge = document.getElementById(`cp-cors-${idx}`);
+        if (badge) {
+          badge.textContent = 'Story OK';
+          badge.className = 'absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-emerald-600/90 text-white text-[9px] font-bold';
+        }
+      };
+      probe.onerror = () => {
+        const badge = document.getElementById(`cp-cors-${idx}`);
+        if (badge) {
+          badge.textContent = 'Sem CORS';
+          badge.className = 'absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-amber-600/90 text-white text-[9px] font-bold';
+        }
+      };
+      probe.src = cand.resolvedUrl;
+    }
+
+    function onCoverCandidateError(img, idx) {
+      const fb = img.dataset.fallback;
+      if (fb && fb !== img.src) {
+        img.dataset.fallback = '';
+        img.src = fb;
+        return;
+      }
+      const card = document.getElementById(`cp-card-${idx}`);
+      if (card) card.remove();
+    }
+
+    function applyCoverCandidate(idx) {
+      const cand = coverPickerCandidates[idx];
+      if (!cand) return;
+      const chosenUrl = cand.resolvedUrl || cand.url;
+
+      if (coverPickerTarget?.target === 'book-id' && coverPickerTarget.bookId) {
+        const b = state.books.find(x => x.id === coverPickerTarget.bookId);
+        if (b) {
+          b.coverUrl = chosenUrl;
+          if (cand.pages && !b.totalPages) b.totalPages = cand.pages;
+          if (cand.genre && !b.genre) b.genre = cand.genre;
+          saveState();
+          renderBooks();
+          if (activeTab === 'perfil') renderProfile();
+          if (!document.getElementById('story-modal').classList.contains('hidden')) {
+            renderStoryCanvas();
+          }
+          toast('Capa atualizada com sucesso!');
+        }
+      } else {
+        document.getElementById('book-cover-data').value = '';
+        document.getElementById('book-cover-url').value = chosenUrl;
+        syncCoverPreview();
+        if (cand.pages && !document.getElementById('book-total-pages').value) {
+          document.getElementById('book-total-pages').value = cand.pages;
+          updateModalProgressUI();
+        }
+        if (cand.genre && !document.getElementById('book-genre').value) {
+          document.getElementById('book-genre').value = cand.genre;
+        }
+        toast('Capa selecionada! Clique em Salvar.');
+      }
+      closeCoverPickerModal();
+    }
+
+    async function fetchAllCovers() {
+      const targets = state.books.filter(b => !b.coverUrl);
+      if (!targets.length) return toast('Todos os seus livros já possuem capa!');
+      toast(`Buscando capas brasileiras para ${targets.length} livro(s)...`);
+      let updated = 0;
+      for (const b of targets) {
+        try {
+          const candidates = await searchBookCoverCandidates(b.title, b.author, b.isbn);
+          let chosen = null;
+          // Escolhe a melhor candidata em português, com boa resolução e compatível com Story (CORS)
+          for (const c of candidates.slice(0, 6)) {
+            const res = await loadImageSafe(c.url);
+            if (res.img && res.img.naturalWidth >= 180) {
+              chosen = c;
+              break;
+            }
+          }
+          if (chosen) {
+            b.coverUrl = chosen.url;
+            if (chosen.pages && !b.totalPages) b.totalPages = chosen.pages;
+            if (chosen.genre && !b.genre) b.genre = chosen.genre;
+            updated++;
+          }
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, 140));
+      }
+      saveState();
+      renderBooks();
+      toast(updated > 0 ? `${updated} capa(s) em alta resolução atualizada(s)!` : 'Nenhuma nova capa encontrada.');
     }
 
     function switchModalEvalTab(tab) {
@@ -3116,6 +3681,12 @@
       renderStoryCanvas();
     }
 
+    function setStoryQuality(scale) {
+      storyQualityScale = Number(scale) === 1.5 ? 1.5 : 1;
+      updateStoryControlsUI();
+      renderStoryCanvas();
+    }
+
     function onStoryBookChange(shouldRender = true) {
       const id = document.getElementById('story-book-select').value;
       const b = state.books.find(x => x.id === id);
@@ -3133,6 +3704,10 @@
         const active = btn.dataset.storyTheme === storyTheme;
         btn.className = `story-theme-btn py-1.5 rounded-xl border transition ${active ? 'border-terracotta bg-terracotta/15 text-terracotta' : 'border-borderwarm bg-cream text-muted hover:text-charcoal'}`;
       });
+      document.querySelectorAll('.story-quality-btn').forEach(btn => {
+        const active = Number(btn.dataset.storyQuality) === storyQualityScale;
+        btn.className = `story-quality-btn py-1.5 px-2 rounded-xl border transition tabular-nums ${active ? 'border-terracotta bg-terracotta/15 text-terracotta' : 'border-borderwarm bg-cream text-muted hover:text-charcoal'}`;
+      });
       document.getElementById('story-book-wrap').classList.toggle('hidden', storyMode === 'wrapup');
       document.getElementById('story-badge-wrap').classList.toggle('hidden', storyMode !== 'book');
       document.getElementById('story-quote-wrap').classList.toggle('hidden', storyMode !== 'quote');
@@ -3146,81 +3721,157 @@
         if (!url) return resolve({ img: null, corsBlocked: false });
         const img = new Image();
         if (!url.startsWith('data:')) img.crossOrigin = 'anonymous';
-        img.onload = () => resolve({ img, corsBlocked: false });
+        img.onload = () => {
+          if (img.naturalWidth < 40 || img.naturalHeight < 40) {
+            return resolve({ img: null, corsBlocked: false });
+          }
+          resolve({ img, corsBlocked: false });
+        };
         img.onerror = () => resolve({ img: null, corsBlocked: !url.startsWith('data:') });
         img.src = url;
       });
     }
 
-    function drawRoundedRect(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
+    async function loadStoryCoverSafe(url) {
+      if (!url) return { img: null, corsBlocked: false };
+      const hiRes = getHighResCoverUrl(url);
+      if (hiRes !== url) {
+        const first = await loadImageSafe(hiRes);
+        if (first.img) return first;
+      }
+      return loadImageSafe(url);
     }
-
-    function wrapCanvasText(ctx, text, maxWidth, maxLines = 4) {
-      const words = String(text || '').split(/\s+/).filter(Boolean);
-      const lines = [];
-      let line = '';
-      for (const word of words) {
-        const test = line ? `${line} ${word}` : word;
-        if (ctx.measureText(test).width > maxWidth && line) {
-          lines.push(line);
-          line = word;
-          if (lines.length === maxLines - 1) break;
-        } else {
-          line = test;
+    // Desfoque gaussiano real em 3 passos (100% compatível com iPhone Safari, sem faixas/blocos)
+    function boxBlurPass(src, dst, w, h, r) {
+      const div = r * 2 + 1;
+      for (let y = 0; y < h; y++) {
+        let rs = 0, gs = 0, bs = 0;
+        const rowOff = y * w;
+        for (let i = -r; i <= r; i++) {
+          const cx = Math.min(w - 1, Math.max(0, i));
+          const p = (rowOff + cx) * 4;
+          rs += src[p]; gs += src[p + 1]; bs += src[p + 2];
+        }
+        for (let x = 0; x < w; x++) {
+          const out = (rowOff + x) * 4;
+          dst[out] = rs / div; dst[out + 1] = gs / div; dst[out + 2] = bs / div; dst[out + 3] = 255;
+          const pAdd = (rowOff + Math.min(w - 1, x + r + 1)) * 4;
+          const pSub = (rowOff + Math.max(0, x - r)) * 4;
+          rs += src[pAdd] - src[pSub];
+          gs += src[pAdd + 1] - src[pSub + 1];
+          bs += src[pAdd + 2] - src[pSub + 2];
         }
       }
-      if (line) lines.push(line);
-      if (lines.length > maxLines) lines.length = maxLines;
-      return lines;
-    }
-
-    function drawCanvasStar(ctx, cx, cy, outerR, innerR, filled, color) {
-      ctx.save();
-      ctx.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-        const r = i % 2 === 0 ? outerR : innerR;
-        const x = cx + Math.cos(angle) * r;
-        const y = cy + Math.sin(angle) * r;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      for (let x = 0; x < w; x++) {
+        let rs = 0, gs = 0, bs = 0;
+        for (let i = -r; i <= r; i++) {
+          const cy = Math.min(h - 1, Math.max(0, i));
+          const p = (cy * w + x) * 4;
+          rs += dst[p]; gs += dst[p + 1]; bs += dst[p + 2];
+        }
+        for (let y = 0; y < h; y++) {
+          const out = (y * w + x) * 4;
+          src[out] = rs / div; src[out + 1] = gs / div; src[out + 2] = bs / div; src[out + 3] = 255;
+          const pAdd = (Math.min(h - 1, y + r + 1) * w + x) * 4;
+          const pSub = (Math.max(0, y - r) * w + x) * 4;
+          rs += dst[pAdd] - dst[pSub];
+          gs += dst[pAdd + 1] - dst[pSub + 1];
+          bs += dst[pAdd + 2] - dst[pSub + 2];
+        }
       }
-      ctx.closePath();
-      if (filled) { ctx.fillStyle = color; ctx.fill(); }
-      else { ctx.strokeStyle = color; ctx.globalAlpha = 0.42; ctx.lineWidth = 3.5; ctx.stroke(); }
-      ctx.restore();
     }
 
-    // Desfoque compatível com iOS Safari (downscale/upscale)
     function drawBlurredCover(ctx, img, W, H) {
-      const small = document.createElement('canvas');
-      small.width = 36; small.height = 64;
-      const sctx = small.getContext('2d');
-      sctx.imageSmoothingEnabled = true;
-      sctx.imageSmoothingQuality = 'high';
-      const scale = Math.max(36 / img.width, 64 / img.height) * 1.15;
+      const bw = 162, bh = 288; // Proporção 9:16 exata, leve e suave
+      const off = document.createElement('canvas');
+      off.width = bw; off.height = bh;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      const scale = Math.max(bw / img.width, bh / img.height) * 1.18;
       const dw = img.width * scale, dh = img.height * scale;
-      sctx.drawImage(img, (36 - dw) / 2, (64 - dh) / 2, dw, dh);
+      octx.drawImage(img, (bw - dw) / 2, (bh - dh) / 2, dw, dh);
 
-      const mid = document.createElement('canvas');
-      mid.width = 18; mid.height = 32;
-      const mctx = mid.getContext('2d');
-      mctx.imageSmoothingEnabled = true;
-      mctx.drawImage(small, 0, 0, 18, 32);
+      try {
+        const imgData = octx.getImageData(0, 0, bw, bh);
+        const tmp = new Uint8ClampedArray(imgData.data.length);
+        boxBlurPass(imgData.data, tmp, bw, bh, 11);
+        boxBlurPass(imgData.data, tmp, bw, bh, 11);
+        boxBlurPass(imgData.data, tmp, bw, bh, 9);
+        octx.putImageData(imgData, 0, 0);
+      } catch (e) {}
 
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(mid, -40, -40, W + 80, H + 80);
-      ctx.fillStyle = 'rgba(18, 14, 12, 0.48)';
+      ctx.drawImage(off, -28, -28, W + 56, H + 56);
+      // Overlay escuro gradual para garantir excelente contraste do texto e da capa
+      const scrim = ctx.createLinearGradient(0, 0, 0, H);
+      scrim.addColorStop(0, 'rgba(14, 11, 9, 0.42)');
+      scrim.addColorStop(0.45, 'rgba(14, 11, 9, 0.36)');
+      scrim.addColorStop(1, 'rgba(12, 9, 8, 0.68)');
+      ctx.fillStyle = scrim;
       ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Desenho de capa com anti-aliasing progressivo (evita serrilhado e borrões)
+    function drawCoverImageHighQuality(ctx, img, x, y, w, h, radius, outScale = 1) {
+      const targetPxW = Math.round(w * outScale);
+      const targetPxH = Math.round(h * outScale);
+      let source = img;
+      let sw = img.naturalWidth || img.width;
+      let sh = img.naturalHeight || img.height;
+
+      // Recorte centralizado proporcional
+      const srcRatio = sw / sh;
+      const dstRatio = w / h;
+      let sx = 0, sy = 0, cropW = sw, cropH = sh;
+      if (srcRatio > dstRatio) {
+        cropW = Math.round(sh * dstRatio);
+        sx = Math.round((sw - cropW) / 2);
+      } else if (srcRatio < dstRatio) {
+        cropH = Math.round(sw / dstRatio);
+        sy = Math.round((sh - cropH) / 2);
+      }
+
+      // Redução em passos quando a imagem fonte for muito maior que o destino
+      if (cropW > targetPxW * 1.9) {
+        const cur = document.createElement('canvas');
+        const stepW = Math.max(targetPxW * 1.4, Math.round(cropW / 2));
+        const stepH = Math.round((stepW * cropH) / cropW);
+        cur.width = stepW; cur.height = stepH;
+        const cctx = cur.getContext('2d');
+        cctx.imageSmoothingEnabled = true;
+        cctx.imageSmoothingQuality = 'high';
+        cctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, stepW, stepH);
+        source = cur;
+        sx = 0; sy = 0; cropW = stepW; cropH = stepH;
+      }
+
+      ctx.save();
+      drawRoundedRect(ctx, x, y, w, h, radius);
+      ctx.clip();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(source, sx, sy, cropW, cropH, x, y, w, h);
+
+      // Vinco sutil de lombada editorial na lateral esquerda
+      const spine = ctx.createLinearGradient(x, y, x + w * 0.14, y);
+      spine.addColorStop(0, 'rgba(0, 0, 0, 0.22)');
+      spine.addColorStop(0.28, 'rgba(255, 255, 255, 0.14)');
+      spine.addColorStop(0.6, 'rgba(0, 0, 0, 0.05)');
+      spine.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = spine;
+      ctx.fillRect(x, y, w * 0.14, h);
+      ctx.restore();
+
+      // Borda fina acetinada ao redor da capa
+      ctx.save();
+      drawRoundedRect(ctx, x + 0.75, y + 0.75, w - 1.5, h - 1.5, radius);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -3228,13 +3879,13 @@
     function getNoiseCanvas() {
       if (cachedNoiseCanvas) return cachedNoiseCanvas;
       const c = document.createElement('canvas');
-      c.width = 180; c.height = 180;
+      c.width = 320; c.height = 320;
       const nctx = c.getContext('2d');
-      const imgData = nctx.createImageData(180, 180);
+      const imgData = nctx.createImageData(320, 320);
       const data = imgData.data;
       for (let i = 0; i < data.length; i += 4) {
-        const v = 128 + Math.floor((Math.random() - 0.5) * 90);
-        data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 24;
+        const v = 128 + Math.floor((Math.random() - 0.5) * 60);
+        data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 16;
       }
       nctx.putImageData(imgData, 0, 0);
       cachedNoiseCanvas = c;
@@ -3245,14 +3896,14 @@
       ctx.save();
       const pat = ctx.createPattern(getNoiseCanvas(), 'repeat');
       if (pat) {
-        ctx.globalAlpha = isLight ? 0.5 : 0.3;
+        ctx.globalAlpha = isLight ? 0.34 : 0.16;
         ctx.fillStyle = pat;
         ctx.fillRect(0, 0, W, H);
       }
       ctx.globalAlpha = 1;
-      const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, H * 0.68);
+      const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.26, W / 2, H / 2, H * 0.7);
       vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, isLight ? 'rgba(65, 45, 30, 0.14)' : 'rgba(0, 0, 0, 0.38)');
+      vig.addColorStop(1, isLight ? 'rgba(65, 45, 30, 0.12)' : 'rgba(0, 0, 0, 0.30)');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
@@ -3288,12 +3939,23 @@
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const W = 1080, H = 1920;
+      const outScale = storyQualityScale === 1.5 ? 1.5 : 1;
       const token = ++storyRenderToken;
 
       if (document.fonts && document.fonts.ready) {
         try { await document.fonts.ready; } catch (e) {}
         if (token !== storyRenderToken) return;
       }
+
+      const targetW = Math.round(W * outScale);
+      const targetH = Math.round(H * outScale);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(outScale, 0, 0, outScale, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       const accentTriplet = getCssRgbTriplet('--c-accent-rgb', '192, 98, 71');
       const accentDarkTriplet = getCssRgbTriplet('--c-accent-dark-rgb', '160, 76, 52');
@@ -3310,7 +3972,7 @@
       let mainCoverImg = null;
       let anyCors = false;
       if (storyMode !== 'wrapup' && book && book.coverUrl) {
-        const res = await loadImageSafe(book.coverUrl);
+        const res = await loadStoryCoverSafe(book.coverUrl);
         if (token !== storyRenderToken) return;
         mainCoverImg = res.img;
         if (res.corsBlocked) anyCors = true;
@@ -3363,22 +4025,33 @@
 
       // 3) Conteúdo por modo
       if (storyMode === 'book' && book) {
-        const cw = 520, ch = 780, cx = (W - cw) / 2, cy = 270;
+        // Preserva proporção natural da capa dentro do limite (evita cortar títulos nas bordas)
+        const maxW = 560, maxH = 810;
+        let cw = 530, ch = 795;
+        if (mainCoverImg) {
+          const ratio = (mainCoverImg.naturalWidth || 2) / (mainCoverImg.naturalHeight || 3);
+          const clampedRatio = Math.min(0.84, Math.max(0.56, ratio));
+          if (clampedRatio >= maxW / maxH) {
+            cw = maxW;
+            ch = Math.round(maxW / clampedRatio);
+          } else {
+            ch = maxH;
+            cw = Math.round(maxH * clampedRatio);
+          }
+        }
+        const cx = (W - cw) / 2;
+        const cy = 245 + Math.round((maxH - ch) / 2);
+
         ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.32)'; ctx.shadowBlur = 46; ctx.shadowOffsetY = 24;
-        drawRoundedRect(ctx, cx, cy, cw, ch, 28);
-        ctx.fillStyle = '#000'; ctx.fill();
+        ctx.shadowColor = 'rgba(0,0,0,0.36)'; ctx.shadowBlur = 54; ctx.shadowOffsetY = 26;
+        drawRoundedRect(ctx, cx, cy, cw, ch, 26);
+        ctx.fillStyle = '#120F0D'; ctx.fill();
         ctx.restore();
 
         if (mainCoverImg) {
-          ctx.save();
-          drawRoundedRect(ctx, cx, cy, cw, ch, 28); ctx.clip();
-          const sc = Math.max(cw / mainCoverImg.width, ch / mainCoverImg.height);
-          const iw = mainCoverImg.width * sc, ih = mainCoverImg.height * sc;
-          ctx.drawImage(mainCoverImg, cx + (cw - iw) / 2, cy + (ch - ih) / 2, iw, ih);
-          ctx.restore();
+          drawCoverImageHighQuality(ctx, mainCoverImg, cx, cy, cw, ch, 26, outScale);
         } else {
-          drawCoverPlaceholder(ctx, book, cx, cy, cw, ch, 28);
+          drawCoverPlaceholder(ctx, book, cx, cy, cw, ch, 26);
         }
 
         const badgeSel = document.getElementById('story-badge-select')?.value || 'auto';
@@ -3386,22 +4059,11 @@
         const badgeText = (badgeMap[badgeSel] || book.status).toUpperCase();
         ctx.font = '700 26px Inter, sans-serif';
         const bw = Math.max(220, ctx.measureText(badgeText).width + 64);
-        drawRoundedRect(ctx, (W - bw) / 2, 1106, bw, 58, 29);
-        ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.2)' : `rgb(${accentTriplet})`;
+        drawRoundedRect(ctx, (W - bw) / 2, 1110, bw, 58, 29);
+        ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.22)' : `rgb(${accentTriplet})`;
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(badgeText, W / 2, 1135);
-
-        ctx.fillStyle = textMain;
-        ctx.font = `700 62px "${displayFont}", Georgia, serif`;
-        const tLines = wrapCanvasText(ctx, book.title, 900, 2);
-        let ty = 1245;
-        tLines.forEach(ln => { ctx.fillText(ln, W / 2, ty); ty += 74; });
-
-        ctx.fillStyle = textSub;
-        ctx.font = '500 36px Inter, sans-serif';
-        ctx.fillText(book.author || '', W / 2, ty + 14);
-
+        ctx.fillText(badgeText, W / 2, 1139);
         const pct = getBookPercent(book);
         if (book.rating > 0) {
           const rounded = Math.round(book.rating);
@@ -3489,18 +4151,18 @@
           const bx = startX + c * (cw + gap), by = startY + r * (ch + gap);
           let img = null;
           if (bk.coverUrl) {
-            const res = await loadImageSafe(bk.coverUrl);
+            const res = await loadStoryCoverSafe(bk.coverUrl);
             if (token !== storyRenderToken) return;
             img = res.img;
             if (res.corsBlocked) anyCors = true;
           }
           if (img) {
             ctx.save();
-            drawRoundedRect(ctx, bx, by, cw, ch, 18); ctx.clip();
-            const sc = Math.max(cw / img.width, ch / img.height);
-            const iw = img.width * sc, ih = img.height * sc;
-            ctx.drawImage(img, bx + (cw - iw) / 2, by + (ch - ih) / 2, iw, ih);
+            ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
+            drawRoundedRect(ctx, bx, by, cw, ch, 18);
+            ctx.fillStyle = '#120F0D'; ctx.fill();
             ctx.restore();
+            drawCoverImageHighQuality(ctx, img, bx, by, cw, ch, 18, outScale);
           } else {
             drawCoverPlaceholder(ctx, bk, bx, by, cw, ch, 18);
           }
@@ -3524,12 +4186,16 @@
       const canvas = document.getElementById('story-canvas');
       if (!canvas) return;
       try {
-        const url = canvas.toDataURL('image/png');
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `story-leitura-${toLocalISO()}.png`;
-        a.click();
-        toast('Story baixado em PNG!');
+        canvas.toBlob(blob => {
+          if (!blob) return toast('Não foi possível exportar (imagem bloqueada por CORS).', 'error');
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `story-leitura-${canvas.width}x${canvas.height}-${toLocalISO()}.png`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          toast(`Story ${canvas.width}×${canvas.height} PNG baixado!`);
+        }, 'image/png', 1.0);
       } catch (e) {
         toast('Não foi possível exportar (imagem bloqueada por CORS).', 'error');
       }
@@ -3541,7 +4207,7 @@
       try {
         canvas.toBlob(async blob => {
           if (!blob) return downloadStoryPNG();
-          const file = new File([blob], `story-leitura-${toLocalISO()}.png`, { type: 'image/png' });
+          const file = new File([blob], `story-leitura-${canvas.width}x${canvas.height}-${toLocalISO()}.png`, { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             try {
               await navigator.share({ files: [file], title: state.profile?.appTitle || 'Meu Diário de Leitura' });
@@ -3551,7 +4217,7 @@
             }
           }
           downloadStoryPNG();
-        }, 'image/png');
+        }, 'image/png', 1.0);
       } catch (e) {
         downloadStoryPNG();
       }
@@ -3684,11 +4350,18 @@
       const reader = new FileReader();
       reader.onload = () => {
         const buf = reader.result;
+        const bytes = new Uint8Array(buf);
         let text = '';
-        try {
-          text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-        } catch (e) {
-          text = new TextDecoder('windows-1252').decode(buf);
+        if (bytes[0] === 0xFF && bytes[1] === 0xFE) {
+          text = new TextDecoder('utf-16le').decode(buf);
+        } else if (bytes[0] === 0xFE && bytes[1] === 0xFF) {
+          text = new TextDecoder('utf-16be').decode(buf);
+        } else {
+          try {
+            text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+          } catch (e) {
+            text = new TextDecoder('windows-1252').decode(buf);
+          }
         }
         document.getElementById('skoob-raw-input').value = text.replace(/^\uFEFF/, '');
         skoobStatusColOverride = null;
@@ -3700,20 +4373,67 @@
     }
 
     function normalizeStatusValue(raw) {
-      const s = normalizeStr(raw);
+      const s = normalizeStr(raw)
+        .replace(/\(#\d+\)/g, ' ')
+        .replace(/[_\-\/]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       if (!s) return null;
-      // Checa negações antes de "lido"
-      if (/\b(nao lido|nao li|unread|ainda nao)\b/.test(s)) return 'Quero ler';
-      if (/\b(abandonad|abandonei|abandoned|dnf|did-not-finish|larguei|desisti|pausad)\b/.test(s)) return 'Abandonado';
-      if (/\b(quero ler|quero-ler|to-read|to read|want to read|vou ler|desejad|na fila|lista de leitura|favor ler)\b/.test(s)) return 'Quero ler';
-      if (/\b(lendo|currently-reading|currently reading|reading|em andamento|lendo agora|relendo)\b/.test(s)) return 'Lendo';
-      if (/\b(lido|lida|read|concluid|finalizad|terminad|ja li)\b/.test(s)) return 'Lido';
-      // Códigos numéricos Skoob
+      // Negações / não lidos primeiro (antes de "lido" / "read")
+      if (/\b(nao lido|nao lida|nao li|ainda nao|unread|not read)\b/.test(s)) return 'Quero ler';
+      // Abandonado (aceita singular, plural, gênero e siglas Goodreads/Skoob)
+      if (/\b(abandonad[oa]s?|abandonei|abandono|abandoned|dnf|did not finish|larguei|desisti|interrompid[oa]s?|pausad[oa]s?|paused|dropped)\b/.test(s)) return 'Abandonado';
+      // Quero ler (antes de "lido" / "read" para evitar "to read" cair em "read")
+      if (/\b(quero ler|queroler|vou ler|para ler|lista de leitura|na fila|desejad[oa]s?|to read|want to read|wishlist|tbr|plan to read|read later)\b/.test(s)) return 'Quero ler';
+      // Lendo / relendo (antes de "read" para evitar "currently reading" / "rereading" cair em "read")
+      if (/\b(lendo|lendo agora|em leitura|em andamento|relendo|currently reading|reading|re reading|rereading|in progress)\b/.test(s)) return 'Lendo';
+      // Lido
+      if (/\b(lid[oa]s?|ja li|concluid[oa]s?|finalizad[oa]s?|terminad[oa]s?|read|finished|completed)\b/.test(s)) return 'Lido';
+      // Códigos numéricos Skoob (1=Lido, 2=Lendo, 3=Quero ler, 4=Relendo, 5=Abandonado)
       if (s === '1') return 'Lido';
       if (s === '2' || s === '4') return 'Lendo';
       if (s === '3') return 'Quero ler';
       if (s === '5') return 'Abandonado';
       return null;
+    }
+
+    function parseShelfTokenList(raw) {
+      return String(raw || '')
+        .replace(/\(#\d+\)/g, '')
+        .split(/[,;|]+/)
+        .map(t => t.trim())
+        .filter(Boolean);
+    }
+
+    function resolveStatusFromTokens(tokens) {
+      const found = tokens.map(normalizeStatusValue).filter(Boolean);
+      if (found.includes('Abandonado')) return 'Abandonado';
+      if (found.includes('Lendo')) return 'Lendo';
+      if (found.includes('Lido')) return 'Lido';
+      if (found.includes('Quero ler')) return 'Quero ler';
+      return null;
+    }
+
+    function isFavoriteShelfToken(tok) {
+      return /^(favorit[oa]s?|favorites?|favs?)$/.test(normalizeStr(tok));
+    }
+
+    function extractStatusFromText(raw) {
+      const s = String(raw || '');
+      if (!s) return null;
+      const m = s.match(/(?:status|estante|situacao|situação|shelf|prateleira)(?:\s+original)?(?:\s+no\s+skoob)?\s*[:=\-–]\s*([^\n.;,|]+)/i);
+      if (m && m[1]) return normalizeStatusValue(m[1]);
+      return null;
+    }
+
+    function parseGoodreadsDate(raw) {
+      const s = String(raw || '').trim().replace(/[="]/g, '');
+      if (!s) return '';
+      let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      return '';
     }
 
     function isTruthyFlag(val) {
@@ -3726,8 +4446,9 @@
       if (/^sep=(.)$/i.test(first.trim())) {
         return { delim: first.trim().slice(4), skipFirst: true };
       }
-      const sample = lines.slice(0, 5).join('\n');
-      const count = ch => (sample.match(new RegExp(ch === '\t' ? '\t' : '\\' + ch, 'g')) || []).length;
+      // Conta delimitadores apenas no cabeçalho (fora de aspas) para evitar ";" em resenhas
+      const headerLine = first.replace(/"([^"]|"")*"/g, '');
+      const count = ch => (headerLine.match(new RegExp(ch === '\t' ? '\t' : '\\' + ch, 'g')) || []).length;
       const semi = count(';'), comma = count(','), tab = count('\t');
       if (tab >= semi && tab >= comma && tab > 0) return { delim: '\t', skipFirst: false };
       if (semi >= comma && semi > 0) return { delim: ';', skipFirst: false };
@@ -3759,10 +4480,15 @@
       return rows;
     }
 
-    function findHeaderIdx(headers, patterns) {
+    function findHeaderIdx(headers, patterns, exactOnly = false) {
       const norm = headers.map(normalizeStr);
       for (const pat of patterns) {
-        const idx = norm.findIndex(h => h === pat || h.includes(pat));
+        const idx = norm.findIndex(h => h === pat);
+        if (idx >= 0) return idx;
+      }
+      if (exactOnly) return -1;
+      for (const pat of patterns) {
+        const idx = norm.findIndex(h => h.includes(pat));
         if (idx >= 0) return idx;
       }
       return -1;
@@ -3770,12 +4496,15 @@
 
     function guessStatusColumn(headers, dataRows) {
       const byName = findHeaderIdx(headers, [
-        'exclusive shelf', 'status', 'estante', 'situacao', 'prateleira', 'shelf', 'bookshelves', 'tipo_leitura', 'estado', 'categoria'
+        'exclusive shelf', 'status', 'estante', 'situacao', 'situacao de leitura', 'prateleira', 'shelf', 'bookshelves', 'bookshelves with positions', 'tipo_leitura', 'estado', 'categoria'
       ]);
       if (byName >= 0) return byName;
       let bestIdx = -1, bestScore = 0;
       const sample = dataRows.slice(0, 40);
       for (let c = 0; c < headers.length; c++) {
+        // Ignora colunas numéricas/datas para não confundir nota ou contagem com código de status
+        const hNorm = normalizeStr(headers[c]);
+        if (/(rating|nota|ranking|page|pag|year|ano|isbn|id|count|copy|copia|owned|date|data)/.test(hNorm)) continue;
         let hits = 0;
         for (const r of sample) {
           if (normalizeStatusValue(r[c])) hits++;
@@ -3789,7 +4518,7 @@
 
     function parseSkoobStructured(raw) {
       const trimmed = String(raw || '').trim().replace(/^\uFEFF/, '');
-      if (!trimmed) return { items: [], headers: [], statusCol: -1, detectedAnyStatus: false };
+      if (!trimmed) return { items: [], headers: [], statusCol: -1, detectedAnyStatus: false, detectedInfo: [] };
 
       // 1) JSON (array ou objeto agrupado por estante)
       if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
@@ -3801,24 +4530,30 @@
             const title = obj.titulo || obj.title || obj.nome_portugues || obj.nome || '';
             if (!title) return;
             const rawSt = forcedStatus || obj.status || obj.estante || obj.situacao || obj.shelf || obj.prateleira || obj.tipo;
-            let st = normalizeStatusValue(rawSt);
+            const shelfTokens = parseShelfTokenList(obj.bookshelves || obj.estantes || obj.tags || '');
+            const shelfSt = resolveStatusFromTokens(shelfTokens);
+            let st = shelfSt === 'Abandonado' ? 'Abandonado' : (normalizeStatusValue(rawSt) || shelfSt);
             if (!st) {
               if (isTruthyFlag(obj.abandonado)) st = 'Abandonado';
               else if (isTruthyFlag(obj.lendo) || isTruthyFlag(obj.relendo)) st = 'Lendo';
               else if (isTruthyFlag(obj.lido)) st = 'Lido';
               else if (isTruthyFlag(obj.quero_ler) || isTruthyFlag(obj.desejado)) st = 'Quero ler';
             }
+            const favorite = Boolean(isTruthyFlag(obj.favorito) || shelfTokens.some(isFavoriteShelfToken));
             out.push({
               title: String(title).trim(),
               author: String(obj.autor || obj.author || obj.autores || '').trim(),
               status: st || 'Quero ler',
               hasStatus: Boolean(st),
+              favorite,
               totalPages: Number(obj.paginas || obj.totalPages || obj.pages || 0) || 0,
-              rating: Math.min(5, Number(obj.nota || obj.rating || obj.ranking || 0) || 0),
-              isbn: String(obj.isbn || obj.isbn13 || '').trim(),
+              rating: Math.min(5, Math.max(0, Number(String(obj.nota || obj.rating || obj.ranking || 0).replace(',', '.')) || 0)),
+              isbn: String(obj.isbn13 || obj.isbn || '').trim(),
               coverUrl: String(obj.capa || obj.coverUrl || obj.capa_grande || obj.capa_media || '').trim(),
               genre: String(obj.genero || obj.genre || '').trim(),
-              finishDate: String(obj.data_leitura || obj.finishDate || obj.dt_leitura || '').slice(0, 10)
+              startDate: parseGoodreadsDate(obj.data_inicio || obj.startDate || ''),
+              finishDate: parseGoodreadsDate(obj.data_leitura || obj.finishDate || obj.dt_leitura || ''),
+              notes: String(obj.resenha || obj.notas || obj.notes || '').trim()
             });
           };
 
@@ -3838,12 +4573,12 @@
             }
           }
           if (out.length) {
-            return { items: out, headers: [], statusCol: -1, detectedAnyStatus: out.some(x => x.hasStatus) };
+            return { items: out, headers: [], statusCol: -1, detectedAnyStatus: out.some(x => x.hasStatus), detectedInfo: ['JSON'] };
           }
         } catch (e) {}
       }
 
-      // 2) CSV / TSV
+      // 2) CSV / TSV (Goodreads, Skoob, Excel)
       const lines = trimmed.split(/\r?\n/).filter(l => l.trim() !== '');
       const { delim, skipFirst } = detectDelimiter(lines);
       const bodyText = skipFirst ? lines.slice(1).join('\n') : trimmed;
@@ -3851,31 +4586,76 @@
       if (rows.length >= 2 && rows[0].length >= 2) {
         const headers = rows[0];
         const dataRows = rows.slice(1);
-        const titleCol = findHeaderIdx(headers, ['titulo', 'title', 'nome_portugues', 'nome', 'livro', 'book']);
-        const authorCol = findHeaderIdx(headers, ['autor', 'author', 'autores']);
-        const pagesCol = findHeaderIdx(headers, ['paginas', 'pages', 'num_paginas', 'number of pages', 'nro_paginas']);
-        const ratingCol = findHeaderIdx(headers, ['nota', 'rating', 'my rating', 'ranking', 'avaliacao']);
-        const isbnCol = findHeaderIdx(headers, ['isbn13', 'isbn']);
+        const titleCol = findHeaderIdx(headers, ['title', 'titulo', 'nome_portugues', 'nome', 'livro', 'book']);
+        const authorCol = findHeaderIdx(headers, ['author', 'autor', 'autores']);
+        const pagesCol = findHeaderIdx(headers, ['number of pages', 'paginas', 'pages', 'num_paginas', 'nro_paginas']);
+        const ratingCol = findHeaderIdx(headers, ['my rating', 'nota', 'rating', 'ranking', 'avaliacao']);
+        const isbn13Col = findHeaderIdx(headers, ['isbn13']);
+        const isbnCol = findHeaderIdx(headers, ['isbn']);
         const coverCol = findHeaderIdx(headers, ['capa', 'cover', 'imagem']);
         const genreCol = findHeaderIdx(headers, ['genero', 'genre', 'categoria_livro']);
-        const dateCol = findHeaderIdx(headers, ['data_leitura', 'date read', 'dt_leitura', 'conclusao', 'finish']);
+        const dateCol = findHeaderIdx(headers, ['date read', 'data_leitura', 'dt_leitura', 'conclusao', 'finish date', 'finish']);
+        const dateAddedCol = findHeaderIdx(headers, ['date added', 'data_inicio', 'start date']);
+        const readCountCol = findHeaderIdx(headers, ['read count', 'vezes_lido', 'leituras']);
+        const bookshelvesCol = findHeaderIdx(headers, ['bookshelves', 'estantes', 'tags']);
+        const bookshelvesPosCol = findHeaderIdx(headers, ['bookshelves with positions']);
+        const reviewCol = findHeaderIdx(headers, ['my review', 'resenha', 'review']);
+        const privateNotesCol = findHeaderIdx(headers, ['private notes', 'notas', 'anotacoes', 'observacoes']);
 
-        // Colunas booleanas separadas do Skoob
-        const colLido = findHeaderIdx(headers, ['lido']);
-        const colLendo = findHeaderIdx(headers, ['lendo']);
-        const colQuero = findHeaderIdx(headers, ['quero_ler', 'quero ler']);
-        const colAband = findHeaderIdx(headers, ['abandonado']);
-        const colRelendo = findHeaderIdx(headers, ['relendo']);
+        // Colunas booleanas separadas (correspondência exata para evitar falso positivo)
+        const colLido = findHeaderIdx(headers, ['lido', 'lidos'], true);
+        const colLendo = findHeaderIdx(headers, ['lendo'], true);
+        const colQuero = findHeaderIdx(headers, ['quero_ler', 'quero ler', 'queroler'], true);
+        const colAband = findHeaderIdx(headers, ['abandonado', 'abandonados'], true);
+        const colRelendo = findHeaderIdx(headers, ['relendo'], true);
+        const colFav = findHeaderIdx(headers, ['favorito', 'favoritos', 'favorite', 'favorites'], true);
 
+        const manualOverride = skoobStatusColOverride !== null && skoobStatusColOverride >= 0;
         const autoStatusCol = guessStatusColumn(headers, dataRows);
         const statusCol = (skoobStatusColOverride !== null && skoobStatusColOverride >= -1) ? skoobStatusColOverride : autoStatusCol;
+
+        const detectedInfo = [];
+        if (statusCol >= 0) detectedInfo.push(`Status: ${headers[statusCol]}`);
+        if (bookshelvesCol >= 0 && bookshelvesCol !== statusCol) detectedInfo.push(`Estantes: ${headers[bookshelvesCol]}`);
+        else if (bookshelvesPosCol >= 0 && bookshelvesPosCol !== statusCol) detectedInfo.push(`Estantes: ${headers[bookshelvesPosCol]}`);
+        if (dateCol >= 0) detectedInfo.push(`Data: ${headers[dateCol]}`);
+        if (readCountCol >= 0) detectedInfo.push(`Leituras: ${headers[readCountCol]}`);
+        if (ratingCol >= 0) detectedInfo.push(`Nota: ${headers[ratingCol]}`);
 
         if (titleCol >= 0) {
           const items = [];
           for (const r of dataRows) {
             const title = (r[titleCol] || '').trim();
             if (!title) continue;
-            let st = statusCol >= 0 ? normalizeStatusValue(r[statusCol]) : null;
+
+            const reviewText = reviewCol >= 0 ? String(r[reviewCol] || '').trim() : '';
+            const privateNotesText = privateNotesCol >= 0 ? String(r[privateNotesCol] || '').trim() : '';
+            const finishDate = dateCol >= 0 ? parseGoodreadsDate(r[dateCol]) : '';
+            const startDate = dateAddedCol >= 0 ? parseGoodreadsDate(r[dateAddedCol]) : '';
+            const readCount = readCountCol >= 0 ? (Math.round(Number(String(r[readCountCol]).replace(/\D/g, '')) || 0)) : 0;
+
+            const rawShelves = [
+              bookshelvesCol >= 0 ? (r[bookshelvesCol] || '') : '',
+              bookshelvesPosCol >= 0 ? (r[bookshelvesPosCol] || '') : ''
+            ].filter(Boolean).join(',');
+            const shelfTokens = parseShelfTokenList(rawShelves);
+            const shelfSt = resolveStatusFromTokens(shelfTokens);
+
+            const primaryRaw = statusCol >= 0 ? (r[statusCol] || '') : '';
+            const primarySt = statusCol >= 0
+              ? (normalizeStatusValue(primaryRaw) || resolveStatusFromTokens(parseShelfTokenList(primaryRaw)))
+              : null;
+
+            let st = null;
+            if (manualOverride) {
+              st = primarySt || shelfSt;
+            } else {
+              // Goodreads não possui Exclusive Shelf "abandoned": se Bookshelves indicar Abandonado, respeita sempre
+              if (shelfSt === 'Abandonado') st = 'Abandonado';
+              else if (shelfSt === 'Lendo' && (!primarySt || primarySt === 'Quero ler')) st = 'Lendo';
+              else st = primarySt || shelfSt;
+            }
+
             if (!st) {
               if (colAband >= 0 && isTruthyFlag(r[colAband])) st = 'Abandonado';
               else if (colLendo >= 0 && isTruthyFlag(r[colLendo])) st = 'Lendo';
@@ -3883,28 +4663,39 @@
               else if (colLido >= 0 && isTruthyFlag(r[colLido])) st = 'Lido';
               else if (colQuero >= 0 && isTruthyFlag(r[colQuero])) st = 'Quero ler';
             }
-            const rawDate = dateCol >= 0 ? String(r[dateCol] || '').trim() : '';
-            let isoDate = '';
-            if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) isoDate = rawDate.slice(0, 10);
-            else if (/^\d{2}\/\d{2}\/\d{4}/.test(rawDate)) {
-              const p = rawDate.slice(0, 10).split('/');
-              isoDate = `${p[2]}-${p[1]}-${p[0]}`;
+            if (!st) st = extractStatusFromText(reviewText) || extractStatusFromText(privateNotesText);
+            if (!st && (readCount >= 1 || finishDate)) st = 'Lido';
+
+            const favorite = Boolean((colFav >= 0 && isTruthyFlag(r[colFav])) || shelfTokens.some(isFavoriteShelfToken));
+
+            let rating = ratingCol >= 0 ? Math.min(5, Math.max(0, Number(String(r[ratingCol]).replace(',', '.')) || 0)) : 0;
+            const halfMatch = reviewText.match(/nota\s+original[^0-9]{0,20}(\d(?:[.,]\d+)?)/i);
+            if (halfMatch && halfMatch[1]) {
+              const orig = Math.min(5, Math.max(0, Number(halfMatch[1].replace(',', '.')) || 0));
+              if (orig > 0) rating = orig;
             }
+
+            const rawIsbn13 = isbn13Col >= 0 ? String(r[isbn13Col] || '').replace(/[="]/g, '').trim() : '';
+            const rawIsbn = isbnCol >= 0 ? String(r[isbnCol] || '').replace(/[="]/g, '').trim() : '';
+            const mergedNotes = [reviewText, privateNotesText].filter(Boolean).join('\n\n').slice(0, 1200);
 
             items.push({
               title,
               author: authorCol >= 0 ? (r[authorCol] || '').trim() : '',
               status: st || 'Quero ler',
               hasStatus: Boolean(st),
+              favorite,
               totalPages: pagesCol >= 0 ? Math.max(0, Math.round(Number(String(r[pagesCol]).replace(/\D/g, '')) || 0)) : 0,
-              rating: ratingCol >= 0 ? Math.min(5, Math.max(0, Number(String(r[ratingCol]).replace(',', '.')) || 0)) : 0,
-              isbn: isbnCol >= 0 ? String(r[isbnCol] || '').replace(/[="]/g, '').trim() : '',
+              rating,
+              isbn: rawIsbn13 || rawIsbn,
               coverUrl: coverCol >= 0 ? String(r[coverCol] || '').trim() : '',
               genre: genreCol >= 0 ? String(r[genreCol] || '').trim() : '',
-              finishDate: isoDate
+              startDate,
+              finishDate,
+              notes: mergedNotes
             });
           }
-          return { items, headers, statusCol, detectedAnyStatus: items.some(x => x.hasStatus) };
+          return { items, headers, statusCol, detectedAnyStatus: items.some(x => x.hasStatus), detectedInfo };
         }
       }
 
@@ -3912,10 +4703,10 @@
       let sectionStatus = null;
       const items = [];
       for (const line of lines) {
-        const clean = line.trim();
+        const clean = line.trim().replace(/^[-•*]\s+/, '');
         if (!clean) continue;
         const headerOnly = clean.replace(/[:\-–—]+$/, '').trim();
-        const maybeSec = normalizeStatusValue(headerOnly);
+        const maybeSec = /^\d+$/.test(headerOnly) ? null : normalizeStatusValue(headerOnly);
         if (maybeSec && headerOnly.split(/\s+/).length <= 3 && (clean.endsWith(':') || headerOnly.length <= 16)) {
           sectionStatus = maybeSec;
           continue;
@@ -3930,10 +4721,11 @@
           author,
           status: finalSt || 'Quero ler',
           hasStatus: Boolean(finalSt),
-          totalPages: 0, rating: 0, isbn: '', coverUrl: '', genre: '', finishDate: ''
+          favorite: false,
+          totalPages: 0, rating: 0, isbn: '', coverUrl: '', genre: '', startDate: '', finishDate: '', notes: ''
         });
       }
-      return { items, headers: [], statusCol: -1, detectedAnyStatus: items.some(x => x.hasStatus) };
+      return { items, headers: [], statusCol: -1, detectedAnyStatus: items.some(x => x.hasStatus), detectedInfo: [] };
     }
 
     function onSkoobStatusColChange(val) {
@@ -3965,6 +4757,16 @@
       box.classList.remove('hidden');
       document.getElementById('skoob-preview-count').textContent = `${parsed.items.length} livro(s) detectado(s)`;
 
+      const colsEl = document.getElementById('skoob-detected-cols');
+      if (colsEl) {
+        if (parsed.detectedInfo && parsed.detectedInfo.length) {
+          colsEl.textContent = `Colunas usadas: ${parsed.detectedInfo.join(' · ')}`;
+          colsEl.classList.remove('hidden');
+        } else {
+          colsEl.classList.add('hidden');
+        }
+      }
+
       const cMap = { 'Lido': 0, 'Lendo': 0, 'Quero ler': 0, 'Abandonado': 0 };
       parsed.items.forEach(x => { cMap[x.status] = (cMap[x.status] || 0) + 1; });
       document.getElementById('skoob-preview-summary').innerHTML = Object.entries(cMap)
@@ -3982,13 +4784,15 @@
         warn.classList.add('hidden');
       }
 
-      document.getElementById('skoob-preview-list').innerHTML = parsed.items.slice(0, 12).map(it => `
+      document.getElementById('skoob-preview-list').innerHTML = parsed.items.slice(0, 60).map(it => `
         <li class="flex items-center justify-between gap-2 bg-paper border border-borderwarm/70 rounded-xl px-2.5 py-1.5">
-          <div class="min-w-0 truncate">
-            <strong class="text-charcoal">${esc(it.title)}</strong>${it.author ? ` — ${esc(it.author)}` : ''}
+          <div class="min-w-0 truncate flex items-center gap-1">
+            ${it.favorite ? '<i data-lucide="heart" class="w-3 h-3 text-terracotta fill-current shrink-0"></i>' : ''}
+            <span class="truncate"><strong class="text-charcoal">${esc(it.title)}</strong>${it.author ? ` — ${esc(it.author)}` : ''}</span>
           </div>
           <span class="shrink-0 px-1.5 py-0.5 rounded-full border text-[9.5px] font-bold ${getStatusBadgeClass(it.status)}">${esc(it.status)}</span>
         </li>`).join('');
+      refreshIcons();
     }
 
     function importBatchBooks() {
@@ -3998,7 +4802,7 @@
         const lines = document.getElementById('simple-raw-input').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         incoming = lines.map(line => {
           const parts = line.split(/\s+[—–-]\s+|\s*;\s*/).map(p => p.trim()).filter(Boolean);
-          return { title: parts[0] || line, author: parts[1] || '', status: defSt, hasStatus: true, totalPages: 0, rating: 0, isbn: '', coverUrl: '', genre: '', finishDate: '' };
+          return { title: parts[0] || line, author: parts[1] || '', status: defSt, hasStatus: true, favorite: false, totalPages: 0, rating: 0, isbn: '', coverUrl: '', genre: '', startDate: '', finishDate: '', notes: '' };
         });
       } else {
         incoming = skoobParsedItems;
@@ -4015,13 +4819,16 @@
         if (existing) {
           if (mergeExisting) {
             if (it.hasStatus) existing.status = it.status;
+            if (it.favorite) existing.favorite = true;
             if (it.author && !existing.author) existing.author = it.author;
             if (it.totalPages > 0 && !existing.totalPages) existing.totalPages = it.totalPages;
             if (it.rating > 0 && !existing.rating) existing.rating = it.rating;
             if (it.isbn && !existing.isbn) existing.isbn = it.isbn;
             if (it.genre && !existing.genre) existing.genre = it.genre;
             if (it.coverUrl && !existing.coverUrl) existing.coverUrl = it.coverUrl;
+            if (it.startDate && !existing.startDate) existing.startDate = it.startDate;
             if (it.finishDate && !existing.finishDate) existing.finishDate = it.finishDate;
+            if (it.notes && !existing.notes) existing.notes = it.notes;
             if (existing.status === 'Lido') {
               existing.progressPercent = 100;
               if (existing.totalPages > 0) existing.currentPage = existing.totalPages;
@@ -4033,12 +4840,15 @@
             title: it.title,
             author: it.author,
             status: it.status,
+            favorite: Boolean(it.favorite),
             totalPages: it.totalPages,
             rating: it.rating,
             isbn: it.isbn,
             coverUrl: it.coverUrl,
             genre: it.genre,
-            finishDate: it.finishDate || (it.status === 'Lido' ? '' : '')
+            startDate: it.startDate || '',
+            finishDate: it.finishDate || '',
+            notes: it.notes || ''
           }));
           added++;
         }
@@ -4068,14 +4878,9 @@
         else if (mq.addListener) mq.addListener(onChange);
       }
 
-      document.addEventListener('click', e => {
-        const wrap = document.getElementById('header-more-wrap');
-        if (wrap && !wrap.contains(e.target)) toggleHeaderMenu(false);
-      });
-
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
-          toggleHeaderMenu(false);
+          closeCoverPickerModal();
           closeBookModal();
           closeAppThemeModal();
           closeSessionModal();
