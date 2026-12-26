@@ -183,12 +183,35 @@
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <select id="mood-filter" onchange="setMoodFilter(this.value)" class="bg-paper border border-borderwarm rounded-xl px-3 py-1.5 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40 max-w-[210px] sm:max-w-none"></select>
+            <button type="button" onclick="openBatchCoversModal()" title="Buscar capas na internet para os livros sem capa" class="inline-flex items-center gap-1 bg-paper hover:bg-sage-light/70 border border-borderwarm text-charcoal px-2.5 py-1.5 rounded-xl text-xs font-semibold transition">
+              <i data-lucide="image" class="w-3.5 h-3.5 text-sage"></i>
+              <span class="hidden sm:inline">Buscar capas</span>
+            </button>
             <button type="button" onclick="openEvalConfigModal()" title="Personalizar categorias e frases de avaliação" class="inline-flex items-center gap-1 bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal px-2.5 py-1.5 rounded-xl text-xs font-semibold transition">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-terracotta"></i>
               <span class="hidden sm:inline">Personalizar</span>
             </button>
             <span id="books-count-label" class="text-xs text-muted font-medium shrink-0">0 livros</span>
           </div>
+        </div>
+      </div>
+
+      <!-- Missing Covers Quick Banner -->
+      <div id="missing-covers-banner" class="hidden bg-sage-light/60 border border-sage/25 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 text-xs text-charcoal">
+          <div class="w-8 h-8 rounded-xl bg-paper border border-sage/25 text-sage flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <p id="missing-covers-text" class="font-medium"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openBatchCoversModal()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-sage hover:bg-sage/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
+            <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+            <span>Buscar capas agora</span>
+          </button>
+          <button type="button" onclick="dismissMissingCoversBanner()" title="Ocultar aviso" class="p-2 rounded-xl text-muted hover:text-charcoal hover:bg-paper/70 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
       </div>
 
@@ -388,7 +411,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
             <label for="book-genre" class="block text-xs font-semibold text-charcoal mb-1">Gênero</label>
             <select id="book-genre" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40">
@@ -402,6 +425,10 @@
               <option value="Terror">Terror</option>
               <option value="Outro">Outro</option>
             </select>
+          </div>
+          <div>
+            <label for="book-isbn" class="block text-xs font-semibold text-charcoal mb-1">ISBN (capa exata)</label>
+            <input id="book-isbn" type="text" placeholder="Ex.: 8579800242" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
           </div>
           <div>
             <label for="book-start" class="block text-xs font-semibold text-charcoal mb-1">Início</label>
@@ -442,6 +469,7 @@
             <label for="book-stamp" class="block text-xs font-semibold text-charcoal mb-1">Carimbo / Selo divertido</label>
             <select id="book-stamp" class="w-full bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40">
               <option value="Nenhum">Nenhum</option>
+              <option value="Favorito">Favorito</option>
               <option value="Li em 1 sentada">Li em 1 sentada</option>
               <option value="Ressaca literária">Ressaca literária</option>
               <option value="Abandonei sem culpa">Abandonei sem culpa</option>
@@ -450,18 +478,28 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-charcoal mb-1">Capa do livro (opcional)</label>
+            <label class="block text-xs font-semibold text-charcoal mb-1">Capa do livro</label>
             <div class="flex items-center gap-2">
-              <label class="flex-1 cursor-pointer inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-dashed border-borderwarm rounded-xl px-3 py-2.5 text-xs font-semibold text-charcoal transition">
-                <i data-lucide="image-plus" class="w-4 h-4 text-terracotta"></i>
-                <span id="cover-upload-label">Enviar capa</span>
-                <input id="book-cover-input" type="file" accept="image/*" onchange="handleCoverUpload(event)" class="hidden" />
-              </label>
-              <button type="button" id="clear-cover-btn" onclick="clearCoverUpload()" class="hidden p-2.5 rounded-xl border border-borderwarm text-muted hover:text-terracotta hover:bg-terracotta/10 transition" title="Remover capa">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
+              <div id="form-cover-preview" class="w-10 h-14 rounded-lg border border-dashed border-borderwarm bg-cream flex items-center justify-center overflow-hidden shrink-0">
+                <i data-lucide="book" class="w-4 h-4 text-muted/60"></i>
+              </div>
+              <div class="flex-1 flex flex-wrap gap-1.5 min-w-0">
+                <button type="button" onclick="openCoverModalForForm()" class="flex-1 inline-flex items-center justify-center gap-1 bg-sage-light hover:bg-sage/20 border border-sage/30 text-sage rounded-xl px-2.5 py-2 text-[11px] font-semibold transition">
+                  <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                  <span>Buscar / Sugerir</span>
+                </button>
+                <label class="flex-1 cursor-pointer inline-flex items-center justify-center gap-1 bg-cream hover:bg-borderwarm/40 border border-borderwarm rounded-xl px-2.5 py-2 text-[11px] font-semibold text-charcoal transition">
+                  <i data-lucide="image-plus" class="w-3.5 h-3.5 text-terracotta"></i>
+                  <span id="cover-upload-label">Enviar</span>
+                  <input id="book-cover-input" type="file" accept="image/*" onchange="handleCoverUpload(event)" class="hidden" />
+                </label>
+                <button type="button" id="clear-cover-btn" onclick="clearCoverUpload()" class="hidden p-2 rounded-xl border border-borderwarm text-muted hover:text-terracotta hover:bg-terracotta/10 transition" title="Remover capa">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
             </div>
             <input type="hidden" id="book-cover-data" />
+            <input type="hidden" id="book-cover-url" />
           </div>
         </div>
 
@@ -804,6 +842,136 @@ function doPost(e) {
     </div>
   </div>
 
+  <!-- ==================== MODAL: SUGESTÃO & BUSCA DE CAPAS ==================== -->
+  <div id="cover-modal" onclick="if(event.target===this) closeCoverModal()" class="hidden fixed inset-0 z-[50] bg-charcoal/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-paper w-full sm:max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl border border-borderwarm shadow-2xl flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-borderwarm flex items-center justify-between bg-cream/60 shrink-0">
+        <div class="min-w-0">
+          <h2 class="font-serif text-lg font-bold text-charcoal truncate">Capa do Livro</h2>
+          <p id="cover-modal-subtitle" class="text-[11px] text-muted truncate">Busque na internet, cole um link ou gere uma capa editorial.</p>
+        </div>
+        <button type="button" onclick="closeCoverModal()" class="p-1.5 rounded-lg text-muted hover:text-charcoal hover:bg-borderwarm/50 transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="px-5 pt-3 shrink-0">
+        <div class="grid grid-cols-3 gap-1.5 bg-cream p-1 rounded-xl border border-borderwarm">
+          <button type="button" id="cov-tab-internet" onclick="switchCoverTab('internet')" class="py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition bg-paper text-charcoal shadow-sm">Buscar online</button>
+          <button type="button" id="cov-tab-editorial" onclick="switchCoverTab('editorial')" class="py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition text-muted hover:text-charcoal">Sugestões prontas</button>
+          <button type="button" id="cov-tab-upload" onclick="switchCoverTab('upload')" class="py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition text-muted hover:text-charcoal">Link / Arquivo</button>
+        </div>
+      </div>
+
+      <!-- Tab: Internet Search -->
+      <div id="cov-view-internet" class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="cover-search-query" type="search" placeholder="Título e autor(a)..." onkeydown="if(event.key==='Enter'){event.preventDefault(); searchCoverSuggestionsOnline();}" class="flex-1 bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          <input id="cover-search-isbn" type="text" placeholder="ISBN (opcional)" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchCoverSuggestionsOnline();}" class="sm:w-36 bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          <button type="button" id="cover-search-btn" onclick="searchCoverSuggestionsOnline()" class="inline-flex items-center justify-center gap-1.5 bg-sage hover:bg-sage/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm shrink-0">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Procurar</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <p id="cover-search-status" class="text-[11px] text-muted">Consultamos BrasilAPI (ISBN), Open Library, Apple Books BR e Google Books.</p>
+          <a id="cover-google-images-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta hover:underline">
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+            <span>Abrir no Google Imagens</span>
+          </a>
+        </div>
+
+        <div id="cover-results-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Tab: Editorial Canvas Covers -->
+      <div id="cov-view-editorial" class="hidden p-5 overflow-y-auto space-y-3 flex-1">
+        <p class="text-xs text-muted">Capas minimalistas geradas na hora — funcionam offline e saem em alta qualidade no <strong>PNG do Story</strong>.</p>
+        <div id="cover-editorial-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Tab: Direct URL / File Upload -->
+      <div id="cov-view-upload" class="hidden p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="space-y-2">
+          <label for="cover-direct-url" class="block text-xs font-semibold text-charcoal">Colar URL direta de imagem da capa</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="cover-direct-url" type="url" placeholder="https://exemplo.com/capa.jpg" class="flex-1 bg-cream border border-borderwarm rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            <button type="button" onclick="applyDirectCoverUrl()" class="inline-flex items-center justify-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shrink-0">
+              <span>Usar URL</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-muted">Dica: se a imagem vier de um site que bloqueia CORS (como Amazon), ela aparece na estante; para entrar também no PNG do Story, salve no dispositivo e envie abaixo.</p>
+        </div>
+
+        <hr class="border-borderwarm" />
+
+        <div class="space-y-2">
+          <p class="text-xs font-semibold text-charcoal">Enviar imagem do celular ou computador</p>
+          <label class="cursor-pointer w-full inline-flex items-center justify-center gap-2 bg-cream hover:bg-borderwarm/40 border border-dashed border-borderwarm rounded-2xl py-6 px-4 text-xs font-semibold text-charcoal transition">
+            <i data-lucide="image-plus" class="w-5 h-5 text-terracotta"></i>
+            <span>Escolher foto da capa (JPG, PNG ou WebP)</span>
+            <input type="file" accept="image/*" onchange="handleCoverModalFileUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="pt-1 flex justify-end">
+          <button type="button" onclick="removeCoverFromModal()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-terracotta hover:bg-terracotta/10 px-3 py-2 rounded-xl transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Remover capa atual</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BUSCAR CAPAS EM LOTE ==================== -->
+  <div id="batch-covers-modal" onclick="if(event.target===this && !batchCoverRunning) closeBatchCoversModal()" class="hidden fixed inset-0 z-[50] bg-charcoal/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-paper w-full sm:max-w-lg max-h-[90vh] rounded-t-3xl sm:rounded-3xl border border-borderwarm shadow-2xl flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-borderwarm flex items-center justify-between bg-cream/60 shrink-0">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-charcoal">Buscar Capas na Internet</h2>
+          <p class="text-[11px] text-muted">Preenche automaticamente as capas dos livros sem imagem.</p>
+        </div>
+        <button type="button" onclick="closeBatchCoversModal()" class="p-1.5 rounded-lg text-muted hover:text-charcoal hover:bg-borderwarm/50 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="bg-cream border border-borderwarm rounded-2xl p-3.5 text-xs text-muted space-y-1.5">
+          <p id="batch-covers-summary" class="font-semibold text-charcoal"></p>
+          <p class="text-[11px] leading-relaxed">Para cada livro, consultamos primeiro o <strong>ISBN</strong> (BrasilAPI e Open Library) e depois <strong>Apple Books BR</strong> e <strong>Google Books</strong>. Se o ambiente bloquear CORS, a capa ainda aparece nos cards da estante!</p>
+        </div>
+
+        <label class="flex items-start gap-2.5 text-xs text-charcoal cursor-pointer select-none">
+          <input id="batch-covers-fallback-editorial" type="checkbox" class="mt-0.5 rounded border-borderwarm text-terracotta focus:ring-terracotta/40" />
+          <span>Se não encontrar capa na internet, criar automaticamente uma <strong>capa editorial estilizada</strong> (com título e autor).</span>
+        </label>
+
+        <div id="batch-covers-progress-wrap" class="hidden space-y-2">
+          <div class="flex justify-between text-xs font-semibold">
+            <span id="batch-covers-progress-label" class="text-charcoal truncate pr-2">Preparando...</span>
+            <span id="batch-covers-progress-count" class="text-terracotta shrink-0">0/0</span>
+          </div>
+          <div class="w-full h-2.5 bg-cream rounded-full overflow-hidden border border-borderwarm/70">
+            <div id="batch-covers-progress-bar" class="h-full bg-sage rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <div id="batch-covers-log" class="max-h-44 overflow-y-auto space-y-1 pr-1 pt-1 text-[11px]"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-4 border-t border-borderwarm flex gap-2 bg-cream/40 shrink-0">
+        <button type="button" id="batch-covers-cancel-btn" onclick="handleBatchCoversCancel()" class="flex-1 py-2.5 rounded-xl border border-borderwarm text-sm font-semibold text-muted hover:bg-cream transition">Fechar</button>
+        <button type="button" id="batch-covers-start-btn" onclick="startBatchCoverSearch()" class="flex-1 py-2.5 rounded-xl bg-sage hover:bg-sage/90 text-white text-sm font-semibold shadow-sm transition inline-flex items-center justify-center gap-1.5">
+          <i data-lucide="globe" class="w-4 h-4"></i>
+          <span>Iniciar busca</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ==================== STATE & CONSTANTS ====================
     const STORAGE_KEY_BOOKS = 'meu_diario_leitura_books_v1';
@@ -811,36 +979,27 @@ function doPost(e) {
     const STORAGE_KEY_GOAL = 'meu_diario_leitura_goal_v1';
     const STORAGE_KEY_SHEETS_URL = 'meu_diario_leitura_sheets_url_v1';
     const STORAGE_KEY_EVAL = 'meu_diario_leitura_eval_v1';
+    const STORAGE_KEY_SKOOB_SEED = 'meu_diario_leitura_skoob_37_v1';
 
-    const EVAL_PRESETS = {
-      humor: {
-        label: 'Humor Sincerão',
-        moodTitle: 'Estado emocional',
-        moodOptions: ['Paz interior', 'Surto controlado', 'Destruiu meu psicológico', 'Li passando raiva'],
-        verdictTitle: 'Veredito honesto',
-        verdictOptions: ['Larga tudo e lê isso', 'Deu pro gasto', 'Só pelo hype mesmo', 'Devolvam minhas horas']
-      },
-      classico: {
-        label: 'Clássico Editorial',
-        moodTitle: 'Vibe da leitura',
-        moodOptions: ['Leve e gostosa', 'Me fez pensar demais', 'Chorei igual criança', 'Tensão do início ao fim'],
-        verdictTitle: 'Vale a pena?',
-        verdictOptions: ['Favoritado da vida!', 'Bom, mas sem exagero', 'Leia por conta e risco', 'Não rolou comigo']
-      },
-      booktok: {
-        label: 'Dramático / Booktok',
-        moodTitle: 'Nível de impacto',
-        moodOptions: ['Quentinho no coração', 'Frio na barriga', 'Preciso de terapia', 'Curou a ressaca'],
-        verdictTitle: 'Indicação final',
-        verdictOptions: ['Virou obsessão', 'Emprestaria pros amigos', 'Bom pro ônibus', 'Abandonei em paz']
-      },
-      minimal: {
-        label: 'Direto ao Ponto',
-        moodTitle: 'Ritmo & clima',
-        moodOptions: ['Fluido', 'Denso', 'Viciante', 'Arrastado'],
-        verdictTitle: 'Recomendação',
-        verdictOptions: ['Recomendo muito', 'Com ressalvas', 'Indiferente', 'Não recomendo']
-      }
+    const EDITORIAL_COVER_STYLES = [
+      { id: 'terracota', name: 'Terracota', bg1: '#C85A32', bg2: '#8F381B', border: '#F6DFD2', text: '#FFFDF9', sub: '#F6DFD2', accent: '#E8B04B' },
+      { id: 'salvia', name: 'Sálvia', bg1: '#5A7A68', bg2: '#3B5446', border: '#DCE8E0', text: '#FFFDF9', sub: '#DCE8E0', accent: '#E8C670' },
+      { id: 'noturno', name: 'Noturno', bg1: '#232830', bg2: '#13161B', border: '#6A7582', text: '#FAF7F2', sub: '#C4CDD6', accent: '#EAB84E' },
+      { id: 'creme', name: 'Creme', bg1: '#FAF7F2', bg2: '#EDE3D4', border: '#C85A32', text: '#2C2A29', sub: '#6E655B', accent: '#C85A32' },
+      { id: 'mostarda', name: 'Mostarda', bg1: '#D9A036', bg2: '#B07B1E', border: '#FFF6DE', text: '#241B0D', sub: '#4E3916', accent: '#FFF6DE' },
+      { id: 'vinho', name: 'Vinho', bg1: '#6E2E3E', bg2: '#421A24', border: '#E8C9A6', text: '#FFF8F1', sub: '#EBD3C4', accent: '#E8C9A6' }
+    ];
+
+    const GENRE_COVER_COLORS = {
+      'Ficção': { bg: '#C85A32', fg: '#FFFDF9' },
+      'Romance': { bg: '#B85D78', fg: '#FFFDF9' },
+      'Suspense': { bg: '#2C3138', fg: '#F4F1EC' },
+      'Fantasia': { bg: '#5A7A68', fg: '#FFFDF9' },
+      'Sci-Fi': { bg: '#3E5C76', fg: '#F4F7FA' },
+      'Não-ficção': { bg: '#B38025', fg: '#FFFDF9' },
+      'Biografia': { bg: '#7A6454', fg: '#FFFDF9' },
+      'Terror': { bg: '#421A24', fg: '#FFF8F1' },
+      'Outro': { bg: '#7A7269', fg: '#FFFDF9' }
     };
 
     const CURATED_BOOKS = [
@@ -937,6 +1096,37 @@ function doPost(e) {
       }
     };
 
+    const EVAL_PRESETS = {
+      humor: {
+        label: 'Humor & Surto',
+        moodTitle: 'Estado emocional',
+        moodOptions: ['Devorei em silêncio', 'Me destruiu emocionalmente', 'Li rindo igual boba', 'Surto coletivo', 'Me deu ressaca'],
+        verdictTitle: 'Veredito honesto',
+        verdictOptions: ['Favorito da vida', 'Recomendo demais', 'Bom, mas esperava mais', 'Morno / esquecível', 'Indignada que li isso']
+      },
+      literario: {
+        label: 'Clássico & Editorial',
+        moodTitle: 'Impressão de leitura',
+        moodOptions: ['Envolvente', 'Poético e sensível', 'Tenso e instigante', 'Leve e confortável', 'Denso e reflexivo'],
+        verdictTitle: 'Veredito',
+        verdictOptions: ['Obra-prima', 'Excelente leitura', 'Boa experiência', 'Mediano', 'Não funcionou']
+      },
+      rapido: {
+        label: 'Direto ao ponto',
+        moodTitle: 'Ritmo',
+        moodOptions: ['Li de uma sentada', 'Ritmo ótimo', 'Fluido', 'Um pouco arrastado', 'Bem lento'],
+        verdictTitle: 'Recomendação',
+        verdictOptions: ['Leitura obrigatória', 'Vale muito a pena', 'Vale conferir', 'Só se sobrar tempo', 'Passo longe']
+      },
+      sincero: {
+        label: 'Sem filtro',
+        moodTitle: 'Reação real',
+        moodOptions: ['Não consegui parar', 'Chorei sem dignidade', 'Quase joguei na parede', 'Passei raiva boa', 'Dormi lendo'],
+        verdictTitle: 'Nota da alma',
+        verdictOptions: ['Virou personalidade', 'Salvo no coração', 'Foi divertido', 'Esqueço amanhã', 'Quero meu tempo de volta']
+      }
+    };
+
     let books = [];
     let checkins = [];
     let annualGoal = 12;
@@ -955,6 +1145,11 @@ function doPost(e) {
     let catalogTab = 'browse';
     let pendingCSVBooks = [];
     let pendingCSVSource = '';
+    let coverModalTarget = null;
+    let coverSearchResults = [];
+    let batchCoverRunning = false;
+    let batchCoverCancelRequested = false;
+    let missingBannerDismissed = false;
 
     function cloneEvalConfig(cfg) {
       return {
@@ -983,7 +1178,19 @@ function doPost(e) {
         const parsedCheckins = rawCheckins ? JSON.parse(rawCheckins) : null;
         books = Array.isArray(parsedBooks) ? parsedBooks : getSeedBooks();
         checkins = Array.isArray(parsedCheckins) ? parsedCheckins : [getTodayISO()];
-        if (!rawBooks) saveData();
+
+        // One-time migration: replace old 3 demo seed books with the user's 37 Skoob books
+        if (!localStorage.getItem(STORAGE_KEY_SKOOB_SEED)) {
+          const demoIds = new Set(['seed-torto-arado', 'seed-1', 'seed-2']);
+          const customBooks = books.filter(b => b && !demoIds.has(b.id));
+          const existingKeys = new Set(customBooks.map(b => `${normalizeKey(b.title)}|${normalizeKey(b.author)}`));
+          const skoobSeed = getSeedBooks().filter(sb => !existingKeys.has(`${normalizeKey(sb.title)}|${normalizeKey(sb.author)}`));
+          books = [...customBooks, ...skoobSeed];
+          localStorage.setItem(STORAGE_KEY_SKOOB_SEED, '1');
+          saveData();
+        } else if (!rawBooks) {
+          saveData();
+        }
       } catch (e) {
         books = getSeedBooks();
         checkins = [getTodayISO()];
@@ -1003,74 +1210,72 @@ function doPost(e) {
     }
 
     function getSeedBooks() {
-      const today = new Date();
-      const y = today.getFullYear();
-      const m = String(today.getMonth() + 1).padStart(2, '0');
-      return [
-        {
-          id: 'seed-torto-arado',
-          title: 'Torto Arado',
-          author: 'Itamar Vieira Junior',
-          genre: 'Ficção',
-          status: 'Lendo',
-          rating: 5,
-          surto: 'Destruiu meu psicológico',
-          veredito: 'Larga tudo e lê isso',
-          stamp: 'Me destruiu',
-          summary: 'A história de Bibiana e Belonísia prende do início ao fim com uma força absurda.',
-          pages: 264,
-          currentPage: 168,
-          days: 6,
-          startDate: `${y}-${m}-18`,
-          finishDate: '',
-          coverData: ''
-        },
-        {
-          id: 'seed-1',
-          title: 'A Biblioteca da Meia-Noite',
-          author: 'Matt Haig',
-          genre: 'Ficção',
-          status: 'Lido',
-          rating: 5,
-          surto: 'Paz interior',
-          veredito: 'Larga tudo e lê isso',
-          stamp: 'Confortinho',
-          summary: 'Crise existencial com final quentinho no coração e vontade de abraçar a vida.',
-          pages: 308,
-          currentPage: 308,
-          days: 5,
-          startDate: `${y}-${m}-02`,
-          finishDate: `${y}-${m}-07`,
-          coverData: ''
-        },
-        {
-          id: 'seed-2',
-          title: 'A Paciente Silenciosa',
-          author: 'Alex Michaelides',
-          genre: 'Suspense',
-          status: 'Lido',
-          rating: 4,
-          surto: 'Surto controlado',
-          veredito: 'Só pelo hype mesmo',
-          stamp: 'Li em 1 sentada',
-          summary: 'Aquele plot twist que me fez encarar a parede em silêncio por 10 minutos.',
-          pages: 364,
-          currentPage: 364,
-          days: 4,
-          startDate: `${y}-${m}-10`,
-          finishDate: `${y}-${m}-14`,
-          coverData: ''
-        }
+      const skoobEntries = [
+        // Lendo agora
+        { id: 'skoob-25', title: 'O Castelo Animado', author: 'Diana Wynne Jones', isbn: '655587208X', genre: 'Fantasia', status: 'Lendo', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-35', title: 'Sem você não é verão', author: 'Jenny Han', isbn: '8551004468', genre: 'Romance', status: 'Lendo', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-36', title: 'Três', author: 'Valérie Perrin', isbn: '6555606649', genre: 'Ficção', status: 'Lendo', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+
+        // Lidos com data mais recente primeiro
+        { id: 'skoob-31', title: 'O segredo da empregada', author: 'Freida McFadden', isbn: 'B0CNBF741F', genre: 'Suspense', status: 'Lido', rating: 5, finishDate: '2025-02-12', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-03', title: 'A empregada', author: 'Freida McFadden', isbn: '6555655062', genre: 'Suspense', status: 'Lido', rating: 5, finishDate: '2025-02-09', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-09', title: 'Água para Elefantes', author: 'Sara Gruen', isbn: '8599296159', genre: 'Romance', status: 'Lido', rating: 5, finishDate: '2025-02-08', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-24', title: 'Jogos Vorazes', author: 'Suzanne Collins', isbn: '8579800242', genre: 'Sci-Fi', status: 'Lido', rating: 5, finishDate: '2025-02-08', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-15', title: 'Destrua Este Diário', author: 'Keri Smith', isbn: '8580574161', genre: 'Outro', status: 'Lido', rating: 5, finishDate: '2020-03-18', stamp: 'Nenhum', summary: '' },
+
+        // Demais lidos
+        { id: 'skoob-08', title: 'A Última Música', author: 'Nicholas Sparks', isbn: '8563219073', genre: 'Romance', status: 'Lido', rating: 5, finishDate: '', stamp: 'Favorito', summary: '' },
+        { id: 'skoob-27', title: 'O Herói Perdido', author: 'Rick Riordan', isbn: '8580570085', genre: 'Fantasia', status: 'Lido', rating: 5, finishDate: '', stamp: 'Favorito', summary: '' },
+        { id: 'skoob-07', title: 'A paciente silenciosa', author: 'Alex Michaelides', isbn: '8501116432', genre: 'Suspense', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: 'Nota original no Skoob: 4,5/5.' },
+        { id: 'skoob-01', title: 'A Cabana', author: 'William P. Young', isbn: '8599296361', genre: 'Ficção', status: 'Lido', rating: 4, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-02', title: 'A culpa é das estrelas', author: 'John Green', isbn: '8580573807', genre: 'Romance', status: 'Lido', rating: 4, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-05', title: 'A Garota Que Eu Quero', author: 'Markus Zusak', isbn: '8580573734', genre: 'Ficção', status: 'Lido', rating: 4, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-06', title: 'A Menina que Roubava Livros', author: 'Markus Zusak', isbn: '8598078379', genre: 'Ficção', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-11', title: 'As Vantagens de Ser Invisível', author: 'Stephen Chbosky', isbn: '8532522335', genre: 'Ficção', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-12', title: 'Cidades de Papel', author: 'John Green', isbn: '8580573742', genre: 'Romance', status: 'Lido', rating: 3, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-14', title: 'De Volta à Cabana', author: 'C. Baxter Kruger', isbn: '8575426982', genre: 'Não-ficção', status: 'Lido', rating: 4, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-16', title: 'Em Chamas', author: 'Suzanne Collins', isbn: '8579800641', genre: 'Sci-Fi', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-17', title: 'Extraordinário', author: 'R. J. Palacio', isbn: '8580573017', genre: 'Ficção', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-19', title: 'Fortaleza Digital', author: 'Dan Brown', isbn: '8575421611', genre: 'Suspense', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-21', title: 'Heartstopper (Vol. 4)', author: 'Alice Oseman', isbn: '144495279X', genre: 'Romance', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-22', title: 'Heartstopper (Vol. 2)', author: 'Alice Oseman', isbn: '1444951408', genre: 'Romance', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-23', title: 'Heartstopper (Vol. 1)', author: 'Alice Oseman', isbn: '152722533X', genre: 'Romance', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-28', title: 'O Lado Bom da Vida', author: 'Matthew Quick', isbn: '8580572770', genre: 'Romance', status: 'Lido', rating: 4, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-30', title: 'O menino do pijama listrado', author: 'John Boyne', isbn: '853591112X', genre: 'Ficção', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-32', title: 'O Teorema Katherine', author: 'John Green', isbn: '8580573157', genre: 'Romance', status: 'Lido', rating: 4, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-33', title: 'O verão que mudou minha vida', author: 'Jenny Han', isbn: '8551004441', genre: 'Romance', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-34', title: 'Querido John', author: 'Nicholas Sparks', isbn: '8563219022', genre: 'Romance', status: 'Lido', rating: 4, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-37', title: 'Um Homem de Sorte', author: 'Nicholas Sparks', isbn: '8563219138', genre: 'Romance', status: 'Lido', rating: 5, finishDate: '', stamp: 'Nenhum', summary: '' },
+
+        // Quero ler
+        { id: 'skoob-10', title: 'As Crônicas de Nárnia', author: 'C. S. Lewis', isbn: '857827069X', genre: 'Fantasia', status: 'Quero ler', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-13', title: 'Correr ou Morrer', author: 'James Dashner', isbn: '857683247X', genre: 'Sci-Fi', status: 'Quero ler', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-18', title: 'Fique comigo', author: 'Ayòbámi Adébáyò', isbn: '8595083207', genre: 'Ficção', status: 'Quero ler', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-20', title: 'Harry Potter e a câmara secreta', author: 'J.K. Rowling', isbn: '853251166X', genre: 'Fantasia', status: 'Quero ler', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+
+        // Abandonados
+        { id: 'skoob-04', title: 'A Esperança', author: 'Suzanne Collins', isbn: '8579800862', genre: 'Sci-Fi', status: 'Abandonado', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-26', title: 'O Código Da Vinci', author: 'Dan Brown', isbn: '8575421131', genre: 'Suspense', status: 'Abandonado', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' },
+        { id: 'skoob-29', title: 'O Livro do Amor - Vol. 1', author: 'Regina Navarro Lins', isbn: '8576843404', genre: 'Não-ficção', status: 'Abandonado', rating: 0, finishDate: '', stamp: 'Nenhum', summary: '' }
       ];
+
+      return skoobEntries.map(b => ({
+        ...b,
+        pages: 0,
+        currentPage: 0,
+        days: 0,
+        startDate: '',
+        surto: '',
+        veredito: '',
+        coverData: '',
+        coverUrl: ''
+      }));
     }
 
     // ==================== HELPERS ====================
     function getTodayISO() {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
 
     function offsetDateISO(iso, deltaDays) {
@@ -1390,9 +1595,31 @@ function doPost(e) {
           </div>
         ` : '';
 
-        const coverThumb = book.coverData
-          ? `<img src="${escapeHTML(book.coverData)}" alt="Capa" class="w-12 h-16 object-cover rounded-lg border border-borderwarm shrink-0" />`
-          : '';
+        const coverSrc = book.coverData || book.coverUrl || '';
+        const genrePal = GENRE_COVER_COLORS[book.genre] || GENRE_COVER_COLORS.Outro;
+        const initials = String(book.title || 'L').trim().slice(0, 2).toUpperCase();
+        const coverThumb = coverSrc
+          ? `<button type="button" onclick="openCoverModalForBook('${safeId}')" title="Trocar capa" class="w-12 h-16 rounded-lg border border-borderwarm overflow-hidden shrink-0 hover:opacity-90 transition relative group">
+               <img src="${escapeHTML(coverSrc)}" alt="Capa de ${escapeHTML(book.title)}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover" />
+               <div class="hidden w-full h-full flex flex-col items-center justify-center text-[10px] font-bold" style="background:${genrePal.bg};color:${genrePal.fg}">
+                 <span>${escapeHTML(initials)}</span>
+                 <span class="text-[8px] opacity-80 mt-0.5">+ Capa</span>
+               </div>
+             </button>`
+          : `<button type="button" onclick="openCoverModalForBook('${safeId}')" title="Procurar ou criar capa" class="w-12 h-16 rounded-lg border border-dashed border-borderwarm flex flex-col items-center justify-center shrink-0 hover:scale-[1.03] transition shadow-sm px-1 text-center" style="background:${genrePal.bg};color:${genrePal.fg}">
+               <i data-lucide="image-plus" class="w-3.5 h-3.5 opacity-90 mb-0.5"></i>
+               <span class="text-[9px] font-bold leading-tight opacity-95">Capa</span>
+             </button>`;
+
+        const evalHTML = (book.surto || book.veredito)
+          ? `<div class="text-xs space-y-1">
+               ${book.surto ? `<p><span class="font-semibold text-charcoal">${escapeHTML(evalConfig.moodTitle)}:</span> <span class="text-muted">${escapeHTML(book.surto)}</span></p>` : ''}
+               ${book.veredito ? `<p><span class="font-semibold text-charcoal">${escapeHTML(evalConfig.verdictTitle)}:</span> <span class="text-muted">${escapeHTML(book.veredito)}</span></p>` : ''}
+             </div>`
+          : `<button type="button" onclick="openBookModal('${safeId}')" class="text-[11px] font-semibold text-muted hover:text-terracotta inline-flex items-center gap-1 transition">
+               <i data-lucide="sparkles" class="w-3 h-3"></i>
+               <span>Adicionar humor e veredito</span>
+             </button>`;
 
         return `
           <article class="bg-paper border border-borderwarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3 hover:border-terracotta/40 transition">
@@ -1424,10 +1651,7 @@ function doPost(e) {
 
               ${progressHTML}
 
-              <div class="text-xs space-y-1">
-                <p><span class="font-semibold text-charcoal">${escapeHTML(evalConfig.moodTitle)}:</span> <span class="text-muted">${escapeHTML(book.surto)}</span></p>
-                <p><span class="font-semibold text-charcoal">${escapeHTML(evalConfig.verdictTitle)}:</span> <span class="text-muted">${escapeHTML(book.veredito)}</span></p>
-              </div>
+              ${evalHTML}
 
               ${book.summary ? `<p class="text-xs text-charcoal/80 bg-cream rounded-xl p-2.5 border border-borderwarm/70 italic">"${escapeHTML(book.summary)}"</p>` : ''}
             </div>
@@ -1443,10 +1667,28 @@ function doPost(e) {
         `;
       }).join('');
 
+      updateMissingCoversBanner();
       safeIcons();
     }
 
     // ==================== ADD / EDIT MODAL ====================
+    function updateFormCoverPreview(dataUrl, remoteUrl) {
+      const box = document.getElementById('form-cover-preview');
+      const lbl = document.getElementById('cover-upload-label');
+      const btn = document.getElementById('clear-cover-btn');
+      const src = dataUrl || remoteUrl || '';
+      if (src) {
+        if (box) box.innerHTML = `<img src="${escapeHTML(src)}" alt="Capa" onerror="this.style.display='none'" class="w-full h-full object-cover" />`;
+        if (lbl) lbl.textContent = 'Trocar';
+        if (btn) btn.classList.remove('hidden');
+      } else {
+        if (box) box.innerHTML = '<i data-lucide="book" class="w-4 h-4 text-muted/60"></i>';
+        if (lbl) lbl.textContent = 'Enviar';
+        if (btn) btn.classList.add('hidden');
+      }
+      safeIcons();
+    }
+
     function handleCoverUpload(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -1454,18 +1696,17 @@ function doPost(e) {
       reader.onload = function(evt) {
         const img = new Image();
         img.onload = function() {
-          const maxW = 420;
+          const maxW = 300;
           const scale = Math.min(1, maxW / img.width);
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.74);
           document.getElementById('book-cover-data').value = dataUrl;
-          document.getElementById('cover-upload-label').textContent = 'Capa carregada ✓';
-          document.getElementById('clear-cover-btn').classList.remove('hidden');
-          safeIcons();
+          document.getElementById('book-cover-url').value = '';
+          updateFormCoverPreview(dataUrl, '');
         };
         img.onerror = function() {
           showToast('Não foi possível ler a imagem da capa.', 'error');
@@ -1481,12 +1722,11 @@ function doPost(e) {
     function clearCoverUpload() {
       const input = document.getElementById('book-cover-input');
       const data = document.getElementById('book-cover-data');
-      const lbl = document.getElementById('cover-upload-label');
-      const btn = document.getElementById('clear-cover-btn');
+      const urlEl = document.getElementById('book-cover-url');
       if (input) input.value = '';
       if (data) data.value = '';
-      if (lbl) lbl.textContent = 'Enviar capa';
-      if (btn) btn.classList.add('hidden');
+      if (urlEl) urlEl.value = '';
+      updateFormCoverPreview('', '');
     }
 
     function renderFormEvalOptions(selectedSurto = '', selectedVeredito = '') {
@@ -1540,6 +1780,7 @@ function doPost(e) {
         document.getElementById('book-title').value = b.title || '';
         document.getElementById('book-author').value = b.author || '';
         document.getElementById('book-genre').value = b.genre || 'Ficção';
+        document.getElementById('book-isbn').value = b.isbn || '';
         document.getElementById('book-status').value = b.status || 'Lido';
         document.getElementById('book-current-page').value = b.currentPage || '';
         document.getElementById('book-pages').value = b.pages || '';
@@ -1548,15 +1789,16 @@ function doPost(e) {
         document.getElementById('book-start').value = b.startDate || '';
         document.getElementById('book-finish').value = b.finishDate || '';
         document.getElementById('book-summary').value = b.summary || '';
-        if (b.coverData) {
-          document.getElementById('book-cover-data').value = b.coverData;
-          document.getElementById('cover-upload-label').textContent = 'Capa carregada ✓';
-          document.getElementById('clear-cover-btn').classList.remove('hidden');
+        if (b.coverData || b.coverUrl) {
+          document.getElementById('book-cover-data').value = b.coverData || '';
+          document.getElementById('book-cover-url').value = b.coverUrl || '';
+          updateFormCoverPreview(b.coverData || '', b.coverUrl || '');
         }
         setFormRating(b.rating || 5);
         renderFormEvalOptions(b.surto || '', b.veredito || '');
       } else {
         document.getElementById('modal-title').textContent = 'Adicionar Livro';
+        document.getElementById('book-isbn').value = '';
         document.getElementById('book-finish').value = getTodayISO();
         setFormRating(5);
         renderFormEvalOptions();
@@ -1589,12 +1831,14 @@ function doPost(e) {
         title: document.getElementById('book-title').value.trim(),
         author: document.getElementById('book-author').value.trim(),
         genre: document.getElementById('book-genre').value,
+        isbn: (document.getElementById('book-isbn').value || '').trim(),
         status,
         currentPage,
         pages: totalPages,
         days: Number(document.getElementById('book-days').value) || 0,
         stamp: document.getElementById('book-stamp').value || 'Nenhum',
         coverData: document.getElementById('book-cover-data').value || '',
+        coverUrl: document.getElementById('book-cover-url').value || '',
         startDate: document.getElementById('book-start').value,
         finishDate: document.getElementById('book-finish').value,
         rating: Number(document.getElementById('book-rating').value) || 5,
@@ -2174,11 +2418,15 @@ function doPost(e) {
         ctx.fillText('MEU DIÁRIO DE LEITURA', W / 2, 1848);
       };
 
-      if (book.coverData) {
+      const coverSourceForStory = book.coverData || book.coverUrl || '';
+      if (coverSourceForStory) {
         const img = new Image();
+        if (!coverSourceForStory.startsWith('data:')) {
+          img.crossOrigin = 'anonymous';
+        }
         img.onload = () => finishDrawBookCard(img);
         img.onerror = () => finishDrawBookCard(null);
-        img.src = book.coverData;
+        img.src = coverSourceForStory;
       } else {
         finishDrawBookCard(null);
       }
@@ -2481,6 +2729,8 @@ function doPost(e) {
         days: Number(entry.days) || 0,
         stamp: entry.stamp || 'Nenhum',
         coverData: entry.coverData || '',
+        coverUrl: entry.coverUrl || '',
+        isbn: String(entry.isbn || '').trim(),
         startDate: entry.startDate || '',
         finishDate,
         rating: parsedRating,
@@ -3121,6 +3371,7 @@ function doPost(e) {
       const colSubtitle = findCol(['subtitulo', 'subtitle']);
       const colAuthor = findCol(['autor', 'autores', 'author', 'authors', 'escritor']);
       const colExtraAuthor = findCol(['additional authors', 'autores adicionais']);
+      const colISBN = findCol(['isbn13', 'isbn 13', 'isbn', 'codigo isbn']);
       const colStatus = findCol(['exclusive shelf', 'status', 'situacao de leitura', 'situacao', 'estante', 'prateleira', 'shelf']);
       const colShelves = findCol(['bookshelves', 'estantes', 'prateleiras', 'estantes personalizadas']);
       const colRating = findCol(['my rating', 'avaliacao pessoal', 'nota', 'rating', 'avaliacao', 'estrelas', 'stars']);
@@ -3159,14 +3410,18 @@ function doPost(e) {
         const startDate = colStart >= 0 ? parseFlexibleDate(line[colStart]) : '';
         const rawReview = colReview >= 0 ? String(line[colReview] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
         const genre = colGenre >= 0 && line[colGenre] ? mapLooseGenre(line[colGenre]) : 'Ficção';
+        const isbn = colISBN >= 0 ? String(line[colISBN] || '').replace(/[="]/g, '').trim() : '';
+        const isFav = normalizeKey(shelvesRaw).includes('favorit');
 
         parsed.push({
           title,
           author: author || 'Autor(a) não informado',
+          isbn,
           status,
+          stamp: isFav ? 'Favorito' : 'Nenhum',
           pages,
           currentPage: status === 'Lido' ? pages : 0,
-          rating: rating || (status === 'Lido' ? 0 : 0),
+          rating: rating || 0,
           finishDate,
           startDate,
           summary: rawReview.slice(0, 220),
@@ -3306,10 +3561,601 @@ function doPost(e) {
       showToast(`${addedCount} livro(s) importado(s) com sucesso!`);
     }
 
+    // ==================== SUGESTÃO, BUSCA ONLINE & GERAÇÃO DE CAPAS ====================
+    function isbn10To13(raw) {
+      const cleaned = String(raw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+      if (/^\d{13}$/.test(cleaned)) return cleaned;
+      if (!/^\d{9}[\dX]$/.test(cleaned)) return '';
+      const base = '978' + cleaned.slice(0, 9);
+      let sum = 0;
+      for (let i = 0; i < 12; i++) {
+        sum += Number(base[i]) * (i % 2 === 0 ? 1 : 3);
+      }
+      const check = (10 - (sum % 10)) % 10;
+      return base + String(check);
+    }
+
+    function updateMissingCoversBanner() {
+      const banner = document.getElementById('missing-covers-banner');
+      const txt = document.getElementById('missing-covers-text');
+      if (!banner || !txt) return;
+      const missingCount = books.filter(b => !b.coverData && !b.coverUrl).length;
+      if (missingBannerDismissed || missingCount === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      txt.innerHTML = `Você tem <strong>${missingCount}</strong> ${missingCount === 1 ? 'livro sem capa' : 'livros sem capa'}. Busque capas reais na internet ou toque na minicapa de qualquer livro.`;
+      banner.classList.remove('hidden');
+    }
+
+    function dismissMissingCoversBanner() {
+      missingBannerDismissed = true;
+      const banner = document.getElementById('missing-covers-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function getCoverModalContext() {
+      if (coverModalTarget && coverModalTarget.mode === 'book') {
+        const b = books.find(x => x.id === coverModalTarget.bookId);
+        if (b) {
+          return {
+            title: b.title || '',
+            author: b.author || '',
+            genre: b.genre || 'Ficção',
+            isbn: b.isbn || ''
+          };
+        }
+      }
+      return {
+        title: (document.getElementById('book-title').value || '').trim(),
+        author: (document.getElementById('book-author').value || '').trim(),
+        genre: document.getElementById('book-genre').value || 'Ficção',
+        isbn: (document.getElementById('book-isbn').value || '').trim()
+      };
+    }
+
+    function openCoverModalForBook(bookId) {
+      const b = books.find(x => x.id === bookId);
+      if (!b) return;
+      coverModalTarget = { mode: 'book', bookId };
+      openCoverModalShared(b);
+    }
+
+    function openCoverModalForForm() {
+      coverModalTarget = { mode: 'form' };
+      const ctx = getCoverModalContext();
+      openCoverModalShared(ctx);
+    }
+
+    function openCoverModalShared(info) {
+      document.getElementById('cover-modal-subtitle').textContent = info.title
+        ? `${info.title}${info.author ? ` — ${info.author}` : ''}`
+        : 'Busque na internet, cole um link ou gere uma capa editorial.';
+
+      const qInput = document.getElementById('cover-search-query');
+      const isbnInput = document.getElementById('cover-search-isbn');
+      qInput.value = [info.title, info.author && info.author !== 'Autor(a) não informado' ? info.author : ''].filter(Boolean).join(' ');
+      isbnInput.value = info.isbn || '';
+      document.getElementById('cover-direct-url').value = '';
+      updateGoogleImagesLink();
+
+      coverSearchResults = [];
+      document.getElementById('cover-results-grid').innerHTML = '';
+      renderEditorialCoverSuggestions(info.title || 'Seu Livro', info.author || 'Autor(a)', info.genre || 'Ficção');
+
+      document.getElementById('cover-modal').classList.remove('hidden');
+      switchCoverTab('internet');
+      safeIcons();
+
+      if (qInput.value.trim() || isbnInput.value.trim()) {
+        searchCoverSuggestionsOnline();
+      }
+    }
+
+    function closeCoverModal() {
+      document.getElementById('cover-modal').classList.add('hidden');
+      coverModalTarget = null;
+    }
+
+    function switchCoverTab(tab) {
+      ['internet', 'editorial', 'upload'].forEach(name => {
+        const active = name === tab;
+        const btn = document.getElementById(`cov-tab-${name}`);
+        const view = document.getElementById(`cov-view-${name}`);
+        if (btn) {
+          btn.className = active
+            ? 'py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition bg-paper text-charcoal shadow-sm'
+            : 'py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition text-muted hover:text-charcoal';
+        }
+        if (view) view.classList.toggle('hidden', !active);
+      });
+      safeIcons();
+    }
+
+    function updateGoogleImagesLink() {
+      const link = document.getElementById('cover-google-images-link');
+      if (!link) return;
+      const q = (document.getElementById('cover-search-query').value || '').trim();
+      const term = q ? `capa livro ${q}` : 'capa livro';
+      link.href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(term)}`;
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          if (lines.length >= maxLines) {
+            let last = lines[lines.length - 1];
+            while (ctx.measureText(last + '…').width > maxWidth && last.length > 2) last = last.slice(0, -1);
+            lines[lines.length - 1] = last + '…';
+            return lines;
+          }
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function generateEditorialCoverDataURL(title, author, genre, styleObj) {
+      const W = 420;
+      const H = 630;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, styleObj.bg1);
+      grad.addColorStop(1, styleObj.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle inner editorial frame
+      ctx.strokeStyle = styleObj.border;
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 3;
+      drawRoundRect(ctx, 22, 22, W - 44, H - 44, 14);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Subtle spine crease on the left
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.fillRect(0, 0, 14, H);
+
+      // Genre top label
+      ctx.textAlign = 'center';
+      ctx.fillStyle = styleObj.sub;
+      ctx.font = '700 18px Inter, sans-serif';
+      ctx.fillText(String(genre || 'LEITURA').toUpperCase(), W / 2, 82);
+
+      // Ornament
+      ctx.fillStyle = styleObj.accent;
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.fillText('✦', W / 2, 126);
+
+      // Title
+      const titleClean = String(title || 'Livro').trim();
+      const fontSize = titleClean.length > 34 ? 34 : titleClean.length > 20 ? 40 : 48;
+      ctx.fillStyle = styleObj.text;
+      ctx.font = `700 ${fontSize}px Fraunces, Georgia, serif`;
+      const lines = wrapCanvasLines(ctx, titleClean, W - 88, 5);
+      const lineH = Math.round(fontSize * 1.18);
+      const blockH = lines.length * lineH;
+      let startY = Math.round(H * 0.44 - blockH / 2 + fontSize * 0.35);
+      lines.forEach(ln => {
+        ctx.fillText(ln, W / 2, startY);
+        startY += lineH;
+      });
+
+      // Divider
+      ctx.strokeStyle = styleObj.accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 44, 485);
+      ctx.lineTo(W / 2 + 44, 485);
+      ctx.stroke();
+
+      // Author
+      ctx.fillStyle = styleObj.sub;
+      ctx.font = '600 22px Inter, sans-serif';
+      const authorLines = wrapCanvasLines(ctx, String(author || '').toUpperCase(), W - 84, 2);
+      authorLines.forEach((ln, idx) => {
+        ctx.fillText(ln, W / 2, 530 + idx * 28);
+      });
+
+      return canvas.toDataURL('image/jpeg', 0.80);
+    }
+
+    function renderEditorialCoverSuggestions(title, author, genre) {
+      const grid = document.getElementById('cover-editorial-grid');
+      if (!grid) return;
+      grid.innerHTML = EDITORIAL_COVER_STYLES.map((st, idx) => {
+        const previewUrl = generateEditorialCoverDataURL(title, author, genre, st);
+        return `
+          <button type="button" onclick="selectEditorialCover(${idx})" class="group text-left space-y-1.5 focus:outline-none">
+            <div class="aspect-[2/3] w-full rounded-xl overflow-hidden border border-borderwarm shadow-sm group-hover:ring-2 group-hover:ring-terracotta transition">
+              <img src="${previewUrl}" alt="${escapeHTML(st.name)}" class="w-full h-full object-cover" />
+            </div>
+            <p class="text-[11px] font-semibold text-charcoal text-center">${escapeHTML(st.name)}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectEditorialCover(idx) {
+      const st = EDITORIAL_COVER_STYLES[idx];
+      if (!st) return;
+      const ctx = getCoverModalContext();
+      const dataUrl = generateEditorialCoverDataURL(ctx.title || 'Livro', ctx.author || '', ctx.genre || 'Ficção', st);
+      applyCoverSelection(dataUrl, '', `Capa editorial "${st.name}" aplicada!`);
+    }
+
+    function probeImageLoads(url, timeoutMs = 4500) {
+      return new Promise(resolve => {
+        let done = false;
+        const img = new Image();
+        const timer = setTimeout(() => { if (!done) { done = true; resolve(false); } }, timeoutMs);
+        img.onload = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(img.naturalWidth >= 40 && img.naturalHeight >= 40);
+        };
+        img.onerror = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(false);
+        };
+        img.src = url;
+      });
+    }
+
+    function compressRemoteImageToDataURL(url, maxW = 260, quality = 0.70, timeoutMs = 5000) {
+      return new Promise(resolve => {
+        let done = false;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const timer = setTimeout(() => { if (!done) { done = true; resolve(''); } }, timeoutMs);
+        img.onload = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (e) {
+            resolve('');
+          }
+        };
+        img.onerror = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve('');
+        };
+        img.src = url;
+      });
+    }
+
+    async function fetchCoverCandidates(query, rawIsbn) {
+      const isbn10Or13 = String(rawIsbn || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+      const isbn13 = isbn10To13(isbn10Or13);
+      const validIsbn = isbn13 || (/^\d{10}$/.test(isbn10Or13) ? isbn10Or13 : '');
+      const tasks = [];
+
+      if (validIsbn) {
+        tasks.push(searchBrasilAPIISBN(validIsbn));
+        tasks.push((async () => {
+          const url = `https://covers.openlibrary.org/b/isbn/${isbn13 || validIsbn}-L.jpg?default=false`;
+          const ok = await probeImageLoads(url, 4000);
+          return ok
+            ? { ok: true, source: 'Open Library ISBN', items: [{ title: query || validIsbn, author: '', coverUrl: url, source: 'Open Library' }] }
+            : { ok: false, source: 'Open Library ISBN', items: [] };
+        })());
+      }
+      if (query) {
+        tasks.push(searchAppleBooksJSONP(query, 5500));
+        tasks.push(searchGoogleBooks(validIsbn ? `isbn:${validIsbn}` : query));
+        tasks.push(searchOpenLibrary(query));
+      }
+
+      const settled = await Promise.all(tasks);
+      const workingSources = settled.filter(r => r.ok).map(r => r.source);
+      const seen = new Set();
+      const candidates = [];
+
+      settled.forEach(res => {
+        if (!res || !Array.isArray(res.items)) return;
+        res.items.forEach(it => {
+          const u = String(it.coverUrl || '').trim().replace(/^http:\/\//i, 'https://');
+          if (!u || seen.has(u)) return;
+          seen.add(u);
+          candidates.push({
+            coverUrl: u,
+            title: it.title || '',
+            author: it.author || '',
+            source: it.source || res.source || 'Online'
+          });
+        });
+      });
+
+      return { candidates: candidates.slice(0, 10), workingSources };
+    }
+
+    async function searchCoverSuggestionsOnline() {
+      const q = (document.getElementById('cover-search-query').value || '').trim();
+      const isbn = (document.getElementById('cover-search-isbn').value || '').trim();
+      const statusEl = document.getElementById('cover-search-status');
+      const grid = document.getElementById('cover-results-grid');
+      const btn = document.getElementById('cover-search-btn');
+      updateGoogleImagesLink();
+
+      if (!q && !isbn) {
+        showToast('Informe o título do livro ou o ISBN.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      statusEl.textContent = 'Procurando capas nas bases online...';
+      grid.innerHTML = '<p class="col-span-full text-xs text-muted py-4 text-center">Buscando sugestões de capa...</p>';
+
+      try {
+        const { candidates, workingSources } = await fetchCoverCandidates(q, isbn);
+        coverSearchResults = candidates;
+        if (!candidates.length) {
+          statusEl.textContent = workingSources.length
+            ? 'Nenhuma capa encontrada automaticamente. Tente a aba "Sugestões prontas" ou "Abrir no Google Imagens".'
+            : 'APIs bloqueadas ou indisponíveis neste navegador agora. Use "Sugestões prontas" ou "Link / Arquivo".';
+          grid.innerHTML = `
+            <div class="col-span-full bg-cream border border-dashed border-borderwarm rounded-2xl p-5 text-center space-y-2.5">
+              <p class="text-xs text-muted">Não encontrou uma foto online? Você pode gerar uma capa editorial linda offline em 1 clique.</p>
+              <button type="button" onclick="switchCoverTab('editorial')" class="inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Ver sugestões editoriais</span>
+              </button>
+            </div>
+          `;
+          safeIcons();
+          return;
+        }
+
+        statusEl.textContent = `${candidates.length} opção(ões) encontrada(s) · Toque em uma capa para aplicar.`;
+        grid.innerHTML = candidates.map((c, idx) => `
+          <button type="button" onclick="selectOnlineCover(${idx})" class="group text-left space-y-1 focus:outline-none">
+            <div class="aspect-[2/3] w-full rounded-xl overflow-hidden border border-borderwarm bg-cream shadow-sm group-hover:ring-2 group-hover:ring-sage transition relative">
+              <img src="${escapeHTML(c.coverUrl)}" alt="${escapeHTML(c.title)}" onerror="this.closest('button').style.display='none'" class="w-full h-full object-cover" />
+              <span class="absolute bottom-1 right-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-charcoal/80 text-cream">${escapeHTML(c.source)}</span>
+            </div>
+            <p class="text-[10px] text-muted truncate">${escapeHTML(c.title || 'Capa sugerida')}</p>
+          </button>
+        `).join('');
+      } catch (e) {
+        statusEl.textContent = 'Erro ao buscar capas online.';
+        grid.innerHTML = '';
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    }
+
+    async function selectOnlineCover(idx) {
+      const item = coverSearchResults[idx];
+      if (!item || !item.coverUrl) return;
+      showToast('Aplicando capa...');
+      const dataUrl = await compressRemoteImageToDataURL(item.coverUrl, 260, 0.70, 5000);
+      if (dataUrl) {
+        applyCoverSelection(dataUrl, '', 'Capa salva com suporte completo ao Story!');
+      } else {
+        applyCoverSelection('', item.coverUrl, 'Capa aplicada na estante! (CORS externo: para sair no PNG, faça upload.)');
+      }
+    }
+
+    async function applyDirectCoverUrl() {
+      const rawUrl = (document.getElementById('cover-direct-url').value || '').trim();
+      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+        showToast('Cole um link válido começando com https://', 'error');
+        return;
+      }
+      showToast('Verificando imagem...');
+      const dataUrl = await compressRemoteImageToDataURL(rawUrl, 260, 0.70, 5000);
+      if (dataUrl) {
+        applyCoverSelection(dataUrl, '', 'Capa carregada e salva!');
+      } else {
+        applyCoverSelection('', rawUrl, 'Link salvo na estante! (Se não carregar no PNG, envie o arquivo.)');
+      }
+    }
+
+    function handleCoverModalFileUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 300;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.74);
+          applyCoverSelection(dataUrl, '', 'Capa enviada com sucesso!');
+        };
+        img.onerror = () => showToast('Não foi possível ler a imagem.', 'error');
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function removeCoverFromModal() {
+      applyCoverSelection('', '', 'Capa removida.');
+    }
+
+    function applyCoverSelection(dataUrl, remoteUrl, toastMsg) {
+      if (coverModalTarget && coverModalTarget.mode === 'book') {
+        const target = books.find(b => b.id === coverModalTarget.bookId);
+        if (target) {
+          target.coverData = dataUrl || '';
+          target.coverUrl = remoteUrl || '';
+          saveData();
+          renderBooks();
+          if (activeTab === 'story') renderStoryPreview();
+        }
+      } else {
+        document.getElementById('book-cover-data').value = dataUrl || '';
+        document.getElementById('book-cover-url').value = remoteUrl || '';
+        updateFormCoverPreview(dataUrl || '', remoteUrl || '');
+      }
+      closeCoverModal();
+      if (toastMsg) showToast(toastMsg);
+    }
+
+    // ==================== BUSCA DE CAPAS EM LOTE ====================
+    function openBatchCoversModal() {
+      const missing = books.filter(b => !b.coverData && !b.coverUrl);
+      const summary = document.getElementById('batch-covers-summary');
+      const startBtn = document.getElementById('batch-covers-start-btn');
+      const wrap = document.getElementById('batch-covers-progress-wrap');
+      const log = document.getElementById('batch-covers-log');
+
+      summary.textContent = missing.length
+        ? `${missing.length} ${missing.length === 1 ? 'livro está' : 'livros estão'} sem capa na sua estante.`
+        : 'Todos os seus livros já têm capa!';
+      startBtn.disabled = missing.length === 0;
+      startBtn.classList.toggle('opacity-50', missing.length === 0);
+      wrap.classList.add('hidden');
+      log.innerHTML = '';
+      document.getElementById('batch-covers-cancel-btn').textContent = 'Fechar';
+      document.getElementById('batch-covers-modal').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeBatchCoversModal() {
+      if (batchCoverRunning) {
+        batchCoverCancelRequested = true;
+      }
+      document.getElementById('batch-covers-modal').classList.add('hidden');
+    }
+
+    function handleBatchCoversCancel() {
+      if (batchCoverRunning) {
+        batchCoverCancelRequested = true;
+        document.getElementById('batch-covers-progress-label').textContent = 'Cancelando após o livro atual...';
+      } else {
+        closeBatchCoversModal();
+      }
+    }
+
+    async function startBatchCoverSearch() {
+      if (batchCoverRunning) return;
+      const missing = books.filter(b => !b.coverData && !b.coverUrl);
+      if (!missing.length) return;
+
+      const useEditorialFallback = document.getElementById('batch-covers-fallback-editorial').checked;
+      const startBtn = document.getElementById('batch-covers-start-btn');
+      const cancelBtn = document.getElementById('batch-covers-cancel-btn');
+      const wrap = document.getElementById('batch-covers-progress-wrap');
+      const lbl = document.getElementById('batch-covers-progress-label');
+      const cnt = document.getElementById('batch-covers-progress-count');
+      const bar = document.getElementById('batch-covers-progress-bar');
+      const log = document.getElementById('batch-covers-log');
+
+      batchCoverRunning = true;
+      batchCoverCancelRequested = false;
+      startBtn.disabled = true;
+      startBtn.classList.add('opacity-50');
+      cancelBtn.textContent = 'Parar';
+      wrap.classList.remove('hidden');
+      log.innerHTML = '';
+
+      let foundOnline = 0;
+      let generatedEditorial = 0;
+
+      for (let i = 0; i < missing.length; i++) {
+        if (batchCoverCancelRequested) break;
+        const book = missing[i];
+        lbl.textContent = `Buscando: ${book.title}`;
+        cnt.textContent = `${i + 1}/${missing.length}`;
+        bar.style.width = `${Math.round(((i + 1) / missing.length) * 100)}%`;
+
+        let applied = false;
+        try {
+          const query = [book.title, book.author && book.author !== 'Autor(a) não informado' ? book.author : ''].filter(Boolean).join(' ');
+          const { candidates } = await fetchCoverCandidates(query, book.isbn || '');
+          for (let c = 0; c < Math.min(2, candidates.length); c++) {
+            const url = candidates[c].coverUrl;
+            const dataUrl = await compressRemoteImageToDataURL(url, 240, 0.68, 4000);
+            if (dataUrl) {
+              book.coverData = dataUrl;
+              book.coverUrl = '';
+              foundOnline++;
+              applied = true;
+              log.insertAdjacentHTML('afterbegin', `<div class="text-sage">✓ <strong>${escapeHTML(book.title)}</strong> (salva para Story)</div>`);
+              break;
+            }
+          }
+          if (!applied && candidates.length) {
+            book.coverUrl = candidates[0].coverUrl;
+            foundOnline++;
+            applied = true;
+            log.insertAdjacentHTML('afterbegin', `<div class="text-mustard">◐ <strong>${escapeHTML(book.title)}</strong> (exibida na estante via link)</div>`);
+          }
+        } catch (err) {
+          // Continue to next book on error
+        }
+
+        if (!applied && useEditorialFallback) {
+          const styleIdx = i % EDITORIAL_COVER_STYLES.length;
+          book.coverData = generateEditorialCoverDataURL(book.title, book.author, book.genre, EDITORIAL_COVER_STYLES[styleIdx]);
+          generatedEditorial++;
+          log.insertAdjacentHTML('afterbegin', `<div class="text-charcoal">✦ <strong>${escapeHTML(book.title)}</strong> (capa editorial criada)</div>`);
+        } else if (!applied) {
+          log.insertAdjacentHTML('afterbegin', `<div class="text-muted">− ${escapeHTML(book.title)} (não encontrada)</div>`);
+        }
+
+        if (i % 4 === 3 || i === missing.length - 1) {
+          saveData();
+          renderBooks();
+        }
+        await new Promise(r => setTimeout(r, 150));
+      }
+
+      saveData();
+      renderBooks();
+      if (activeTab === 'story') renderStoryPreview();
+
+      batchCoverRunning = false;
+      startBtn.disabled = false;
+      startBtn.classList.remove('opacity-50');
+      cancelBtn.textContent = 'Concluir';
+      lbl.textContent = batchCoverCancelRequested
+        ? `Pausado: ${foundOnline} online · ${generatedEditorial} editoriais.`
+        : `Finalizado: ${foundOnline} online · ${generatedEditorial} editoriais!`;
+      showToast(`Busca concluída: ${foundOnline} capa(s) online encontrada(s)!`);
+    }
+
     // ==================== INIT ====================
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        if (!document.getElementById('eval-config-modal').classList.contains('hidden')) {
+        if (!document.getElementById('batch-covers-modal').classList.contains('hidden')) {
+          closeBatchCoversModal();
+        } else if (!document.getElementById('cover-modal').classList.contains('hidden')) {
+          closeCoverModal();
+        } else if (!document.getElementById('eval-config-modal').classList.contains('hidden')) {
           closeEvalConfigModal();
         } else if (!document.getElementById('catalog-modal').classList.contains('hidden')) {
           closeCatalogModal();
