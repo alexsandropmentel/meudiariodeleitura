@@ -263,6 +263,8 @@
 
     .safe-nav-pb { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
   </style>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col">
 
@@ -1981,7 +1983,7 @@
     }
 
     // ==================== FILTROS & ESTANTE ====================
-    function setSearchQuery(val) { searchQuery = String(val || '').trim().toLowerCase(); renderBooks(); }
+    function setSearchQuery(val) { searchQuery = normalizeStr(val); renderBooks(); }
     function setFilter(status) { statusFilter = status; renderBooks(); }
     function toggleQuickFilter(key) { quickFilters[key] = !quickFilters[key]; renderBooks(); }
     function setMoodFilter(val) { moodFilter = val; renderBooks(); }
@@ -2194,7 +2196,7 @@
       let list = state.books.filter(b => {
         if (statusFilter !== 'Todos' && b.status !== statusFilter) return false;
         if (searchQuery) {
-          const hay = `${b.title} ${b.author} ${b.series} ${b.genre}`.toLowerCase();
+          const hay = normalizeStr(`${b.title} ${b.author} ${b.series} ${b.genre}`);
           if (!hay.includes(searchQuery)) return false;
         }
         if (quickFilters.favoritos && !b.favorite) return false;
@@ -4165,7 +4167,7 @@
           const label = period === 'month' ? `${MONTH_LONG[m]} de ${y}` : `Ano de ${y}`;
           const readList = state.books.filter(b => {
             if (b.status !== 'Lido') return false;
-            if (!b.finishDate) return period === 'year';
+            if (!b.finishDate) return false;
             const prefix = period === 'month' ? `${y}-${String(m + 1).padStart(2, '0')}` : `${y}-`;
             return b.finishDate.startsWith(prefix);
           });
@@ -5159,6 +5161,153 @@
         }
       });
     });
+  </script>
+  <script>
+'use strict';
+(() => {
+  const BK = 'diario_ultimo_backup', TM = 'diario_cronometro';
+  const $ = id => document.getElementById(id);
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const redraw = () => {
+    updateCheckInUI(); renderBooks();
+    if (activeTab === 'frequencia') renderStats();
+    if (activeTab === 'sessoes') renderSessions();
+    if (activeTab === 'perfil') renderProfile();
+  };
+
+  // Ícones de marca removidos no Lucide 1.0
+  const icons = refreshIcons;
+  refreshIcons = () => {
+    document.querySelectorAll('i[data-lucide="instagram"]').forEach(e => e.setAttribute('data-lucide', 'share-2'));
+    icons();
+  };
+
+  // Desfazer exclusão
+  function offerUndo(label, restore) {
+    const el = document.createElement('div');
+    el.className = 'pointer-events-auto flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-charcoal text-cream text-xs font-semibold shadow-xl';
+    el.innerHTML = `<span>${label}</span><button type="button" class="underline font-bold">Desfazer</button>`;
+    el.querySelector('button').onclick = () => { restore(); saveState(); redraw(); el.remove(); };
+    $('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 6000);
+  }
+  const undoable = (fn, key, label) => (...args) => {
+    const before = [...state[key]];
+    fn(...args);
+    const i = before.findIndex(x => !state[key].includes(x));
+    if (i >= 0) offerUndo(label, () => state[key].splice(i, 0, before[i]));
+  };
+  deleteCurrentBook = undoable(deleteCurrentBook, 'books', 'Livro excluído');
+  deleteSession = undoable(deleteSession, 'sessions', 'Sessão excluída');
+
+  // Backup: confirmação ao restaurar e data da última cópia
+  const restore = importBackupJSON;
+  importBackupJSON = input => {
+    if (state.books.length && !confirm('Restaurar substitui os dados atuais. Continuar?')) { input.value = ''; return; }
+    restore(input);
+  };
+  const exportar = exportBackupJSON;
+  exportBackupJSON = () => {
+    exportar();
+    localStorage.setItem(BK, JSON.stringify({ t: Date.now(), n: state.books.length }));
+    info();
+  };
+  function info() {
+    const last = get(BK);
+    let p = $('backup-info');
+    if (!p) {
+      p = document.createElement('p');
+      p.id = 'backup-info'; p.className = 'text-xs font-semibold text-terracotta';
+      $('reset-all-btn').parentElement.before(p);
+    }
+    p.textContent = (last ? `Último backup: ${new Date(last.t).toLocaleDateString('pt-BR')}` : 'Nenhum backup feito ainda')
+      + ` · ${state.books.length} livros, ${state.sessions.length} sessões`;
+  }
+  const abrirBackup = openBackupModal;
+  openBackupModal = () => { abrirBackup(); info(); };
+
+  // Sessão: "parei em" (página ou %)
+  const salvar = saveSession;
+  saveSession = e => {
+    const id = $('session-book-select').value, stop = $('session-stop').value;
+    const n = state.sessions.length;
+    salvar(e);
+    const b = state.books.find(x => x.id === id);
+    if (state.sessions.length === n || !b || stop === '') return;
+    const v = Math.max(0, Math.round(Number(stop)));
+    if (b.progressUnit === 'pages' && b.totalPages > 0) {
+      b.currentPage = Math.min(v, b.totalPages);
+      b.progressPercent = Math.round(b.currentPage / b.totalPages * 100);
+    } else b.progressPercent = Math.min(v, 100);
+    b.status = b.progressPercent >= 100 ? 'Lido' : 'Lendo';
+    if (b.status === 'Lido' && !b.finishDate) b.finishDate = toLocalISO();
+    saveState(); redraw();
+  };
+  const abrirSessao = openSessionModal;
+  openSessionModal = () => { abrirSessao(); $('session-stop').value = ''; };
+
+  // Previsão de término (mínimo de 3 sessões com páginas)
+  const lendo = renderCurrentlyReading;
+  renderCurrentlyReading = () => {
+    lendo();
+    const cards = document.querySelectorAll('#currently-reading-section article');
+    state.books.filter(b => b.status === 'Lendo').slice(0, 2).forEach((b, i) => {
+      const s = state.sessions.filter(x => x.bookId === b.id && x.pages > 0);
+      if (!cards[i] || s.length < 3 || b.progressUnit !== 'pages' || !b.totalPages) return;
+      const media = s.reduce((t, x) => t + x.pages, 0) / new Set(s.map(x => x.date)).size;
+      const dias = Math.ceil((b.totalPages - b.currentPage) / media);
+      cards[i].lastElementChild.insertAdjacentHTML('beforeend',
+        `<p class="text-[11px] text-muted">Faltam cerca de ${dias} dia(s) de leitura</p>`);
+    });
+  };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    $('session-note').parentElement.insertAdjacentHTML('beforebegin',
+      '<div><label for="session-stop" class="block text-[11px] font-semibold text-muted mb-1">Parei em (página ou %, conforme o livro)</label><input id="session-stop" type="number" min="0" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal"></div>');
+
+    // Cronômetro: guarda o horário de início, então sobrevive ao app fechado
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fixed right-4 bottom-20 sm:bottom-4 z-40 px-4 py-3 rounded-full bg-terracotta text-white text-xs font-bold shadow-xl tabular-nums';
+    const tick = () => {
+      const t = get(TM);
+      const s = t ? Math.floor((Date.now() - t) / 1000) : 0;
+      btn.textContent = t ? `■ Parar ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '▶ Ler agora';
+    };
+    btn.onclick = () => {
+      const t = get(TM);
+      if (!t) {
+        if (!state.books.length) return toast('Cadastre um livro primeiro.', 'error');
+        localStorage.setItem(TM, Date.now());
+      } else {
+        openSessionModal();
+        $('session-minutes').value = Math.max(1, Math.round((Date.now() - t) / 60000));
+        $('session-pages').value = 0;
+        localStorage.removeItem(TM);
+      }
+      tick();
+    };
+    document.body.appendChild(btn); tick(); setInterval(tick, 1000);
+
+    // Sortear próxima leitura (dentro de Filtros)
+    const sortear = document.createElement('button');
+    sortear.type = 'button';
+    sortear.className = 'text-xs font-semibold text-terracotta hover:underline';
+    sortear.textContent = '🎲 Sortear próxima leitura';
+    sortear.onclick = () => {
+      const q = state.books.filter(b => b.status === 'Quero ler');
+      if (!q.length) return toast('Nenhum livro em "Quero ler".');
+      openBookModal(q[Math.floor(Math.random() * q.length)].id);
+    };
+    $('advanced-filters-panel').appendChild(sortear);
+
+    const last = get(BK);
+    if (last ? Date.now() - last.t > 30 * 864e5 || state.books.length - last.n >= 5 : state.books.length >= 5)
+      toast('Faça um backup: Perfil → Configurações → Backup.');
+    renderBooks();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+})();
   </script>
 </body>
 </html>
