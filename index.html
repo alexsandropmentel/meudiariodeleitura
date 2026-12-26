@@ -2501,7 +2501,7 @@
       }
     }
 
-    function compressFileToDataURL(file, maxWidth = 320, quality = 0.72) {
+    function compressFileToDataURL(file, maxWidth = 720, quality = 0.9) {
       return new Promise(resolve => {
         const reader = new FileReader();
         reader.onload = ev => {
@@ -2513,7 +2513,10 @@
             const c = document.createElement('canvas');
             c.width = w;
             c.height = h;
-            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            const ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
             resolve(c.toDataURL('image/jpeg', quality));
           };
           img.onerror = () => resolve('');
@@ -2527,7 +2530,7 @@
     async function handleCoverUpload(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const dataUrl = await compressFileToDataURL(file, 320, 0.74);
+      const dataUrl = await compressFileToDataURL(file, 900, 0.92);
       if (!dataUrl) {
         showToast('Não foi possível ler essa imagem.', 'error');
         return;
@@ -2535,7 +2538,7 @@
       document.getElementById('book-cover-data').value = dataUrl;
       document.getElementById('book-cover-url').value = '';
       updateFormCoverPreview(dataUrl, '');
-      showToast('Capa carregada!');
+      showToast('Capa carregada em alta definição!');
       e.target.value = '';
     }
 
@@ -4557,7 +4560,7 @@
       safeIcons();
     }
 
-    async function compressRemoteImageToDataURL(url, maxWidth = 260, quality = 0.72, timeoutMs = 4500) {
+    async function compressRemoteImageToDataURL(url, maxWidth = 760, quality = 0.9, timeoutMs = 4500) {
       if (!url) return '';
       try {
         const res = await fetchWithTimeout(url, timeoutMs);
@@ -4572,7 +4575,7 @@
     async function tryCacheBookCover(bookId, coverUrl) {
       if (!bookId || !coverUrl) return;
       try {
-        const dataUrl = await compressRemoteImageToDataURL(coverUrl, 260, 0.72, 4200);
+        const dataUrl = await compressRemoteImageToDataURL(coverUrl, 760, 0.9, 4200);
         if (dataUrl) {
           const target = books.find(b => b.id === bookId);
           if (target && !target.coverData) {
@@ -4899,45 +4902,47 @@
 
     function generateEditorialCoverDataURL(title, author, genre, style) {
       const c = document.createElement('canvas');
-      c.width = 360;
-      c.height = 540;
+      c.width = 720;
+      c.height = 1080;
       const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.fillStyle = style.bg;
-      ctx.fillRect(0, 0, 360, 540);
+      ctx.fillRect(0, 0, 720, 1080);
 
       ctx.strokeStyle = style.frame;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(20, 20, 320, 500);
+      ctx.lineWidth = 6;
+      ctx.strokeRect(40, 40, 640, 1000);
 
       ctx.fillStyle = style.accent;
-      ctx.font = '700 13px Inter, sans-serif';
+      ctx.font = '700 26px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(String(genre || 'LITERATURA').toUpperCase(), 180, 74);
+      ctx.fillText(String(genre || 'LITERATURA').toUpperCase(), 360, 148);
 
       ctx.fillStyle = style.fg;
-      const fontSize = String(title || '').length > 34 ? 26 : 32;
+      const fontSize = String(title || '').length > 34 ? 52 : 64;
       ctx.font = `700 ${fontSize}px Fraunces, Georgia, serif`;
-      const lines = wrapCanvasLines(ctx, title || 'Sem título', 270, 5);
+      const lines = wrapCanvasLines(ctx, title || 'Sem título', 540, 5);
       const lh = Math.round(fontSize * 1.24);
-      let y = Math.round(255 - (lines.length * lh) / 2 + fontSize * 0.35);
+      let y = Math.round(510 - (lines.length * lh) / 2 + fontSize * 0.35);
       lines.forEach(ln => {
-        ctx.fillText(ln, 180, y);
+        ctx.fillText(ln, 360, y);
         y += lh;
       });
 
       ctx.strokeStyle = style.accent;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(130, 415);
-      ctx.lineTo(230, 415);
+      ctx.moveTo(260, 830);
+      ctx.lineTo(460, 830);
       ctx.stroke();
 
       ctx.fillStyle = style.accent;
-      ctx.font = '600 15px Inter, sans-serif';
-      const authorLines = wrapCanvasLines(ctx, author || '', 260, 2);
-      authorLines.forEach((ln, idx) => ctx.fillText(ln, 180, 452 + idx * 20));
+      ctx.font = '600 30px Inter, sans-serif';
+      const authorLines = wrapCanvasLines(ctx, author || '', 520, 2);
+      authorLines.forEach((ln, idx) => ctx.fillText(ln, 360, 904 + idx * 40));
 
-      return c.toDataURL('image/jpeg', 0.85);
+      return c.toDataURL('image/jpeg', 0.92);
     }
 
     function renderEditorialCoverSuggestions() {
@@ -5045,9 +5050,9 @@
       const item = coverSearchResults[idx];
       if (!item) return;
       showToast('Salvando capa...');
-      const dataUrl = await compressRemoteImageToDataURL(item.coverUrl, 280, 0.74, 4800);
+      const dataUrl = await compressRemoteImageToDataURL(item.coverUrl, 820, 0.92, 4800);
       if (dataUrl) {
-        applyCoverSelection(dataUrl, '', 'Capa salva com sucesso!');
+        applyCoverSelection(dataUrl, '', 'Capa salva em alta definição!');
       } else {
         applyCoverSelection('', item.coverUrl, 'Capa vinculada por link!');
       }
@@ -5059,9 +5064,9 @@
         showToast('Informe um link válido começando com https://', 'error');
         return;
       }
-      const dataUrl = await compressRemoteImageToDataURL(url, 280, 0.74, 4500);
+      const dataUrl = await compressRemoteImageToDataURL(url, 820, 0.92, 4500);
       if (dataUrl) {
-        applyCoverSelection(dataUrl, '', 'Capa baixada e salva!');
+        applyCoverSelection(dataUrl, '', 'Capa baixada e salva em alta definição!');
       } else {
         applyCoverSelection('', url, 'Capa vinculada por URL!');
       }
@@ -5070,12 +5075,12 @@
     async function handleCoverModalFile(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const dataUrl = await compressFileToDataURL(file, 320, 0.74);
+      const dataUrl = await compressFileToDataURL(file, 900, 0.92);
       if (!dataUrl) {
         showToast('Imagem inválida.', 'error');
         return;
       }
-      applyCoverSelection(dataUrl, '', 'Capa salva do arquivo!');
+      applyCoverSelection(dataUrl, '', 'Capa salva em alta definição!');
       e.target.value = '';
     }
 
@@ -5190,7 +5195,7 @@
           if (needsCover) {
             for (let c = 0; c < Math.min(2, candidates.length); c++) {
               const url = candidates[c].coverUrl;
-              const dataUrl = await compressRemoteImageToDataURL(url, 240, 0.68, 4000);
+              const dataUrl = await compressRemoteImageToDataURL(url, 720, 0.9, 4000);
               if (dataUrl) {
                 book.coverData = dataUrl;
                 book.coverUrl = '';
