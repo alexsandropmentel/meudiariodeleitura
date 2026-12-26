@@ -356,14 +356,14 @@
           </div>
         </div>
 
-        <!-- Status Principais deslizáveis no mobile + Contador -->
-        <div class="flex items-center justify-between gap-2">
-          <div id="status-filters" class="flex gap-1.5 flex-nowrap overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap flex-1 min-w-0">
-            <button type="button" onclick="setFilter('Todos')" data-filter="Todos" class="filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition">Todos</button>
-            <button type="button" onclick="setFilter('Quero ler')" data-filter="Quero ler" class="filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition">Quero ler</button>
-            <button type="button" onclick="setFilter('Lendo')" data-filter="Lendo" class="filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition">Lendo</button>
-            <button type="button" onclick="setFilter('Lido')" data-filter="Lido" class="filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition">Lido</button>
-            <button type="button" onclick="setFilter('Abandonado')" data-filter="Abandonado" class="filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition">Abandonado</button>
+          <div class="flex gap-2">
+            <select id="status-year-filter" onchange="setYearFilter(this.value)" aria-label="Filtrar por ano de leitura" class="bg-paper border border-borderwarm rounded-xl px-2.5 py-2 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+              <option value="">Todos os anos</option>
+            </select>
+            <button type="button" id="sortear-tbr-btn" onclick="drawNextTbrBook()" class="hidden inline-flex items-center gap-1.5 bg-mustard/15 hover:bg-mustard/25 border border-mustard/35 text-charcoal rounded-xl px-3 py-2 text-xs font-semibold transition shrink-0 shadow-sm">
+              <i data-lucide="dices" class="w-4 h-4 text-mustard"></i>
+              <span>Sortear</span>
+            </button>
           </div>
           <span id="books-count-label" class="hidden sm:inline text-xs text-muted font-medium shrink-0 tabular-nums">0 livros</span>
         </div>
@@ -668,6 +668,26 @@
 
         <input id="profile-bio-input" type="text" oninput="saveProfilePrefs()" placeholder="Uma frase sobre seu gosto literário..." class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
 
+        <!-- Raio-X rápido & Conquistas editoriais -->
+        <div id="profile-xray-line" class="text-[11px] text-muted flex flex-wrap items-center gap-x-2 gap-y-1"></div>
+        <div id="profile-badges-row" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- Livro Talismã / Livro do Ano -->
+        <div class="bg-cream border border-borderwarm rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wide text-terracotta">Livro talismã / do ano</p>
+            <p id="profile-talisman-label" class="font-serif text-sm font-bold text-charcoal truncate">Nenhum escolhido</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select id="profile-talisman-select" onchange="setTalismanBook(this.value)" aria-label="Escolher livro talismã" class="bg-paper border border-borderwarm rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-charcoal max-w-[165px]">
+              <option value="">Selecionar...</option>
+            </select>
+            <button type="button" onclick="openStoryModal(null, 'profile')" title="Compartilhar cartão do leitor" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-terracotta text-white text-[11px] font-semibold hover:bg-terracotta-dark transition">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Perfil
+            </button>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
           <div class="bg-cream border border-borderwarm rounded-xl p-3 text-center">
             <p id="profile-stat-read" class="font-serif text-xl font-bold text-terracotta tabular-nums">0</p>
@@ -761,7 +781,7 @@
               </span>
               <div class="min-w-0">
                 <p class="text-xs sm:text-sm font-bold text-charcoal truncate">Backup e Dados</p>
-                <p class="text-[11px] text-muted truncate">Exportar cópia em JSON, restaurar ou limpar dados</p>
+                <p id="profile-backup-health" class="text-[11px] text-muted truncate">Exportar cópia em JSON, CSV, restaurar ou limpar dados</p>
               </div>
             </div>
             <i data-lucide="chevron-right" class="w-4 h-4 text-muted group-hover:text-terracotta shrink-0 transition"></i>
@@ -775,9 +795,30 @@
         <div id="profile-favorites-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-x-3 gap-y-4 px-1.5"></div>
       </div>
 
+      <!-- Abandonados sem culpa (recolhível) -->
+      <details id="profile-abandoned-section" class="bg-paper border border-borderwarm rounded-2xl shadow-sm overflow-hidden">
+        <summary class="px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-cream/60 transition">
+          <div class="flex items-center gap-2">
+            <i data-lucide="pause-circle" class="w-4 h-4 text-muted"></i>
+            <h3 class="font-serif text-base font-bold text-charcoal">Abandonados sem culpa</h3>
+            <span id="profile-abandoned-count" class="text-[11px] font-semibold text-muted tabular-nums">0</span>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-muted transition-transform details-chevron"></i>
+        </summary>
+        <div id="profile-abandoned-grid" class="px-5 pb-5 pt-2 border-t border-borderwarm grid grid-cols-3 sm:grid-cols-5 gap-3"></div>
+      </details>
+
       <!-- Citações -->
       <div class="bg-paper border border-borderwarm rounded-2xl p-5 shadow-sm space-y-3">
-        <h3 class="font-serif text-lg font-bold text-charcoal">Citações Favoritas</h3>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="font-serif text-lg font-bold text-charcoal">Citações Favoritas</h3>
+          <div class="flex gap-1.5">
+            <input id="quote-search-input" type="search" oninput="renderProfile()" placeholder="Buscar citação..." class="bg-cream border border-borderwarm rounded-xl px-2.5 py-1.5 text-xs text-charcoal w-40" />
+            <select id="quote-book-filter" onchange="renderProfile()" aria-label="Filtrar citações por livro" class="bg-cream border border-borderwarm rounded-xl px-2.5 py-1.5 text-xs font-semibold text-charcoal max-w-[160px]">
+              <option value="">Todos os livros</option>
+            </select>
+          </div>
+        </div>
         <div id="profile-quotes-list" class="space-y-2.5"></div>
       </div>
     </section>
@@ -978,6 +1019,13 @@
               <label for="book-quote" class="block text-[10px] font-semibold text-muted mb-1">Citação favorita (também pode virar Story)</label>
               <textarea id="book-quote" rows="2" maxlength="320" placeholder="Escreva ou cole um trecho marcante..." class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal resize-none"></textarea>
             </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-semibold text-muted">Outras citações com página</span>
+                <button type="button" onclick="addModalQuoteItem()" class="text-[10px] font-bold text-terracotta hover:underline">+ Adicionar trecho</button>
+              </div>
+              <div id="modal-quotes-list" class="space-y-1.5"></div>
+            </div>
             <div>
               <label for="book-notes" class="block text-[10px] font-semibold text-muted mb-1">Anotações pessoais</label>
               <textarea id="book-notes" rows="2" placeholder="O que achou do final, personagens, ritmo..." class="w-full bg-paper border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal resize-none"></textarea>
@@ -1148,8 +1196,9 @@
           </div>
 
           <div class="space-y-3">
-            <div class="grid grid-cols-3 gap-1 bg-cream p-1 rounded-xl border border-borderwarm text-[11px] font-semibold">
+            <div class="grid grid-cols-4 gap-1 bg-cream p-1 rounded-xl border border-borderwarm text-[11px] font-semibold">
               <button type="button" data-story-mode="book" onclick="setStoryMode('book')" class="story-mode-btn py-1.5 rounded-lg transition">Livro</button>
+              <button type="button" data-story-mode="sheet" onclick="setStoryMode('sheet')" class="story-mode-btn py-1.5 rounded-lg transition">Ficha</button>
               <button type="button" data-story-mode="quote" onclick="setStoryMode('quote')" class="story-mode-btn py-1.5 rounded-lg transition">Citação</button>
               <button type="button" data-story-mode="wrapup" onclick="setStoryMode('wrapup')" class="story-mode-btn py-1.5 rounded-lg transition">Wrap-up</button>
             </div>
@@ -1297,6 +1346,9 @@
         <button type="button" onclick="exportBackupJSON()" class="w-full flex items-center justify-center gap-2 bg-terracotta hover:bg-terracotta-dark text-white text-sm font-semibold py-2.5 rounded-xl transition">
           <i data-lucide="download" class="w-4 h-4"></i> Exportar Backup (JSON)
         </button>
+        <button type="button" onclick="exportBooksCSV()" class="w-full flex items-center justify-center gap-2 bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-sm font-semibold py-2.5 rounded-xl transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-terracotta"></i> Exportar Estante (CSV)
+        </button>
         <label class="w-full flex items-center justify-center gap-2 bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-sm font-semibold py-2.5 rounded-xl transition cursor-pointer">
           <i data-lucide="upload" class="w-4 h-4 text-sage"></i> Restaurar Backup (JSON)
           <input type="file" accept=".json,application/json" onchange="importBackupJSON(this)" class="hidden" />
@@ -1427,654 +1479,71 @@
     let deleteBookArmed = false;
     let deleteSessionArmedId = null;
     let clearDataArmed = false;
+    let lastDeletedBook = null;
+    let lastDeletedSession = null;
+    let yearFilter = '';
+    let modalExtraQuotes = [];
+    let sessionTimerInterval = null;
+    let sessionTimerStart = null;
+    let sessionTimerBookId = null;
+// ... existing code ... -->
+    function setYearFilter(val) { yearFilter = String(val || ''); renderBooks(); }
 
-    let storyMode = 'book';
-    let storyTheme = 'light';
-    let storyQualityScale = 1;
-    let storyRenderToken = 0;
-
-    let coverPickerTarget = null;
-    let coverPickerCandidates = [];
-    let coverPickerToken = 0;
-
-    let quickBookCandidates = [];
-    let quickBookSearchToken = 0;
-
-    let batchActiveTab = 'skoob';
-    let skoobStatusColOverride = null;
-    let skoobParsedItems = [];
-
-    // ==================== UTILITÁRIOS ====================
-    function esc(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    function drawNextTbrBook() {
+      const pool = state.books.filter(b => b.status === 'Quero ler');
+      if (!pool.length) return toast('Nenhum livro em "Quero ler" para sortear.', 'error');
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      toast(`Sorteado: "${pick.title}"${pick.author ? ` — ${pick.author}` : ''}!`);
+      openBookModal(pick.id);
     }
 
-    function uid(prefix = 'id') {
-      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    function getReadingPaceEstimate(book) {
+      const pct = getBookPercent(book);
+      if (book.status !== 'Lendo' || pct <= 0 || pct >= 100) return '';
+      const bookSessions = state.sessions.filter(s => s.bookId === book.id && Number(s.pages) > 0);
+      if (!bookSessions.length) return '';
+      const avgPages = bookSessions.reduce((sum, s) => sum + Number(s.pages), 0) / bookSessions.length;
+      if (avgPages <= 0) return '';
+      const remaining = book.totalPages > 0
+        ? Math.max(0, book.totalPages - (Number(book.currentPage) || 0))
+        : Math.max(0, Math.round(((100 - pct) / 100) * 300));
+      const days = Math.max(1, Math.ceil(remaining / avgPages));
+      return `No seu ritmo, termina em ~${days} dia(s)`;
     }
 
-    function toLocalISO(dt = new Date()) {
-      const y = dt.getFullYear();
-      const m = String(dt.getMonth() + 1).padStart(2, '0');
-      const d = String(dt.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function formatDateBR(iso) {
-      if (!iso || typeof iso !== 'string') return '';
-      const parts = iso.slice(0, 10).split('-');
-      if (parts.length !== 3) return iso;
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-
-    function formatMinutes(min) {
-      const total = Math.max(0, Math.round(Number(min) || 0));
-      if (total < 60) return `${total} min`;
-      const h = Math.floor(total / 60);
-      const m = total % 60;
-      return m ? `${h}h ${m}m` : `${h}h`;
-    }
-
-    function normalizeStr(str) {
-      return String(str ?? '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim();
-    }
-
-    function hashGradient(title) {
-      let h = 0;
-      const s = String(title || 'Livro');
-      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-      return GRADIENTS[h % GRADIENTS.length];
-    }
-
-    function hexToRgbTriplet(hex) {
-      const clean = String(hex || '#C06247').replace('#', '');
-      if (clean.length !== 6) return '192 98 71';
-      const r = parseInt(clean.slice(0, 2), 16);
-      const g = parseInt(clean.slice(2, 4), 16);
-      const b = parseInt(clean.slice(4, 6), 16);
-      return `${r} ${g} ${b}`;
-    }
-
-    function darkenRgbTriplet(triplet, factor = 0.82) {
-      const parts = triplet.split(/\s+/).map(n => Math.max(0, Math.min(255, Math.round(Number(n) * factor))));
-      return parts.join(' ');
-    }
-
-    function getCssRgbTriplet(varName, fallback) {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-      if (!raw) return fallback;
-      const parts = raw.split(/[\s,]+/).filter(Boolean);
-      return parts.length >= 3 ? `${parts[0]}, ${parts[1]}, ${parts[2]}` : fallback;
-    }
-
-    function refreshIcons() {
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        try { window.lucide.createIcons(); } catch (e) {}
+    function toggleSessionTimer(bookId) {
+      if (sessionTimerInterval) {
+        const elapsedMin = Math.max(1, Math.round((Date.now() - sessionTimerStart) / 60000));
+        const activeBookId = sessionTimerBookId;
+        clearInterval(sessionTimerInterval);
+        sessionTimerInterval = null;
+        sessionTimerStart = null;
+        sessionTimerBookId = null;
+        renderBooks();
+        openSessionModal();
+        if (activeBookId) document.getElementById('session-book-select').value = activeBookId;
+        document.getElementById('session-minutes').value = elapsedMin;
+        toast(`Cronômetro encerrado: ${elapsedMin} min.`);
+        return;
       }
-    }
-
-    function toast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const el = document.createElement('div');
-      const isErr = type === 'error';
-      const isSuccess = type === 'success' || (!isErr && /salvo|adicionad|atualizad|concluíd|exportad|carregad|registrad|importad|restaurad|removid|limp/i.test(msg));
-      const iconName = isErr ? 'alert-circle' : isSuccess ? 'check-circle-2' : 'info';
-      const tone = isErr
-        ? 'bg-red-600 text-white border-red-500/40'
-        : 'bg-charcoal text-cream border-borderwarm/20';
-      el.className = `pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border shadow-xl text-xs font-semibold fade-in max-w-full ${tone}`;
-      el.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0 ${isErr ? 'text-white' : isSuccess ? 'text-sage' : 'text-mustard'}"></i><span class="leading-snug">${esc(msg)}</span>`;
-      container.appendChild(el);
-      refreshIcons();
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.2s ease';
-        setTimeout(() => el.remove(), 220);
-      }, 2800);
-    }
-
-    function getStatusBadgeClass(status) {
-      if (status === 'Lido') return 'bg-sage/15 text-sage border-sage/30';
-      if (status === 'Lendo') return 'bg-mustard/15 text-mustard border-mustard/30';
-      if (status === 'Abandonado') return 'bg-red-500/10 text-red-500 border-red-500/30';
-      return 'bg-cream text-charcoal border-borderwarm';
-    }
-
-    function getBookPercent(b) {
-      if (!b) return 0;
-      if (b.status === 'Lido') return 100;
-      if (b.progressUnit === 'percent') {
-        return Math.max(0, Math.min(100, Math.round(Number(b.progressPercent) || 0)));
-      }
-      if (b.totalPages > 0) {
-        return Math.max(0, Math.min(100, Math.round(((Number(b.currentPage) || 0) / b.totalPages) * 100)));
-      }
-      return Math.max(0, Math.min(100, Math.round(Number(b.progressPercent) || 0)));
-    }
-
-    // ==================== ESTADO & PERSISTÊNCIA ====================
-    function defaultState() {
-      const year = new Date().getFullYear();
-      return {
-        profile: {
-          name: 'Leitor(a)',
-          handle: '@diariodeleitura',
-          bio: 'Colecionando histórias marcantes, cafés quentes e boas citações.',
-          avatarDataUrl: '',
-          avatarColor: '',
-          appTitle: 'Meu Diário de Leitura',
-          appSubtitle: 'Sua estante, progresso e frequência literária',
-          themeMode: 'light',
-          paletteId: 'terracotta',
-          customAccent: '#C06247',
-          font: 'Fraunces'
-        },
-        goals: { [year]: 12 },
-        checkIns: [],
-        books: [],
-        sessions: []
-      };
-    }
-
-    function normalizeBook(raw) {
-      const b = raw || {};
-      const statusValid = ['Quero ler', 'Lendo', 'Lido', 'Abandonado'].includes(b.status) ? b.status : 'Quero ler';
-      const totalPages = Math.max(0, Math.round(Number(b.totalPages ?? b.pages) || 0));
-      let currentPage = Math.max(0, Math.round(Number(b.currentPage) || 0));
-      let progressPercent = Math.max(0, Math.min(100, Math.round(Number(b.progressPercent) || 0)));
-      const progressUnit = b.progressUnit === 'percent' ? 'percent' : 'pages';
-      if (statusValid === 'Lido') {
-        progressPercent = 100;
-        if (totalPages > 0) currentPage = totalPages;
-      } else if (progressUnit === 'pages' && totalPages > 0) {
-        currentPage = Math.min(currentPage, totalPages);
-        progressPercent = Math.round((currentPage / totalPages) * 100);
-      }
-      return {
-        id: b.id || uid('bk'),
-        title: String(b.title || 'Sem título').trim(),
-        author: String(b.author || '').trim(),
-        status: statusValid,
-        favorite: Boolean(b.favorite),
-        rating: Math.max(0, Math.min(5, Number(b.rating) || 0)),
-        progressUnit,
-        currentPage,
-        totalPages,
-        progressPercent,
-        genre: String(b.genre || '').trim(),
-        series: String(b.series || '').trim(),
-        isbn: String(b.isbn || '').trim(),
-        coverUrl: String(b.coverUrl || b.cover || '').trim(),
-        startDate: String(b.startDate || '').slice(0, 10),
-        finishDate: String(b.finishDate || '').slice(0, 10),
-        tags: Array.isArray(b.tags) ? b.tags.filter(Boolean) : [],
-        quote: String(b.quote || '').trim(),
-        notes: String(b.notes || '').trim(),
-        createdAt: Number(b.createdAt) || Date.now()
-      };
-    }
-
-    function loadState() {
-      let parsed = null;
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) parsed = JSON.parse(raw);
-        if (!parsed) {
-          for (const key of LEGACY_KEYS) {
-            const legacy = localStorage.getItem(key);
-            if (legacy) {
-              const obj = JSON.parse(legacy);
-              if (obj && (Array.isArray(obj.books) || Array.isArray(obj))) {
-                parsed = Array.isArray(obj) ? { books: obj } : obj;
-                break;
-              }
-            }
-          }
-        }
-      } catch (e) {
-        parsed = null;
-      }
-
-      const def = defaultState();
-      if (!parsed || typeof parsed !== 'object') {
-        return def;
-      }
-
-      const books = Array.isArray(parsed.books) ? parsed.books.map(normalizeBook) : [];
-      const checkIns = Array.isArray(parsed.checkIns)
-        ? Array.from(new Set(parsed.checkIns.filter(x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x))))
-        : [];
-      const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
-      const goals = parsed.goals && typeof parsed.goals === 'object' ? parsed.goals : def.goals;
-      const profile = Object.assign({}, def.profile, parsed.profile || {});
-      return { profile, goals, checkIns, books, sessions };
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        toast('Não foi possível salvar no navegador (limite de espaço atingido).', 'error');
-      }
-    }
-
-    // ==================== TEMA & PERSONALIZAÇÃO DO APP ====================
-    function resolveSystemTheme() {
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-
-    function applyAppTheme() {
-      const p = state.profile || {};
-      const effectiveMode = p.themeMode === 'system' ? resolveSystemTheme() : (p.themeMode === 'dark' ? 'dark' : 'light');
-      const root = document.documentElement;
-      root.setAttribute('data-theme', effectiveMode);
-
-      const meta = document.getElementById('meta-theme-color');
-      if (meta) meta.setAttribute('content', effectiveMode === 'dark' ? '#14110F' : '#FAF7F2');
-
-      const pal = PALETTES.find(x => x.id === p.paletteId);
-      if (p.paletteId === 'custom' && p.customAccent) {
-        const rgb = hexToRgbTriplet(p.customAccent);
-        root.style.setProperty('--c-accent-rgb', rgb);
-        root.style.setProperty('--c-accent-dark-rgb', darkenRgbTriplet(rgb, 0.8));
-      } else if (pal) {
-        root.style.setProperty('--c-accent-rgb', pal.accent);
-        root.style.setProperty('--c-accent-dark-rgb', pal.dark);
-        root.style.setProperty('--c-secondary-rgb', pal.secondary);
-        root.style.setProperty('--c-highlight-rgb', pal.highlight);
-      }
-
-      const fontName = p.font || 'Fraunces';
-      root.style.setProperty('--font-display', `'${fontName}'`);
-
-      const title = (p.appTitle || 'Meu Diário de Leitura').trim();
-      const subtitle = (p.appSubtitle || 'Sua estante, progresso e frequência literária').trim();
-      const hTitle = document.getElementById('app-header-title');
-      const hSub = document.getElementById('app-header-subtitle');
-      if (hTitle) hTitle.textContent = title;
-      if (hSub) hSub.textContent = subtitle;
-      document.title = title;
-
-      syncThemeModalControls();
-    }
-
-    function syncThemeModalControls() {
-      const p = state.profile || {};
-      document.querySelectorAll('.theme-mode-btn').forEach(btn => {
-        const active = btn.dataset.themeOpt === (p.themeMode || 'light');
-        btn.className = `theme-mode-btn py-2 rounded-lg transition inline-flex items-center justify-center gap-1.5 ${
-          active ? 'bg-paper text-terracotta shadow-sm' : 'text-muted hover:text-charcoal'
-        }`;
-      });
-
-      const palGrid = document.getElementById('palette-grid');
-      if (palGrid) {
-        palGrid.innerHTML = PALETTES.map(pal => {
-          const active = p.paletteId === pal.id;
-          return `
-            <button type="button" onclick="setAppPalette('${pal.id}')" class="flex items-center gap-2 p-2 rounded-xl border text-left transition ${
-              active ? 'border-terracotta bg-terracotta/10 shadow-sm' : 'border-borderwarm bg-cream hover:border-terracotta/40'
-            }">
-              <span class="w-4 h-4 rounded-full shrink-0 border border-white/40" style="background:${pal.hex}"></span>
-              <span class="text-[11px] font-semibold text-charcoal truncate">${pal.name}</span>
-            </button>`;
-        }).join('');
-      }
-
-      const picker = document.getElementById('custom-accent-picker');
-      if (picker && p.customAccent) picker.value = p.customAccent;
-
-      document.querySelectorAll('.font-opt-btn').forEach(btn => {
-        const active = btn.dataset.fontOpt === (p.font || 'Fraunces');
-        btn.className = `font-opt-btn p-2.5 rounded-xl border text-left transition ${
-          active ? 'border-terracotta bg-terracotta/10 shadow-sm' : 'border-borderwarm bg-cream hover:border-terracotta/40'
-        }`;
-      });
-
-      const ti = document.getElementById('app-title-input');
-      const si = document.getElementById('app-subtitle-input');
-      if (ti && document.activeElement !== ti) ti.value = p.appTitle || 'Meu Diário de Leitura';
-      if (si && document.activeElement !== si) si.value = p.appSubtitle || 'Sua estante, progresso e frequência literária';
-    }
-
-    function openAppThemeModal() {
-      syncThemeModalControls();
-      document.getElementById('theme-modal').classList.remove('hidden');
-      refreshIcons();
-    }
-
-    function closeAppThemeModal() {
-      document.getElementById('theme-modal').classList.add('hidden');
-    }
-
-    function setAppThemeMode(mode) {
-      state.profile.themeMode = mode;
-      saveState();
-      applyAppTheme();
-    }
-
-    function setAppPalette(id) {
-      const pal = PALETTES.find(x => x.id === id);
-      if (!pal) return;
-      state.profile.paletteId = id;
-      state.profile.customAccent = pal.hex;
-      saveState();
-      applyAppTheme();
-    }
-
-    function setAppCustomAccent(hex) {
-      state.profile.paletteId = 'custom';
-      state.profile.customAccent = hex;
-      saveState();
-      applyAppTheme();
-    }
-
-    function setAppFont(font) {
-      state.profile.font = font;
-      saveState();
-      applyAppTheme();
-    }
-
-    function saveAppIdentity() {
-      state.profile.appTitle = document.getElementById('app-title-input').value || 'Meu Diário de Leitura';
-      state.profile.appSubtitle = document.getElementById('app-subtitle-input').value;
-      saveState();
-      applyAppTheme();
-    }
-
-    function resetAppTheme() {
-      state.profile.themeMode = 'light';
-      state.profile.paletteId = 'terracotta';
-      state.profile.customAccent = '#C06247';
-      state.profile.font = 'Fraunces';
-      state.profile.appTitle = 'Meu Diário de Leitura';
-      state.profile.appSubtitle = 'Sua estante, progresso e frequência literária';
-      saveState();
-      applyAppTheme();
-      toast('Visual padrão restaurado!');
-    }
-
-    // ==================== NAVEGAÇÃO ====================
-    function switchTab(tab) {
-      activeTab = tab;
-      ['estante', 'frequencia', 'sessoes', 'perfil'].forEach(t => {
-        const view = document.getElementById(`view-${t}`);
-        if (view) view.classList.toggle('hidden', t !== tab);
-      });
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        const isAct = btn.dataset.tab === tab;
-        btn.classList.toggle('border-terracotta', isAct);
-        btn.classList.toggle('text-terracotta', isAct);
-        btn.classList.toggle('border-transparent', !isAct);
-        btn.classList.toggle('text-muted', !isAct);
-      });
-
-      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
-        const isAct = btn.dataset.tab === tab;
-        btn.className = `mobile-tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-semibold transition ${
-          isAct ? 'text-terracotta bg-terracotta/15' : 'text-muted'
-        }`;
-      });
-
-      if (tab === 'estante') renderBooks();
-      if (tab === 'frequencia') { updateCheckInUI(); renderStats(); }
-      if (tab === 'sessoes') renderSessions();
-      if (tab === 'perfil') renderProfile();
-      refreshIcons();
-    }
-
-    // ==================== CHECK-IN, OFENSIVA & MAPA DE CALOR ====================
-    function calculateStreak() {
-      const set = new Set(state.checkIns);
-      if (!set.size) return 0;
-      const dt = new Date();
-      if (!set.has(toLocalISO(dt))) {
-        dt.setDate(dt.getDate() - 1);
-        if (!set.has(toLocalISO(dt))) return 0;
-      }
-      let streak = 0;
-      while (set.has(toLocalISO(dt))) {
-        streak++;
-        dt.setDate(dt.getDate() - 1);
-      }
-      return streak;
-    }
-
-    function toggleDateCheckIn(iso) {
-      if (!iso || iso > toLocalISO()) return;
-      const idx = state.checkIns.indexOf(iso);
-      if (idx >= 0) {
-        state.checkIns.splice(idx, 1);
-        toast(`Leitura removida de ${formatDateBR(iso)}`);
-      } else {
-        state.checkIns.push(iso);
-        state.checkIns.sort();
-        toast(`Leitura registrada em ${formatDateBR(iso)}!`);
-      }
-      saveState();
-      updateCheckInUI();
-      if (activeTab === 'frequencia') renderStats();
-    }
-
-    function toggleTodayCheckIn() {
-      toggleDateCheckIn(toLocalISO());
-    }
-
-    function updateCheckInUI() {
-      const todayIso = toLocalISO();
-      const doneToday = state.checkIns.includes(todayIso);
-      const streak = calculateStreak();
-
-      const bStreak = document.getElementById('banner-streak');
-      const fStreak = document.getElementById('freq-streak');
-      const sStreak = document.getElementById('stat-streak');
-      if (bStreak) bStreak.textContent = streak;
-      if (fStreak) fStreak.textContent = streak;
-      if (sStreak) sStreak.textContent = streak;
-
-      const statusTxt = document.getElementById('banner-checkin-status');
-      if (statusTxt) {
-        statusTxt.textContent = doneToday
-          ? 'Check-in feito hoje! Continue assim.'
-          : 'Leu hoje? Registre para manter sua sequência viva.';
-      }
-
-      document.querySelectorAll('.checkin-btn').forEach(btn => {
-        if (doneToday) {
-          btn.className = 'checkin-btn w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition active:scale-95 shrink-0 bg-sage/15 text-sage border border-sage/35';
-          btn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Lido hoje</span>';
-        } else {
-          btn.className = 'checkin-btn w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition active:scale-95 shrink-0 bg-terracotta hover:bg-terracotta-dark text-white shadow-sm';
-          btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Li hoje!</span>';
-        }
-      });
-
-      const totalLabel = document.getElementById('total-checkins-label');
-      if (totalLabel) totalLabel.textContent = `${state.checkIns.length} dia(s) registrado(s)`;
-
-      const selectedYear = Number(document.getElementById('stats-year-select')?.value || new Date().getFullYear());
-      renderRecentDaysStrip();
-      renderYearHeatmap(selectedYear);
-      refreshIcons();
-    }
-
-    function renderRecentDaysStrip() {
-      const strip = document.getElementById('recent-days-strip');
-      if (!strip) return;
-      const set = new Set(state.checkIns);
-      const dayNames = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-      const items = [];
-      for (let i = 13; i >= 0; i--) {
-        const dt = new Date();
-        dt.setDate(dt.getDate() - i);
-        const iso = toLocalISO(dt);
-        const active = set.has(iso);
-        const isToday = i === 0;
-        items.push(`
-          <button type="button" onclick="toggleDateCheckIn('${iso}')" title="${formatDateBR(iso)}" class="flex flex-col items-center justify-center py-2 rounded-xl border text-[10px] font-semibold transition tabular-nums ${
-            active
-              ? 'bg-terracotta text-white border-terracotta-dark shadow-sm'
-              : 'bg-cream text-muted border-borderwarm hover:border-terracotta/50'
-          } ${isToday ? 'ring-2 ring-mustard/60' : ''}">
-            <span class="opacity-80">${dayNames[dt.getDay()]}</span>
-            <span class="text-xs font-bold leading-tight">${dt.getDate()}</span>
-          </button>`);
-      }
-      strip.innerHTML = items.join('');
-    }
-
-    function renderYearHeatmap(targetYear) {
-      const container = document.getElementById('annual-heatmap');
-      const monthsEl = document.getElementById('annual-heatmap-months');
-      if (!container) return;
-      const year = Number(targetYear || new Date().getFullYear());
-      const todayIso = toLocalISO();
-      const yearLbl = document.getElementById('heatmap-year-label');
-      if (yearLbl) yearLbl.textContent = year;
-
-      const set = new Set(state.checkIns);
-      const firstDay = new Date(year, 0, 1);
-      const firstWeekday = firstDay.getDay();
-      const lastDay = new Date(year, 11, 31);
-      const cells = [];
-
-      for (let s = 0; s < firstWeekday; s++) {
-        cells.push('<span class="heatmap-cell is-spacer"></span>');
-      }
-
-      if (monthsEl) {
-        const monthSpans = [];
-        for (let m = 0; m < 12; m++) {
-          const dayOffset = Math.round((Date.UTC(year, m, 1) - Date.UTC(year, 0, 1)) / 86400000);
-          const col = Math.floor((firstWeekday + dayOffset) / 7);
-          monthSpans.push(`<span style="left:${col * 15}px">${MONTH_SHORT[m]}</span>`);
-        }
-        monthsEl.innerHTML = monthSpans.join('');
-      }
-
-      let countInYear = 0;
-      const cursor = new Date(firstDay);
-      while (cursor <= lastDay) {
-        const iso = toLocalISO(cursor);
-        const active = set.has(iso);
-        if (active) countInYear++;
-        const isFuture = iso > todayIso;
-        const isToday = iso === todayIso;
-        const cls = `heatmap-cell ${active ? 'is-active' : ''} ${isToday ? 'is-today' : ''} ${isFuture ? 'is-future' : ''}`;
-        cells.push(`<button type="button" class="${cls}" title="${formatDateBR(iso)}${active ? ' — lido' : ''}" ${isFuture ? 'disabled' : `onclick="toggleDateCheckIn('${iso}')"`}></button>`);
-        cursor.setDate(cursor.getDate() + 1);
-      }
-      container.innerHTML = cells.join('');
-      const summary = document.getElementById('heatmap-summary-label');
-      if (summary) summary.textContent = `${countInYear} dia(s) com leitura registrada em ${year}.`;
-    }
-
-    // ==================== FILTROS & ESTANTE ====================
-    function setSearchQuery(val) { searchQuery = String(val || '').trim().toLowerCase(); renderBooks(); }
-    function setFilter(status) { statusFilter = status; renderBooks(); }
-    function toggleQuickFilter(key) { quickFilters[key] = !quickFilters[key]; renderBooks(); }
-    function setMoodFilter(val) { moodFilter = val; renderBooks(); }
-    function setSortOrder(val) { sortOrder = val; renderBooks(); }
-    function setShelfViewMode(mode) { shelfViewMode = mode; renderBooks(); }
-    function dismissMissingBanner() { missingBannerDismissed = true; renderBooks(); }
-
-    function toggleAdvancedFilters() {
-      const panel = document.getElementById('advanced-filters-panel');
-      if (panel) panel.classList.toggle('hidden');
-    }
-
-    function clearAllFilters() {
-      statusFilter = 'Todos';
-      searchQuery = '';
-      moodFilter = '';
-      sortOrder = 'recentes';
-      quickFilters = { favoritos: false, sem_capa: false, sem_eval: false };
-      const si = document.getElementById('search-input');
-      const ss = document.getElementById('sort-select');
-      if (si) si.value = '';
-      if (ss) ss.value = 'recentes';
+      sessionTimerStart = Date.now();
+      sessionTimerBookId = bookId;
       renderBooks();
-    }
-
-    function toggleFavoriteInline(id) {
-      const b = state.books.find(x => x.id === id);
-      if (!b) return;
-      b.favorite = !b.favorite;
-      saveState();
-      renderBooks();
-      if (activeTab === 'perfil') renderProfile();
-    }
-
-    function bumpProgress(id, delta) {
-      const b = state.books.find(x => x.id === id);
-      if (!b) return;
-      const isPages = b.progressUnit === 'pages' && b.totalPages > 0;
-      if (isPages) {
-        b.currentPage = Math.min(b.totalPages, (Number(b.currentPage) || 0) + delta);
-        b.progressPercent = Math.round((b.currentPage / b.totalPages) * 100);
-      } else {
-        b.progressPercent = Math.min(100, (Number(b.progressPercent) || 0) + delta);
-        if (b.totalPages > 0) b.currentPage = Math.round((b.progressPercent / 100) * b.totalPages);
-      }
-
-      if (b.progressPercent >= 100) {
-        b.status = 'Lido';
-        if (!b.finishDate) b.finishDate = toLocalISO();
-        toast(`"${b.title}" marcado como Lido!`);
-      } else {
-        b.status = 'Lendo';
-        toast(`Progresso atualizado: ${b.progressPercent}%`);
-      }
-
-      const todayIso = toLocalISO();
-      if (!state.checkIns.includes(todayIso)) {
-        state.checkIns.push(todayIso);
-        state.checkIns.sort();
-      }
-      saveState();
-      updateCheckInUI();
-      renderBooks();
-    }
-
-    function renderCoverBlock(book, classes) {
-      const [c1, c2] = hashGradient(book.title);
-      const monogram = esc((book.title || 'L').trim().charAt(0).toUpperCase());
-      const fallback = `
-        <div class="w-full h-full relative flex flex-col items-center justify-center p-2.5 text-center text-white select-none overflow-hidden" style="background:linear-gradient(145deg, ${c1}, ${c2})">
-          <span class="pointer-events-none font-serif font-bold text-6xl opacity-[0.12] absolute -bottom-2 -right-1 leading-none">${monogram}</span>
-          <div class="pointer-events-none absolute inset-1.5 border border-white/25 rounded-[7px]"></div>
-          <span class="relative z-10 font-serif font-bold text-[11px] leading-tight line-clamp-3">${esc(book.title)}</span>
-          <span class="relative z-10 w-6 h-[1px] bg-white/40 my-1.5"></span>
-          ${book.author ? `<span class="relative z-10 text-[8.5px] opacity-85 line-clamp-1">${esc(book.author)}</span>` : ''}
-        </div>`;
-      if (!book.coverUrl) {
-        return `<div class="${classes} book-cover-frame rounded-xl overflow-hidden border border-borderwarm/70 shrink-0">${fallback}</div>`;
-      }
-      return `
-        <div class="${classes} book-cover-frame rounded-xl overflow-hidden border border-borderwarm/70 shrink-0" style="background:linear-gradient(145deg, ${c1}, ${c2})">
-          <img src="${esc(book.coverUrl)}" alt="${esc(book.title)}" loading="lazy" onerror="this.remove()" class="w-full h-full object-cover relative z-10" />
-          <div class="absolute inset-0 flex flex-col items-center justify-center p-2 text-center text-white">
-            <div class="pointer-events-none absolute inset-1.5 border border-white/20 rounded-[7px]"></div>
-            <span class="font-serif font-bold text-[10.5px] leading-tight line-clamp-2">${esc(book.title)}</span>
-          </div>
-        </div>`;
+      toast('Cronômetro iniciado! Toque em "Parar" para registrar.');
+      sessionTimerInterval = setInterval(() => {
+        const el = document.getElementById(`timer-label-${bookId}`);
+        if (!el || !sessionTimerStart) return;
+        const sec = Math.floor((Date.now() - sessionTimerStart) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        el.textContent = `${mm}:${ss}`;
+      }, 1000);
     }
 
     function renderCurrentlyReading() {
       const box = document.getElementById('currently-reading-section');
       if (!box) return;
-      const isDefaultView = statusFilter === 'Todos' && !searchQuery && !quickFilters.favoritos && !quickFilters.sem_capa && !quickFilters.sem_eval && !moodFilter;
+      const isDefaultView = statusFilter === 'Todos' && !yearFilter && !searchQuery && !quickFilters.favoritos && !quickFilters.sem_capa && !quickFilters.sem_eval && !moodFilter;
       const readingBooks = state.books.filter(b => b.status === 'Lendo');
       if (!isDefaultView || !readingBooks.length) {
         box.classList.add('hidden');
@@ -2097,6 +1566,8 @@
             const pct = getBookPercent(b);
             const isPages = b.progressUnit === 'pages' && b.totalPages > 0;
             const progText = isPages ? `${b.currentPage || 0} de ${b.totalPages} págs` : `${pct}% no Kindle`;
+            const pace = getReadingPaceEstimate(b);
+            const isTiming = sessionTimerBookId === b.id && Boolean(sessionTimerInterval);
             const btns = isPages
               ? `<button type="button" onclick="event.stopPropagation(); bumpProgress('${esc(b.id)}', 10)" class="px-3 py-1.5 rounded-xl bg-paper hover:bg-borderwarm/40 border border-borderwarm text-[11px] font-bold text-charcoal transition active:scale-95 tabular-nums">+10 págs</button>
                  <button type="button" onclick="event.stopPropagation(); bumpProgress('${esc(b.id)}', 25)" class="px-3 py-1.5 rounded-xl bg-paper hover:bg-borderwarm/40 border border-borderwarm text-[11px] font-bold text-charcoal transition active:scale-95 tabular-nums">+25</button>`
@@ -2123,8 +1594,12 @@
                     <div class="w-full h-2.5 bg-paper/90 rounded-full overflow-hidden border border-borderwarm/70">
                       <div class="h-full bg-terracotta rounded-full transition-all duration-300" style="width:${pct}%"></div>
                     </div>
+                    ${pace ? `<p class="text-[10px] text-sage font-semibold">${esc(pace)}</p>` : ''}
                   </div>
-                  <div class="flex items-center gap-1.5 flex-wrap pt-0.5">${btns}</div>
+                  <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                    ${btns}
+                    <button type="button" onclick="event.stopPropagation(); toggleSessionTimer('${esc(b.id)}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition tabular-nums ${isTiming ? 'bg-terracotta text-white border-terracotta' : 'bg-sage/15 text-sage border-sage/30 hover:bg-sage/25'}">${isTiming ? `Parar <span id="timer-label-${esc(b.id)}">00:00</span>` : 'Ler agora'}</button>
+                  </div>
                 </div>
               </article>`;
           }).join('')}
@@ -2132,6 +1607,15 @@
     }
 
     function renderBooks() {
+      const yearSel = document.getElementById('status-year-filter');
+      if (yearSel) {
+        const yrs = Array.from(new Set(state.books.map(b => (b.finishDate || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)))).sort((a, b) => b - a);
+        yearSel.innerHTML = '<option value="">Todos os anos</option>' + yrs.map(y => `<option value="${y}">${y}</option>`).join('');
+        yearSel.value = yearFilter;
+      }
+      const tbrBtn = document.getElementById('sortear-tbr-btn');
+      if (tbrBtn) tbrBtn.classList.toggle('hidden', statusFilter !== 'Quero ler');
+
       const countsByStatus = {
         'Todos': state.books.length,
         'Quero ler': state.books.filter(b => b.status === 'Quero ler').length,
@@ -2193,6 +1677,7 @@
 
       let list = state.books.filter(b => {
         if (statusFilter !== 'Todos' && b.status !== statusFilter) return false;
+        if (yearFilter && !(b.finishDate || '').startsWith(`${yearFilter}-`)) return false;
         if (searchQuery) {
           const hay = `${b.title} ${b.author} ${b.series} ${b.genre}`.toLowerCase();
           if (!hay.includes(searchQuery)) return false;
@@ -2346,6 +1831,8 @@
       document.getElementById('book-start-date').value = b ? b.startDate : '';
       document.getElementById('book-finish-date').value = b ? b.finishDate : '';
       document.getElementById('book-quote').value = b ? b.quote : '';
+      modalExtraQuotes = b && Array.isArray(b.extraQuotes) ? b.extraQuotes.map(q => ({ text: q.text || '', page: q.page || '' })) : [];
+      renderModalQuotesList();
       document.getElementById('book-notes').value = b ? b.notes : '';
 
       const isDataUrl = b && b.coverUrl && b.coverUrl.startsWith('data:');
@@ -3109,14 +2596,20 @@
       renderModalEvalTags();
     }
 
-    function renderModalEvalTags() {
-      const opts = EVAL_OPTIONS[modalEvalTab] || [];
-      document.getElementById('modal-eval-tags').innerHTML = opts.map(tag => {
-        const active = modalSelectedTags.includes(tag);
-        return `<button type="button" onclick="toggleModalTag('${esc(tag)}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
-          active ? 'bg-terracotta text-white border-terracotta' : 'bg-cream text-muted border-borderwarm hover:text-charcoal'
-        }">${esc(tag)}</button>`;
-      }).join('');
+    function renderModalQuotesList() {
+      const wrap = document.getElementById('modal-quotes-list');
+      if (!wrap) return;
+      wrap.innerHTML = modalExtraQuotes.map((q, i) => `
+        <div class="flex gap-1.5 items-center">
+          <input type="text" value="${esc(q.text)}" oninput="modalExtraQuotes[${i}].text=this.value" placeholder="Trecho..." class="flex-1 bg-paper border border-borderwarm rounded-lg px-2.5 py-1 text-[11px] text-charcoal" />
+          <input type="text" value="${esc(q.page)}" oninput="modalExtraQuotes[${i}].page=this.value" placeholder="Pág." class="w-16 bg-paper border border-borderwarm rounded-lg px-2 py-1 text-[11px] text-charcoal tabular-nums" />
+          <button type="button" onclick="modalExtraQuotes.splice(${i},1); renderModalQuotesList();" class="px-2 py-1 text-[11px] text-red-500 hover:bg-red-500/10 rounded-lg">×</button>
+        </div>`).join('');
+    }
+
+    function addModalQuoteItem() {
+      modalExtraQuotes.push({ text: '', page: '' });
+      renderModalQuotesList();
     }
 
     function saveBook(e) {
@@ -3162,6 +2655,7 @@
         finishDate: status === 'Lido' ? (document.getElementById('book-finish-date').value || toLocalISO()) : document.getElementById('book-finish-date').value,
         tags: [...modalSelectedTags],
         quote: document.getElementById('book-quote').value.trim(),
+        extraQuotes: modalExtraQuotes.filter(q => (q.text || '').trim()).map(q => ({ text: q.text.trim(), page: String(q.page || '').trim() })),
         notes: document.getElementById('book-notes').value.trim(),
         createdAt: existing ? existing.createdAt : Date.now()
       });
@@ -3214,30 +2708,6 @@
     }
 
     // ==================== ESTATÍSTICAS / FREQUÊNCIA ====================
-    function populateYearSelect() {
-      const sel = document.getElementById('stats-year-select');
-      if (!sel) return;
-      const curYear = new Date().getFullYear();
-      const years = new Set([curYear, curYear - 1, curYear - 2]);
-      state.books.forEach(b => {
-        if (b.finishDate && /^\d{4}/.test(b.finishDate)) years.add(Number(b.finishDate.slice(0, 4)));
-      });
-      const sorted = Array.from(years).sort((a, b) => b - a);
-      const prev = Number(sel.value) || curYear;
-      sel.innerHTML = sorted.map(y => `<option value="${y}">${y}</option>`).join('');
-      sel.value = sorted.includes(prev) ? prev : curYear;
-    }
-
-    function toggleGoalEditor(force) {
-      const row = document.getElementById('goal-editor-row');
-      const show = typeof force === 'boolean' ? force : row.classList.contains('hidden');
-      row.classList.toggle('hidden', !show);
-      if (show) {
-        const year = Number(document.getElementById('stats-year-select').value || new Date().getFullYear());
-        document.getElementById('goal-input').value = state.goals[year] || 12;
-      }
-    }
-
     function saveGoalFromInput() {
       const year = Number(document.getElementById('stats-year-select').value || new Date().getFullYear());
       const val = Math.max(1, Math.min(365, Math.round(Number(document.getElementById('goal-input').value) || 12)));
@@ -3474,67 +2944,44 @@
               </div>
               <button type="button" onclick="deleteSession('${esc(s.id)}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold transition ${
                 armed ? 'bg-red-600 text-white' : 'text-muted hover:text-red-500 hover:bg-red-500/15'
-              }">${armed ? 'Confirmar?' : 'Excluir'}</button>
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    // ==================== PERFIL & CENTRAL DE STORY ====================
-    function renderAvatarUI() {
-      const p = state.profile || {};
-      const box = document.getElementById('profile-avatar');
-      const clearBtn = document.getElementById('profile-avatar-clear-btn');
-      if (!box) return;
-      if (p.avatarDataUrl) {
-        box.style.background = 'transparent';
-        box.innerHTML = `<img src="${esc(p.avatarDataUrl)}" alt="Avatar" class="w-full h-full object-cover" />`;
-        if (clearBtn) clearBtn.classList.remove('hidden');
-      } else {
-        const initials = (p.name || 'ML').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || 'ML';
-        box.style.background = p.avatarColor || '';
-        box.textContent = initials;
-        if (clearBtn) clearBtn.classList.add('hidden');
+      lastDeletedSession = state.sessions.find(s => s.id === id) || null;
+      state.sessions = state.sessions.filter(s => s.id !== id);
+      deleteSessionArmedId = null;
+      saveState();
+      renderSessions();
+      toast('Sessão excluída.');
+      if (lastDeletedSession) {
+        const container = document.getElementById('toast-container');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pointer-events-auto px-3 py-1.5 rounded-xl bg-terracotta text-white text-xs font-bold shadow-lg';
+        btn.textContent = 'Desfazer sessão';
+        btn.onclick = () => {
+          state.sessions.unshift(lastDeletedSession);
+          lastDeletedSession = null;
+          saveState();
+          renderSessions();
+          toast('Sessão restaurada!');
+        };
+        container?.appendChild(btn);
+        setTimeout(() => btn.remove(), 5000);
       }
     }
-
-    function handleAvatarUpload(input) {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const size = 240;
-          const canvas = document.createElement('canvas');
-          canvas.width = size; canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          const sc = Math.max(size / img.width, size / img.height);
-          const iw = img.width * sc, ih = img.height * sc;
-          ctx.drawImage(img, (size - iw) / 2, (size - ih) / 2, iw, ih);
-          state.profile.avatarDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          saveState();
-          renderAvatarUI();
-          toast('Foto do perfil atualizada!');
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-      input.value = '';
+    function setTalismanBook(id) {
+      state.profile.talismanBookId = id || '';
+      saveState();
+      renderProfile();
+      toast(id ? 'Livro talismã atualizado!' : 'Livro talismã removido.');
     }
 
-    function setAvatarColor(color) {
-      state.profile.avatarColor = color || '';
-      state.profile.avatarDataUrl = '';
-      saveState();
-      renderAvatarUI();
-    }
-
-    function clearAvatarPhoto() {
-      state.profile.avatarDataUrl = '';
-      saveState();
-      renderAvatarUI();
-      toast('Foto removida.');
+    function copyQuoteText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      toast('Citação copiada!');
     }
 
     function renderProfile() {
@@ -3546,12 +2993,69 @@
 
       const readCount = state.books.filter(b => b.status === 'Lido').length;
       const favs = state.books.filter(b => b.favorite);
-      const quotesBooks = state.books.filter(b => b.quote && b.quote.trim());
+      const abandoned = state.books.filter(b => b.status === 'Abandonado');
+      const allQuotes = state.books.flatMap(b => {
+        const arr = [];
+        if (b.quote && b.quote.trim()) arr.push({ bookId: b.id, bookTitle: b.title, text: b.quote.trim(), page: '' });
+        (b.extraQuotes || []).forEach(q => {
+          if (q && q.text && q.text.trim()) arr.push({ bookId: b.id, bookTitle: b.title, text: q.text.trim(), page: q.page || '' });
+        });
+        return arr;
+      });
 
       document.getElementById('profile-stat-read').textContent = readCount;
       document.getElementById('profile-stat-fav').textContent = favs.length;
-      document.getElementById('profile-stat-quotes').textContent = quotesBooks.length;
+      document.getElementById('profile-stat-quotes').textContent = allQuotes.length;
       document.getElementById('profile-stat-days').textContent = state.checkIns.length;
+
+      // Raio-X rápido
+      const authorMap = {}, genreMap = {};
+      let kindleCount = 0, pagesCount = 0;
+      state.books.forEach(b => {
+        if (b.author) authorMap[b.author] = (authorMap[b.author] || 0) + 1;
+        if (b.genre) genreMap[b.genre] = (genreMap[b.genre] || 0) + 1;
+        if (b.progressUnit === 'percent') kindleCount++; else pagesCount++;
+      });
+      const topAuthor = Object.entries(authorMap).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const topGenre = Object.entries(genreMap).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const xrayEl = document.getElementById('profile-xray-line');
+      if (xrayEl) {
+        const parts = [];
+        if (topAuthor) parts.push(`Autor(a) mais presente: <strong>${esc(topAuthor)}</strong>`);
+        if (topGenre) parts.push(`Gênero principal: <strong>${esc(topGenre)}</strong>`);
+        if (state.books.length) parts.push(`Formato: <strong>${pagesCount} págs · ${kindleCount} Kindle</strong>`);
+        xrayEl.innerHTML = parts.join(' · ');
+      }
+
+      // Conquistas editoriais
+      const badges = [];
+      if (calculateStreak() >= 3) badges.push(`Sequência de ${calculateStreak()} dias`);
+      if (readCount >= 1) badges.push(`${readCount} lido(s)`);
+      if (allQuotes.length >= 3) badges.push('Colecionador(a) de citações');
+      const totalPgs = state.books.filter(b => b.status === 'Lido').reduce((s, b) => s + (Number(b.totalPages) || 0), 0);
+      if (totalPgs >= 1000) badges.push('1.000+ páginas');
+      const badgesRow = document.getElementById('profile-badges-row');
+      if (badgesRow) {
+        badgesRow.innerHTML = badges.map(t => `<span class="px-2.5 py-0.5 rounded-full bg-sage/15 border border-sage/30 text-sage text-[10px] font-bold">${esc(t)}</span>`).join('');
+      }
+
+      // Livro talismã
+      const talSel = document.getElementById('profile-talisman-select');
+      const talLbl = document.getElementById('profile-talisman-label');
+      if (talSel && talLbl) {
+        talSel.innerHTML = '<option value="">Selecionar...</option>' + state.books.map(b => `<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('');
+        talSel.value = p.talismanBookId || '';
+        const talBook = state.books.find(b => b.id === p.talismanBookId);
+        talLbl.textContent = talBook ? `${talBook.title}${talBook.author ? ` — ${talBook.author}` : ''}` : 'Nenhum escolhido';
+      }
+
+      // Saúde do backup
+      const bhEl = document.getElementById('profile-backup-health');
+      if (bhEl) {
+        bhEl.textContent = p.lastBackupAt
+          ? `Último JSON: ${formatDateBR(p.lastBackupAt)} · ${state.books.length} livro(s)`
+          : `${state.books.length} livro(s) · Sem backup JSON recente`;
+      }
 
       const sel = document.getElementById('profile-story-book-select');
       sel.innerHTML = state.books.length
@@ -3576,21 +3080,56 @@
              <button type="button" onclick="switchTab('estante')" class="mt-1 px-3.5 py-1.5 rounded-xl bg-paper border border-borderwarm text-xs font-semibold text-charcoal hover:border-terracotta/50 transition">Ir para a Estante</button>
            </div>`;
 
+      const abCount = document.getElementById('profile-abandoned-count');
+      const abGrid = document.getElementById('profile-abandoned-grid');
+      if (abCount) abCount.textContent = abandoned.length;
+      if (abGrid) {
+        abGrid.innerHTML = abandoned.length
+          ? abandoned.map(b => `
+              <button type="button" onclick="openBookModal('${esc(b.id)}')" class="text-left group">
+                <div class="aspect-[2/3] w-full rounded-xl overflow-hidden opacity-85 group-hover:opacity-100 transition">${renderCoverBlock(b, 'w-full h-full')}</div>
+                <p class="text-[10px] font-semibold text-muted line-clamp-1 mt-1">${esc(b.title)}</p>
+              </button>`).join('')
+          : '<p class="col-span-full text-xs text-muted">Nenhum livro abandonado.</p>';
+      }
+
+      // Filtro de citações
+      const qBookSel = document.getElementById('quote-book-filter');
+      const qSearch = (document.getElementById('quote-search-input')?.value || '').trim().toLowerCase();
+      if (qBookSel) {
+        const prevQ = qBookSel.value;
+        const booksWithQuotes = Array.from(new Set(allQuotes.map(q => q.bookId)));
+        qBookSel.innerHTML = '<option value="">Todos os livros</option>' + booksWithQuotes.map(id => {
+          const b = state.books.find(x => x.id === id);
+          return b ? `<option value="${esc(id)}">${esc(b.title)}</option>` : '';
+        }).join('');
+        qBookSel.value = booksWithQuotes.includes(prevQ) ? prevQ : '';
+      }
+      const qBookFilter = qBookSel?.value || '';
+      const filteredQuotes = allQuotes.filter(q => {
+        if (qBookFilter && q.bookId !== qBookFilter) return false;
+        if (qSearch && !`${q.text} ${q.bookTitle}`.toLowerCase().includes(qSearch)) return false;
+        return true;
+      });
+
       const quotesBox = document.getElementById('profile-quotes-list');
-      quotesBox.innerHTML = quotesBooks.length
-        ? quotesBooks.map(b => `
+      quotesBox.innerHTML = filteredQuotes.length
+        ? filteredQuotes.map(q => `
             <div class="bg-cream border border-borderwarm rounded-2xl p-3.5 space-y-2">
-              <p class="font-serif italic text-sm text-charcoal leading-relaxed">“${esc(b.quote)}”</p>
+              <p class="font-serif italic text-sm text-charcoal leading-relaxed">“${esc(q.text)}”</p>
               <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span class="font-semibold text-muted truncate">— ${esc(b.title)}</span>
-                <button type="button" onclick="openStoryModal('${esc(b.id)}', 'quote')" class="text-terracotta font-semibold hover:underline shrink-0">Gerar Story</button>
+                <span class="font-semibold text-muted truncate">— ${esc(q.bookTitle)}${q.page ? ` · p. ${esc(q.page)}` : ''}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="copyQuoteText('${esc(q.text)}')" class="text-muted hover:text-charcoal font-semibold">Copiar</button>
+                  <button type="button" onclick="openStoryModal('${esc(q.bookId)}', 'quote')" class="text-terracotta font-semibold hover:underline">Gerar Story</button>
+                </div>
               </div>
             </div>`).join('')
         : `<div class="bg-cream border border-dashed border-borderwarm rounded-2xl p-6 text-center space-y-2">
              <div class="w-10 h-10 mx-auto rounded-full bg-sage/15 text-sage flex items-center justify-center">
                <i data-lucide="quote" class="w-5 h-5"></i>
              </div>
-             <p class="text-xs font-semibold text-charcoal">Nenhuma citação salva</p>
+             <p class="text-xs font-semibold text-charcoal">Nenhuma citação encontrada</p>
              <p class="text-[11px] text-muted">Adicione frases marcantes em "Mais detalhes" ao editar um livro.</p>
            </div>`;
       refreshIcons();
@@ -3675,7 +3214,7 @@
         const active = Number(btn.dataset.storyQuality) === storyQualityScale;
         btn.className = `story-quality-btn py-1.5 px-2 rounded-xl border transition tabular-nums ${active ? 'border-terracotta bg-terracotta/15 text-terracotta' : 'border-borderwarm bg-cream text-muted hover:text-charcoal'}`;
       });
-      document.getElementById('story-book-wrap').classList.toggle('hidden', storyMode === 'wrapup');
+      document.getElementById('story-book-wrap').classList.toggle('hidden', storyMode === 'wrapup' || storyMode === 'profile');
       document.getElementById('story-badge-wrap').classList.toggle('hidden', storyMode !== 'book');
       document.getElementById('story-quote-wrap').classList.toggle('hidden', storyMode !== 'quote');
       document.getElementById('story-wrapup-wrap').classList.toggle('hidden', storyMode !== 'wrapup');
@@ -4000,7 +3539,7 @@
 
       let mainCoverImg = null;
       let anyCors = false;
-      if (storyMode !== 'wrapup' && book && book.coverUrl) {
+      if ((storyMode === 'book' || storyMode === 'sheet') && book && book.coverUrl) {
         const res = await loadStoryCoverSafe(book.coverUrl);
         if (token !== storyRenderToken) return;
         mainCoverImg = res.img;
@@ -4054,69 +3593,119 @@
 
       // 3) Conteúdo por modo
       try {
-        if (storyMode === 'book' && book) {
-          // Preserva proporção natural da capa dentro do limite (evita cortar títulos nas bordas)
-          const maxW = 560, maxH = 810;
-          let cw = 530, ch = 795;
+        if (storyMode === 'sheet' && book) {
+          ctx.fillStyle = textSub; ctx.font = '700 28px Inter, sans-serif';
+          ctx.fillText('FICHA DE LEITURA', W / 2, 260);
           if (mainCoverImg) {
-            const ratio = (mainCoverImg.naturalWidth || 2) / (mainCoverImg.naturalHeight || 3);
-            const clampedRatio = Math.min(0.84, Math.max(0.56, ratio));
-            if (clampedRatio >= maxW / maxH) {
-              cw = maxW;
-              ch = Math.round(maxW / clampedRatio);
-            } else {
-              ch = maxH;
-              cw = Math.round(maxH * clampedRatio);
-            }
-          }
-          const cx = (W - cw) / 2;
-          const cy = 245 + Math.round((maxH - ch) / 2);
-
-          ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,0.36)'; ctx.shadowBlur = 54; ctx.shadowOffsetY = 26;
-          drawRoundedRect(ctx, cx, cy, cw, ch, 26);
-          ctx.fillStyle = '#120F0D'; ctx.fill();
-          ctx.restore();
-
-          if (mainCoverImg) {
-            drawCoverImageHighQuality(ctx, mainCoverImg, cx, cy, cw, ch, 26, outScale);
+            drawCoverImageHighQuality(ctx, mainCoverImg, (W - 360) / 2, 330, 360, 540, 24, outScale);
           } else {
-            drawCoverPlaceholder(ctx, book, cx, cy, cw, ch, 26);
+            drawCoverPlaceholder(ctx, book, (W - 360) / 2, 330, 360, 540, 24);
+          }
+          ctx.fillStyle = textMain; ctx.font = `700 56px "${displayFont}", Georgia, serif`;
+          const tLines = wrapCanvasText(ctx, book.title, 880, 2);
+          let sy = 945;
+          tLines.forEach(ln => { ctx.fillText(ln, W / 2, sy); sy += 68; });
+          if (book.author) { ctx.fillStyle = textSub; ctx.font = '500 32px Inter, sans-serif'; ctx.fillText(book.author, W / 2, sy + 12); sy += 76; }
+          if (book.rating > 0) {
+            const sx0 = W / 2 - (4 * 62) / 2;
+            for (let i = 0; i < 5; i++) drawCanvasStar(ctx, sx0 + i * 62, sy + 20, 22, 10, i < Math.round(book.rating), isLight ? '#D49B3A' : '#F4C96B');
+            sy += 82;
+          }
+          const excerpt = (book.notes || book.quote || 'Uma leitura marcante no meu diário.').trim();
+          ctx.fillStyle = textMain; ctx.font = 'italic 500 36px Inter, sans-serif';
+          const eLines = wrapCanvasText(ctx, `“${excerpt}”`, 840, 4);
+          eLines.forEach(ln => { ctx.fillText(ln, W / 2, sy); sy += 52; });
+          if (book.tags && book.tags.length) {
+            ctx.fillStyle = textSub; ctx.font = '600 26px Inter, sans-serif';
+            ctx.fillText(book.tags.slice(0, 3).join('  ·  '), W / 2, 1610);
+          }
+        } else if (storyMode === 'profile') {
+          const p = state.profile || {};
+          const readCount = state.books.filter(b => b.status === 'Lido').length;
+          const favs = state.books.filter(b => b.favorite).slice(0, 4);
+          ctx.fillStyle = textSub; ctx.font = '700 28px Inter, sans-serif';
+          ctx.fillText('CARTÃO DE LEITOR(A)', W / 2, 270);
+          ctx.fillStyle = textMain; ctx.font = `700 68px "${displayFont}", Georgia, serif`;
+          ctx.fillText(p.name || 'Leitor(a)', W / 2, 375);
+          ctx.fillStyle = textSub; ctx.font = '500 34px Inter, sans-serif';
+          ctx.fillText(p.handle || '@diariodeleitura', W / 2, 440);
+          if (p.bio) {
+            const bLines = wrapCanvasText(ctx, p.bio, 820, 2);
+            let by = 520;
+            bLines.forEach(ln => { ctx.fillText(ln, W / 2, by); by += 46; });
+          }
+          ctx.fillStyle = storyTheme === 'accent' ? '#FFFFFF' : `rgb(${accentTriplet})`;
+          ctx.font = `700 112px "${displayFont}", Georgia, serif`;
+          ctx.fillText(String(readCount), W / 2 - 220, 720);
+          ctx.fillStyle = textSub; ctx.font = '600 26px Inter, sans-serif';
+          ctx.fillText('LIDOS', W / 2 - 220, 798);
+
+          ctx.fillStyle = textMain; ctx.font = `700 112px "${displayFont}", Georgia, serif`;
+          ctx.fillText(String(calculateStreak()), W / 2 + 220, 720);
+          ctx.fillStyle = textSub; ctx.font = '600 26px Inter, sans-serif';
+          ctx.fillText('DIAS SEGUIDOS', W / 2 + 220, 798);
+
+          const fw = 190, fh = 285, fGap = 24;
+          const totalFW = favs.length * fw + Math.max(0, favs.length - 1) * fGap;
+          const fx0 = (W - totalFW) / 2;
+          for (let i = 0; i < favs.length; i++) {
+            const bk = favs[i];
+            const res = bk.coverUrl ? await loadStoryCoverSafe(bk.coverUrl) : { img: null };
+            if (token !== storyRenderToken) return;
+            const fx = fx0 + i * (fw + fGap), fy = 980;
+            if (res.img) drawCoverImageHighQuality(ctx, res.img, fx, fy, fw, fh, 16, outScale);
+            else drawCoverPlaceholder(ctx, bk, fx, fy, fw, fh, 16);
+          }
+        } else if (storyMode === 'book' && book) {
+          const badgeMode = document.getElementById('story-badge-select')?.value || 'auto';
+          let badgeText = book.status.toUpperCase();
+          if (badgeMode === 'reading') badgeText = 'LENDO AGORA';
+          else if (badgeMode === 'finished') badgeText = 'FINALIZADO';
+          else if (badgeMode === 'favorite') badgeText = 'FAVORITO';
+          else if (badgeMode === 'reread') badgeText = 'RELEITURA';
+
+          if (mainCoverImg) {
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.34)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20;
+            drawRoundedRect(ctx, (W - 500) / 2, 240, 500, 750, 28);
+            ctx.fillStyle = '#120F0D'; ctx.fill();
+            ctx.restore();
+            drawCoverImageHighQuality(ctx, mainCoverImg, (W - 500) / 2, 240, 500, 750, 28, outScale);
+          } else {
+            drawCoverPlaceholder(ctx, book, (W - 500) / 2, 240, 500, 750, 28);
           }
 
-          const badgeSel = document.getElementById('story-badge-select')?.value || 'auto';
-          const badgeMap = { auto: book.status, reading: 'Lendo agora', finished: 'Finalizado', favorite: 'Favorito', reread: 'Releitura' };
-          const badgeText = (badgeMap[badgeSel] || book.status).toUpperCase();
-          ctx.font = '700 26px Inter, sans-serif';
-          const bw = Math.max(220, ctx.measureText(badgeText).width + 64);
-          drawRoundedRect(ctx, (W - bw) / 2, 1110, bw, 58, 29);
           ctx.fillStyle = storyTheme === 'accent' ? 'rgba(255,255,255,0.22)' : `rgb(${accentTriplet})`;
+          drawRoundedRect(ctx, W / 2 - 150, 1045, 300, 56, 28);
           ctx.fill();
           ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(badgeText, W / 2, 1139);
+          ctx.font = '700 24px Inter, sans-serif';
+          ctx.fillText(badgeText, W / 2, 1073);
 
           ctx.fillStyle = textMain;
-          ctx.font = `700 60px "${displayFont}", Georgia, serif`;
-          const titleLines = wrapCanvasText(ctx, book.title, 880, 2);
-          let ty = titleLines.length > 1 ? 1248 : 1264;
-          titleLines.forEach(ln => { ctx.fillText(ln, W / 2, ty); ty += 72; });
+          ctx.font = `700 66px "${displayFont}", Georgia, serif`;
+          const tLines = wrapCanvasText(ctx, book.title, 900, 2);
+          let ty = 1175;
+          tLines.forEach(ln => { ctx.fillText(ln, W / 2, ty); ty += 78; });
 
           if (book.author) {
             ctx.fillStyle = textSub;
-            ctx.font = '500 34px Inter, sans-serif';
-            const authorLine = wrapCanvasText(ctx, book.author, 860, 1)[0] || '';
-            ctx.fillText(authorLine, W / 2, ty + 16);
+            ctx.font = '500 38px Inter, sans-serif';
+            ctx.fillText(book.author, W / 2, ty + 10);
+            ty += 82;
+          }
+
+          if (book.rating > 0) {
+            const sx0 = W / 2 - (4 * 64) / 2;
+            for (let i = 0; i < 5; i++) {
+              drawCanvasStar(ctx, sx0 + i * 64, ty + 12, 24, 11, i < Math.round(book.rating), isLight ? '#D49B3A' : '#F4C96B');
+            }
+            ty += 76;
           }
 
           const pct = getBookPercent(book);
-          if (book.rating > 0) {
-            const rounded = Math.round(book.rating);
-            const starGap = 68;
-            const sx0 = W / 2 - (4 * starGap) / 2;
-            const starColor = isLight ? '#D49B3A' : '#F4C96B';
-            for (let i = 0; i < 5; i++) drawCanvasStar(ctx, sx0 + i * starGap, ty + 104, 24, 11, i < rounded, starColor);
-          } else if (pct > 0 && pct < 100) {
-            const barW = 540, barX = (W - barW) / 2, barY = ty + 88;
+          if (pct > 0 || book.status === 'Lendo' || book.status === 'Lido') {
+            const barX = 190, barY = ty + 20, barW = W - 380;
             drawRoundedRect(ctx, barX, barY, barW, 20, 10);
             ctx.fillStyle = lineCol; ctx.fill();
             drawRoundedRect(ctx, barX, barY, Math.max(20, (barW * pct) / 100), 20, 10);
@@ -4295,6 +3884,8 @@
 
     function exportBackupJSON() {
       try {
+        state.profile.lastBackupAt = toLocalISO();
+        saveState();
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -4302,9 +3893,35 @@
         a.download = `backup-diario-leitura-${toLocalISO()}.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (activeTab === 'perfil') renderProfile();
         toast('Backup JSON exportado!');
       } catch (e) {
         toast('Erro ao exportar backup.', 'error');
+      }
+    }
+
+    function exportBooksCSV() {
+      try {
+        const headers = ['Title', 'Author', 'Status', 'Favorite', 'My Rating', 'Number of Pages', 'Current Page', 'Genre', 'Series', 'ISBN', 'Date Started', 'Date Read'];
+        const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [headers.map(escCsv).join(';')];
+        state.books.forEach(b => {
+          lines.push([
+            b.title, b.author, b.status, b.favorite ? 'Sim' : 'Não', b.rating || '',
+            b.totalPages || '', b.currentPage || '', b.genre, b.series, b.isbn,
+            b.startDate, b.finishDate
+          ].map(escCsv).join(';'));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `estante-diario-leitura-${toLocalISO()}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast('Estante exportada em CSV!');
+      } catch (e) {
+        toast('Erro ao exportar CSV.', 'error');
       }
     }
 
