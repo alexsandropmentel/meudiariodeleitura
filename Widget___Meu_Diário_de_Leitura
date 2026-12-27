@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F2" id="meta-theme-color" />
+  <title>Widget — Meu Diário de Leitura</title>
+
+  <!-- Fontes Editoriais (idênticas ao app principal) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS v3 CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['var(--font-display)', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            cream: 'rgb(var(--c-cream-rgb) / <alpha-value>)',
+            paper: 'rgb(var(--c-paper-rgb) / <alpha-value>)',
+            borderwarm: 'rgb(var(--c-borderwarm-rgb) / <alpha-value>)',
+            charcoal: 'rgb(var(--c-charcoal-rgb) / <alpha-value>)',
+            muted: 'rgb(var(--c-muted-rgb) / <alpha-value>)',
+            terracotta: 'rgb(var(--c-accent-rgb) / <alpha-value>)',
+            'terracotta-dark': 'rgb(var(--c-accent-dark-rgb) / <alpha-value>)',
+            sage: 'rgb(var(--c-secondary-rgb) / <alpha-value>)',
+            mustard: 'rgb(var(--c-highlight-rgb) / <alpha-value>)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* ==================== TOKENS DE COR (ESPELHADOS DO DIÁRIO) ==================== */
+    :root {
+      --font-display: 'Fraunces';
+      --c-cream-rgb: 250 247 242;
+      --c-paper-rgb: 255 253 249;
+      --c-borderwarm-rgb: 229 221 210;
+      --c-charcoal-rgb: 44 37 33;
+      --c-muted-rgb: 122 110 100;
+      --c-accent-rgb: 192 98 71;
+      --c-accent-dark-rgb: 160 76 52;
+      --c-secondary-rgb: 94 127 104;
+      --c-highlight-rgb: 201 146 53;
+    }
+
+    html[data-theme="dark"] {
+      --c-cream-rgb: 20 17 15;
+      --c-paper-rgb: 34 30 27;
+      --c-borderwarm-rgb: 64 56 49;
+      --c-charcoal-rgb: 245 239 231;
+      --c-muted-rgb: 174 162 150;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: rgb(var(--c-cream-rgb));
+      color: rgb(var(--c-charcoal-rgb));
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Textura sutil de papel editorial */
+    body.stage-paper::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Modo embed: fundo transparente para Notion, iframes e painéis */
+    body.is-embed {
+      background: transparent !important;
+      overflow: hidden;
+    }
+    body.is-embed::before { display: none; }
+
+    /* Cenário Wallpaper simulando Tela Inicial */
+    .stage-wallpaper {
+      background:
+        radial-gradient(circle at 18% 20%, rgba(var(--c-accent-rgb), 0.36) 0%, transparent 48%),
+        radial-gradient(circle at 82% 78%, rgba(var(--c-secondary-rgb), 0.34) 0%, transparent 50%),
+        radial-gradient(circle at 75% 18%, rgba(var(--c-highlight-rgb), 0.22) 0%, transparent 42%),
+        linear-gradient(155deg, rgb(var(--c-cream-rgb)) 0%, rgba(var(--c-borderwarm-rgb), 0.72) 100%);
+    }
+    html[data-theme="dark"] .stage-wallpaper {
+      background:
+        radial-gradient(circle at 20% 22%, rgba(var(--c-accent-rgb), 0.32) 0%, transparent 48%),
+        radial-gradient(circle at 82% 76%, rgba(var(--c-secondary-rgb), 0.28) 0%, transparent 52%),
+        radial-gradient(circle at 78% 15%, rgba(var(--c-highlight-rgb), 0.16) 0%, transparent 40%),
+        linear-gradient(155deg, #161311 0%, #241F1B 100%);
+    }
+
+    /* Cartão base do widget */
+    .widget-card {
+      background-color: rgb(var(--c-paper-rgb));
+      border: 1px solid rgb(var(--c-borderwarm-rgb));
+      border-radius: 26px;
+      box-shadow:
+        0 20px 42px -18px rgba(44, 30, 20, 0.22),
+        0 6px 14px -6px rgba(44, 30, 20, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, background-color 0.25s ease, border-color 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    html[data-theme="dark"] .widget-card {
+      box-shadow:
+        0 24px 48px -18px rgba(0, 0, 0, 0.65),
+        0 8px 18px -6px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Dimensões proporcionais aos widgets iOS (Small 2x2, Medium 4x2, Large 4x4) */
+    .widget-size-small {
+      width: 190px;
+      height: 190px;
+    }
+    .widget-size-medium {
+      width: min(100%, 380px);
+      min-height: 186px;
+    }
+    .widget-size-large {
+      width: min(100%, 380px);
+      min-height: 392px;
+    }
+
+    /* Efeito tátil de lombada nas capas */
+    .book-cover-frame {
+      position: relative;
+      box-shadow: 0 8px 18px -6px rgba(44, 30, 20, 0.30), 0 2px 5px rgba(0, 0, 0, 0.10);
+    }
+    html[data-theme="dark"] .book-cover-frame {
+      box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.60), 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .book-cover-frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.28) 0%,
+        rgba(255, 255, 255, 0.18) 5%,
+        rgba(0, 0, 0, 0.07) 10%,
+        transparent 20%,
+        transparent 95%,
+        rgba(255, 255, 255, 0.09) 100%
+      );
+    }
+
+    /* Anel de progresso SVG */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Moldura opcional de celular para preview */
+    .iphone-frame {
+      width: min(100%, 416px);
+      border-radius: 46px;
+      padding: 18px 16px 22px;
+      border: 6px solid rgba(44, 37, 33, 0.85);
+      box-shadow: 0 28px 65px -20px rgba(0, 0, 0, 0.38);
+      position: relative;
+    }
+    html[data-theme="dark"] .iphone-frame {
+      border-color: rgba(245, 239, 231, 0.22);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .pop-in { animation: popIn 0.22s ease-out both; }
+
+    @keyframes flamePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+    .flame-pulse { animation: flamePulse 0.45s ease; }
+
+    .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgb(var(--c-borderwarm-rgb)); border-radius: 999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="stage-paper antialiased flex flex-col min-h-screen">
+
+  <!-- ==================== TOASTS ==================== -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] flex flex-col items-center gap-2 pointer-events-none w-[calc(100vw-2rem)] max-w-sm"></div>
+
+  <!-- ==================== CABEÇALHO DO ESTÚDIO (OCULTO EM ?embed=1) ==================== -->
+  <header id="studio-header" class="sticky top-0 z-30 bg-cream/85 backdrop-blur-md border-b border-borderwarm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-2xl bg-terracotta text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="layout-panel-top" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-base sm:text-lg font-bold text-charcoal leading-tight truncate">Widget do Diário</h1>
+          <p id="data-source-pill" class="text-[11px] font-medium text-muted truncate flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-mustard shrink-0"></span>
+            <span>Carregando dados...</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <label class="inline-flex items-center gap-1.5 bg-paper hover:bg-borderwarm/40 border border-borderwarm text-charcoal px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition shadow-sm" title="Importar backup JSON do Diário">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-sage"></i>
+          <span class="hidden sm:inline">Backup JSON</span>
+          <input type="file" accept=".json,application/json" onchange="handleBackupImport(this)" class="hidden" />
+        </label>
+        <button type="button" onclick="openInstallModal('connect')" class="inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition active:scale-95">
+          <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i>
+          <span>Conectar / Instalar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ÁREA PRINCIPAL ==================== -->
+  <main id="studio-main" class="relative z-[1] flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:py-8 grid grid-cols-1 lg:grid-cols-[1fr_304px] gap-5 sm:gap-6 items-start">
+
+    <!-- COLUNA DO PALCO -->
+    <div class="space-y-4 min-w-0">
+      <!-- Banner de Diagnóstico / Conexão (aparece apenas quando não está conectado aos dados reais) -->
+      <div id="connect-alert-banner" class="hidden bg-mustard/15 border border-mustard/40 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pop-in">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-mustard/20 text-mustard flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="unplug" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0 space-y-0.5">
+            <p id="connect-alert-title" class="text-xs font-bold text-charcoal">Ainda não conectado ao seu Diário</p>
+            <p id="connect-alert-desc" class="text-[11px] text-charcoal/80 leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <label class="inline-flex items-center gap-1.5 bg-paper hover:bg-cream border border-borderwarm text-charcoal px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-sage"></i> Backup JSON
+            <input type="file" accept=".json,application/json" onchange="handleBackupImport(this)" class="hidden" />
+          </label>
+          <button type="button" onclick="openInstallModal('connect')" class="inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition active:scale-95">
+            Ver como conectar
+          </button>
+        </div>
+      </div>
+
+      <!-- PALCO DO WIDGET (no modo embed, vira o único bloco visível) -->
+      <section id="widget-stage-wrap" class="flex flex-col items-center justify-center min-h-[430px] rounded-3xl border border-borderwarm stage-wallpaper p-6 sm:p-10 transition-all relative overflow-hidden">
+        <!-- Rótulo discreto do palco -->
+        <div id="stage-badge" class="absolute top-4 left-4 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-paper/75 backdrop-blur-sm border border-borderwarm/70 text-[10.5px] font-semibold text-muted tabular-nums">
+          <i data-lucide="sparkles" class="w-3 h-3 text-terracotta"></i>
+          <span id="stage-size-label">Médio · 4×2</span>
+        </div>
+
+        <button type="button" id="stage-backdrop-btn" onclick="togglePhoneFrame()" title="Alternar moldura de celular" class="absolute top-4 right-4 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-paper/75 hover:bg-paper backdrop-blur-sm border border-borderwarm/70 text-[10.5px] font-semibold text-charcoal transition">
+          <i data-lucide="smartphone" class="w-3 h-3 text-terracotta"></i>
+          <span id="phone-frame-label">Preview iPhone</span>
+        </button>
+
+        <!-- Container que pode receber moldura iPhone -->
+        <div id="phone-frame-shell" class="w-full flex flex-col items-center justify-center transition-all">
+          <!-- Barra de status falsa (visível apenas no modo Preview iPhone) -->
+          <div id="iphone-chrome" class="hidden w-full flex flex-col items-center mb-5 select-none">
+            <div class="w-24 h-5 rounded-full bg-black/85 mb-2.5"></div>
+            <div class="w-full flex items-center justify-between px-3 text-[11px] font-bold text-charcoal/85 tabular-nums">
+              <span id="iphone-clock">21:40</span>
+              <div class="flex items-center gap-1 opacity-75">
+                <i data-lucide="wifi" class="w-3 h-3"></i>
+                <i data-lucide="battery-medium" class="w-3.5 h-3.5"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- O WIDGET EM SI -->
+          <div id="widget-mount" class="w-full flex items-center justify-center pop-in"></div>
+
+          <!-- Grade decorativa de ícones (visível apenas no modo Preview iPhone) -->
+          <div id="iphone-app-icons" class="hidden w-full max-w-[340px] grid grid-cols-4 gap-4 mt-7 opacity-80 select-none">
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-12 h-12 rounded-[14px] bg-paper/75 backdrop-blur border border-borderwarm/80 flex items-center justify-center text-muted shadow-sm"><i data-lucide="camera" class="w-5 h-5"></i></div>
+              <span class="text-[9.5px] font-medium text-charcoal/75">Fotos</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-12 h-12 rounded-[14px] bg-paper/75 backdrop-blur border border-borderwarm/80 flex items-center justify-center text-muted shadow-sm"><i data-lucide="coffee" class="w-5 h-5"></i></div>
+              <span class="text-[9.5px] font-medium text-charcoal/75">Notas</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-12 h-12 rounded-[14px] bg-terracotta text-white flex items-center justify-center shadow-md"><i data-lucide="book-open" class="w-5 h-5"></i></div>
+              <span class="text-[9.5px] font-semibold text-charcoal">Diário</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-12 h-12 rounded-[14px] bg-paper/75 backdrop-blur border border-borderwarm/80 flex items-center justify-center text-muted shadow-sm"><i data-lucide="music" class="w-5 h-5"></i></div>
+              <span class="text-[9.5px] font-medium text-charcoal/75">Música</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dica rápida abaixo do widget -->
+        <p id="stage-hint" class="mt-6 text-[11px] font-medium text-charcoal/70 text-center bg-paper/65 backdrop-blur-sm border border-borderwarm/60 px-3 py-1 rounded-full">
+          Interativo! Teste tocar em <strong>+10</strong>, <strong>Li hoje!</strong> ou nas setas para trocar de livro.
+        </p>
+      </section>
+    </div>
+
+    <!-- PAINEL DE CONTROLES DO WIDGET (OCULTO EM ?embed=1) -->
+    <aside id="studio-controls" class="bg-paper border border-borderwarm rounded-3xl p-5 shadow-sm space-y-5">
+      <!-- Tamanho -->
+      <div class="space-y-2">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-muted">Tamanho</label>
+        <div class="grid grid-cols-3 gap-1.5 bg-cream p-1 rounded-2xl border border-borderwarm text-xs font-semibold">
+          <button type="button" data-size="small" onclick="setWidgetSize('small')" class="size-btn py-2 rounded-xl transition">Pequeno</button>
+          <button type="button" data-size="medium" onclick="setWidgetSize('medium')" class="size-btn py-2 rounded-xl transition">Médio</button>
+          <button type="button" data-size="large" onclick="setWidgetSize('large')" class="size-btn py-2 rounded-xl transition">Grande</button>
+        </div>
+      </div>
+
+      <!-- Modo do Widget Pequeno -->
+      <div id="small-mode-wrap" class="hidden space-y-2">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-muted">Foco do card pequeno</label>
+        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
+          <button type="button" data-small-mode="goal" onclick="setSmallMode('goal')" class="small-mode-btn py-2 px-1.5 rounded-xl border transition">Meta</button>
+          <button type="button" data-small-mode="book" onclick="setSmallMode('book')" class="small-mode-btn py-2 px-1.5 rounded-xl border transition">Livro</button>
+          <button type="button" data-small-mode="quote" onclick="setSmallMode('quote')" class="small-mode-btn py-2 px-1.5 rounded-xl border transition">Citação</button>
+        </div>
+      </div>
+
+      <!-- Tema -->
+      <div class="space-y-2">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-muted">Aparência</label>
+        <div class="grid grid-cols-3 gap-1.5 bg-cream p-1 rounded-2xl border border-borderwarm text-xs font-semibold">
+          <button type="button" data-theme-opt="light" onclick="setWidgetTheme('light')" class="theme-btn py-2 rounded-xl transition inline-flex items-center justify-center gap-1">
+            <i data-lucide="sun" class="w-3.5 h-3.5"></i> Claro
+          </button>
+          <button type="button" data-theme-opt="dark" onclick="setWidgetTheme('dark')" class="theme-btn py-2 rounded-xl transition inline-flex items-center justify-center gap-1">
+            <i data-lucide="moon" class="w-3.5 h-3.5"></i> Escuro
+          </button>
+          <button type="button" data-theme-opt="system" onclick="setWidgetTheme('system')" class="theme-btn py-2 rounded-xl transition inline-flex items-center justify-center gap-1">
+            <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Auto
+          </button>
+        </div>
+      </div>
+
+      <!-- Paleta -->
+      <div class="space-y-2">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-muted">Paleta</label>
+        <div id="palette-swatches" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Fonte -->
+      <div class="space-y-2">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-muted">Fonte editorial</label>
+        <select id="font-select" onchange="setWidgetFont(this.value)" class="w-full bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+          <option value="Fraunces">Fraunces (Clássica &amp; acolhedora)</option>
+          <option value="Lora">Lora (Literária &amp; leve)</option>
+          <option value="Playfair Display">Playfair Display (Editorial)</option>
+          <option value="Inter">Inter (Moderna &amp; limpa)</option>
+        </select>
+      </div>
+
+      <!-- Ações de conexão e dados -->
+      <div class="pt-3 border-t border-borderwarm space-y-2">
+        <p id="data-source-note" class="text-[11px] text-muted leading-relaxed"></p>
+        <div class="flex flex-col gap-2">
+          <button type="button" id="save-backup-local-btn" onclick="saveCurrentToLocalStorage()" class="hidden w-full inline-flex items-center justify-center gap-1.5 bg-sage/15 hover:bg-sage/25 border border-sage/35 text-charcoal py-2 rounded-xl text-xs font-semibold transition">
+            <i data-lucide="save" class="w-3.5 h-3.5 text-sage"></i> Vincular ao Diário neste navegador
+          </button>
+          <button type="button" id="clear-backup-cache-btn" onclick="clearBackupCache()" class="hidden w-full inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-red-500/10 border border-borderwarm hover:border-red-500/30 text-muted hover:text-red-500 py-1.5 rounded-xl text-[11px] font-semibold transition">
+            <i data-lucide="trash-2" class="w-3 h-3"></i> Limpar backup salvo no widget
+          </button>
+          <button type="button" onclick="openInstallModal('ios')" class="w-full inline-flex items-center justify-center gap-1.5 bg-terracotta/10 hover:bg-terracotta/20 border border-terracotta/30 text-terracotta py-2 rounded-xl text-xs font-semibold transition">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Widget no iPhone (Scriptable)
+          </button>
+          <button type="button" id="open-diary-link" onclick="openDiaryApp(event)" class="w-full inline-flex items-center justify-center gap-1.5 bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal py-2 rounded-xl text-xs font-semibold transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5 text-terracotta"></i> Abrir Diário completo
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== MODAL: CONECTAR / IPHONE (SCRIPTABLE) / EMBED ==================== -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeInstallModal()">
+    <div class="bg-paper border border-borderwarm rounded-t-3xl sm:rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl pop-in">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0"><span class="w-10 h-1 rounded-full bg-borderwarm"></span></div>
+      <div class="flex items-center justify-between px-5 pt-3 pb-3 border-b border-borderwarm shrink-0">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-charcoal">Conectar &amp; Instalar Widget</h2>
+          <p class="text-[11px] text-muted">Vincule seus livros reais, coloque no iPhone ou incorpore no Notion</p>
+        </div>
+        <button type="button" onclick="closeInstallModal()" aria-label="Fechar" class="p-1.5 rounded-xl text-muted hover:text-charcoal hover:bg-borderwarm/40 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="px-5 pt-3 shrink-0">
+        <div class="grid grid-cols-3 gap-1 bg-cream p-1 rounded-xl border border-borderwarm text-[11px] sm:text-xs font-semibold">
+          <button type="button" data-install-tab="connect" onclick="setInstallTab('connect')" class="install-tab-btn py-2 px-1.5 rounded-lg transition inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i><span>Conectar</span>
+          </button>
+          <button type="button" data-install-tab="ios" onclick="setInstallTab('ios')" class="install-tab-btn py-2 px-1.5 rounded-lg transition inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span>iPhone</span>
+          </button>
+          <button type="button" data-install-tab="embed" onclick="setInstallTab('embed')" class="install-tab-btn py-2 px-1.5 rounded-lg transition inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="code-2" class="w-3.5 h-3.5"></i><span>Embed</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- Aba 1: Conectar / Diagnóstico -->
+        <div id="install-panel-connect" class="space-y-4">
+          <div class="bg-cream border border-borderwarm rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Diagnóstico rápido</span>
+              <button type="button" onclick="rescanLocalDiary()" class="inline-flex items-center gap-1 text-[11px] font-bold text-terracotta hover:underline">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Verificar novamente
+              </button>
+            </div>
+            <ul class="space-y-1.5 text-xs">
+              <li id="diag-storage" class="flex items-center gap-2 text-charcoal"></li>
+              <li id="diag-origin" class="flex items-center gap-2 text-charcoal"></li>
+              <li id="diag-books" class="flex items-center gap-2 text-charcoal"></li>
+            </ul>
+          </div>
+
+          <div class="space-y-2 text-xs text-charcoal leading-relaxed">
+            <p class="font-bold text-sm font-serif">Opção 1 — Conectar automaticamente (GitHub Pages / mesmo site)</p>
+            <p class="text-muted">Suba este arquivo <code class="bg-cream border border-borderwarm px-1.5 py-0.5 rounded text-charcoal text-[11px]">widget-diario-de-leitura.html</code> na <strong>mesma pasta/repositório</strong> onde está o seu Diário (<code class="bg-cream border border-borderwarm px-1.5 py-0.5 rounded text-charcoal text-[11px]">index.html</code> ou <code class="bg-cream border border-borderwarm px-1.5 py-0.5 rounded text-charcoal text-[11px]">meu-diario-de-leitura.html</code>). Como ficam no mesmo endereço, os livros e check-ins sincronizam sozinhos!</p>
+          </div>
+
+          <div class="space-y-2.5 pt-2 border-t border-borderwarm">
+            <p class="font-bold text-sm font-serif">Opção 2 — Enviar ou colar seu Backup JSON</p>
+            <p class="text-xs text-muted">No Diário, vá em <strong>Perfil → Configurações → Backup e Dados → Exportar Backup (JSON)</strong>. O arquivo fica salvo aqui no widget mesmo se você atualizar a página.</p>
+            <label class="w-full inline-flex items-center justify-center gap-2 bg-sage/15 hover:bg-sage/25 border border-sage/35 text-charcoal py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4 text-sage"></i> Escolher arquivo Backup (.json)
+              <input type="file" accept=".json,application/json" onchange="handleBackupImport(this)" class="hidden" />
+            </label>
+            <div class="space-y-1.5">
+              <textarea id="paste-json-input" rows="3" placeholder='Ou cole aqui o conteúdo do backup JSON (começa com { "profile": ... })' class="w-full bg-cream border border-borderwarm rounded-xl p-2.5 text-[11px] font-mono text-charcoal resize-y focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+              <button type="button" onclick="handlePasteJsonImport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-paper hover:bg-cream border border-borderwarm text-xs font-semibold text-charcoal transition">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-terracotta"></i> Carregar JSON colado
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 pt-2 border-t border-borderwarm">
+            <label for="custom-app-url-input" class="block font-bold text-sm font-serif">Link do seu Diário (opcional)</label>
+            <p class="text-[11px] text-muted">Se o seu app estiver em outro endereço (ex.: GitHub Pages), cole o link aqui para o botão <strong>Abrir Diário</strong> e o toque no widget do iPhone abrirem direto ele.</p>
+            <div class="flex gap-2">
+              <input id="custom-app-url-input" type="url" placeholder="https://seunome.github.io/meu-diario/" class="flex-1 min-w-0 bg-cream border border-borderwarm rounded-xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+              <button type="button" onclick="saveCustomAppUrl()" class="shrink-0 px-3.5 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold transition">Salvar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba 2: iPhone / Scriptable -->
+        <div id="install-panel-ios" class="hidden space-y-3.5">
+          <div id="ios-demo-warning" class="hidden bg-mustard/15 border border-mustard/40 rounded-2xl p-3 text-xs text-charcoal flex items-start gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-mustard shrink-0 mt-0.5"></i>
+            <p><strong>Atenção:</strong> você ainda está no modo demonstração. Vá na aba <strong>Conectar</strong> e envie seu Backup JSON antes de copiar/baixar o script, para ele já levar seus livros reais.</p>
+          </div>
+
+          <ol class="text-xs text-charcoal space-y-1.5 bg-cream border border-borderwarm rounded-2xl p-3.5 leading-relaxed">
+            <li><strong>1.</strong> Baixe o app gratuito <strong>Scriptable</strong> na App Store.</li>
+            <li><strong>2.</strong> Toque em <strong>+</strong> no Scriptable e cole o código abaixo (ou baixe o arquivo <code class="bg-paper px-1 py-0.5 rounded border border-borderwarm text-[10.5px]">.js</code> para <code class="bg-paper px-1 py-0.5 rounded border border-borderwarm text-[10.5px]">iCloud Drive → Scriptable</code>).</li>
+            <li><strong>3.</strong> <em>Para atualizar sozinho quando ler:</em> salve o seu backup JSON do Diário dentro de <code class="bg-paper px-1 py-0.5 rounded border border-borderwarm text-[10.5px]">iCloud Drive → Scriptable</code>. <strong>Não precisa renomear!</strong> O script encontra o backup mais recente automaticamente.</li>
+            <li><strong>4.</strong> Na Tela Inicial do iPhone, segure a tela → <strong>+</strong> → <strong>Scriptable</strong> → escolha este script.</li>
+          </ol>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="copyTextFromEl('scriptable-code', 'Código Scriptable copiado!')" class="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold transition active:scale-95">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar código
+            </button>
+            <button type="button" onclick="downloadScriptableFile()" class="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-xs font-semibold transition active:scale-95">
+              <i data-lucide="file-code" class="w-3.5 h-3.5 text-terracotta"></i> Baixar script (.js)
+            </button>
+            <button type="button" id="ios-download-json-btn" onclick="downloadICloudJson()" class="hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sage/15 hover:bg-sage/25 border border-sage/35 text-charcoal text-xs font-semibold transition">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-sage"></i> Baixar diario-backup.json para iCloud Drive
+            </button>
+          </div>
+
+          <pre id="scriptable-code" class="bg-charcoal text-cream rounded-2xl p-3.5 text-[10.5px] leading-relaxed overflow-x-auto max-h-56 font-mono"></pre>
+        </div>
+
+        <!-- Aba 3: Embed / Notion / Iframe -->
+        <div id="install-panel-embed" class="hidden space-y-3.5">
+          <p class="text-xs text-muted leading-relaxed">
+            Hospede este arquivo na mesma pasta do seu Diário (ex.: GitHub Pages) para sincronizar automaticamente. O parâmetro <code class="text-charcoal font-semibold">?embed=1</code> mostra só o cartão limpo, sem os botões do estúdio.
+          </p>
+          <div class="bg-mustard/15 border border-mustard/35 rounded-2xl p-3 text-[11px] text-charcoal">
+            <strong>Dica para Notion:</strong> como o Notion abre o embed dentro de outro site (iframe isolado), alguns navegadores bloqueiam o acesso ao armazenamento do seu Diário. Nessa hora, o <strong>widget do iPhone (Scriptable)</strong> ou abrir direto pelo mesmo link do GitHub Pages funcionam bem melhor!
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-muted uppercase tracking-wide">Link direto (Startpage / Favoritos)</span>
+              <button type="button" onclick="copyTextFromEl('embed-url', 'URL copiada!')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cream hover:bg-borderwarm/40 border border-borderwarm text-charcoal text-[11px] font-semibold transition">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copiar URL
+              </button>
+            </div>
+            <pre id="embed-url" class="bg-cream border border-borderwarm text-charcoal rounded-xl p-3 text-[11px] overflow-x-auto font-mono"></pre>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-muted uppercase tracking-wide">Código &lt;iframe&gt; (Sites e painéis)</span>
+              <button type="button" onclick="copyTextFromEl('embed-iframe', 'Iframe copiado!')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-terracotta hover:bg-terracotta-dark text-white text-[11px] font-semibold transition">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copiar iframe
+              </button>
+            </div>
+            <pre id="embed-iframe" class="bg-charcoal text-cream rounded-2xl p-3 text-[11px] overflow-x-auto font-mono"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="shrink-0 flex justify-end px-5 py-3 border-t border-borderwarm bg-paper">
+        <button type="button" onclick="closeInstallModal()" class="px-4 py-2 rounded-xl border border-borderwarm text-xs font-semibold text-charcoal hover:bg-borderwarm/40 transition">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPT PRINCIPAL ==================== -->
+  <script>
+    'use strict';
+
+    // Mesmas chaves de armazenamento do meu-diario-de-leitura.html
+    const STORAGE_KEY = 'diario_leitura_state_v2';
+    const LEGACY_KEYS = ['diario_leitura_v1', 'diarioLeitura', 'reading_diary_state', 'meu_diario_leitura'];
+    const WIDGET_BACKUP_CACHE_KEY = 'diario_widget_backup_cache_v1';
+    const WIDGET_PREFS_KEY = 'diario_widget_prefs_v1';
+
+    const PALETTES = [
+      { id: 'terracotta', name: 'Terracota', hex: '#C06247', accent: '192 98 71', dark: '160 76 52', secondary: '94 127 104', highlight: '201 146 53' },
+      { id: 'sage', name: 'Sálvia', hex: '#5E7F68', accent: '94 127 104', dark: '70 98 79', secondary: '176 112 88', highlight: '196 149 65' },
+      { id: 'ocean', name: 'Oceano', hex: '#3F6E8C', accent: '63 110 140', dark: '45 84 109', secondary: '104 134 114', highlight: '201 146 53' },
+      { id: 'plum', name: 'Ameixa', hex: '#7E5485', accent: '126 84 133', dark: '99 63 105', secondary: '94 127 104', highlight: '204 150 68' },
+      { id: 'rose', name: 'Rosé', hex: '#B85D78', accent: '184 93 120', dark: '150 70 95', secondary: '94 127 104', highlight: '201 146 53' },
+      { id: 'amber', name: 'Âmbar', hex: '#9A6338', accent: '154 99 56', dark: '122 76 41', secondary: '88 122 102', highlight: '198 140 48' }
+    ];
+
+    const GRADIENTS = [
+      ['#C06247', '#8F3F2B'], ['#5E7F68', '#3B5744'], ['#3F6E8C', '#24455A'],
+      ['#7E5485', '#4E3154'], ['#B85D78', '#7C364B'], ['#9A6338', '#683E1E'],
+      ['#6E7F91', '#455464'], ['#8C6D46', '#5C4428']
+    ];
+
+    // Estado da aplicação
+    let diaryState = null;
+    let dataSource = 'demo'; // 'local' | 'backup' | 'demo'
+    let storageAvailable = true;
+    let localStorageKeyFound = '';
+    let prefs = { size: 'medium', smallMode: 'goal', theme: 'light', paletteId: 'terracotta', font: 'Fraunces', appUrl: '' };
+
+    let widgetSize = 'medium';
+    let smallMode = 'goal';
+    let widgetTheme = 'light';
+    let widgetPaletteId = 'terracotta';
+    let widgetFont = 'Fraunces';
+    let isEmbedMode = false;
+    let showPhoneFrame = false;
+    let activeBookIdx = 0;
+    let activeQuoteIdx = 0;
+    let flameAnimate = false;
+
+    // ==================== UTILITÁRIOS ====================
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function toLocalISO(dt = new Date()) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function hashGradient(title) {
+      let h = 0;
+      const s = String(title || 'Livro');
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return GRADIENTS[h % GRADIENTS.length];
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        try { window.lucide.createIcons(); } catch (e) {}
+      }
+    }
+
+    function checkStorageAvailable() {
+      try {
+        const testKey = '__dl_widget_probe__';
+        localStorage.setItem(testKey, '1');
+        localStorage.removeItem(testKey);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function safeGetItem(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeSetItem(key, val) {
+      try {
+        localStorage.setItem(key, val);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function safeRemoveItem(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    function toast(msg, type = 'info') {
+      if (isEmbedMode) return;
+      const c = document.getElementById('toast-container');
+      if (!c) return;
+      const el = document.createElement('div');
+      const isErr = type === 'error';
+      el.className = `pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl border shadow-xl text-xs font-semibold pop-in ${
+        isErr ? 'bg-red-600 text-white border-red-500/40' : 'bg-charcoal text-cream border-borderwarm/20'
+      }`;
+      el.innerHTML = `<i data-lucide="${isErr ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0 ${isErr ? 'text-white' : 'text-sage'}"></i><span>${esc(msg)}</span>`;
+      c.appendChild(el);
+      refreshIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    // ==================== PREFERÊNCIAS DO WIDGET ====================
+    function loadPrefs() {
+      storageAvailable = checkStorageAvailable();
+      if (!storageAvailable) return;
+      const raw = safeGetItem(WIDGET_PREFS_KEY);
+      if (!raw) return;
+      try {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          prefs = Object.assign(prefs, p);
+          if (['small', 'medium', 'large'].includes(prefs.size)) widgetSize = prefs.size;
+          if (['goal', 'book', 'quote'].includes(prefs.smallMode)) smallMode = prefs.smallMode;
+          if (['light', 'dark', 'system'].includes(prefs.theme)) widgetTheme = prefs.theme;
+          if (PALETTES.some(x => x.id === prefs.paletteId)) widgetPaletteId = prefs.paletteId;
+          if (['Fraunces', 'Lora', 'Playfair Display', 'Inter'].includes(prefs.font)) widgetFont = prefs.font;
+        }
+      } catch (e) {}
+    }
+
+    function savePrefs() {
+      prefs.size = widgetSize;
+      prefs.smallMode = smallMode;
+      prefs.theme = widgetTheme;
+      prefs.paletteId = widgetPaletteId;
+      prefs.font = widgetFont;
+      if (storageAvailable) safeSetItem(WIDGET_PREFS_KEY, JSON.stringify(prefs));
+    }
+
+    // ==================== DADOS DE EXEMPLO (NÃO SOBRESCREVE O LOCALSTORAGE) ====================
+    function createDemoState() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const checkIns = [];
+      for (let i = 0; i < 5; i++) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        checkIns.push(toLocalISO(d));
+      }
+      const earlier = new Date(year, Math.max(0, now.getMonth() - 1), 14);
+      const jan = new Date(year, 0, 22);
+      const feb = new Date(year, Math.min(11, Math.max(0, now.getMonth() - 2)), 10);
+
+      return {
+        profile: {
+          name: 'Leitor(a)',
+          appTitle: 'Meu Diário de Leitura',
+          themeMode: 'light',
+          paletteId: 'terracotta',
+          font: 'Fraunces'
+        },
+        goals: { [year]: 12 },
+        checkIns: checkIns.sort(),
+        books: [
+          {
+            id: 'demo_1',
+            title: 'Dom Casmurro',
+            author: 'Machado de Assis',
+            status: 'Lendo',
+            favorite: true,
+            rating: 5,
+            progressUnit: 'pages',
+            currentPage: 176,
+            totalPages: 256,
+            progressPercent: 69,
+            coverUrl: '',
+            quotes: [{ id: 'q1', text: 'O destino não é só dramaturgo, é também o seu próprio contra-regra.', page: 142 }],
+            quote: 'O destino não é só dramaturgo, é também o seu próprio contra-regra.'
+          },
+          {
+            id: 'demo_2',
+            title: 'Capitães da Areia',
+            author: 'Jorge Amado',
+            status: 'Lendo',
+            favorite: false,
+            rating: 0,
+            progressUnit: 'pages',
+            currentPage: 112,
+            totalPages: 280,
+            progressPercent: 40,
+            coverUrl: '',
+            quotes: [{ id: 'q2', text: 'Eles se amavam porque não tinham mais ninguém no mundo.', page: 96 }],
+            quote: 'Eles se amavam porque não tinham mais ninguém no mundo.'
+          },
+          {
+            id: 'demo_3',
+            title: 'Torto Arado',
+            author: 'Itamar Vieira Junior',
+            status: 'Lido',
+            favorite: true,
+            rating: 5,
+            progressUnit: 'pages',
+            currentPage: 264,
+            totalPages: 264,
+            progressPercent: 100,
+            finishDate: toLocalISO(earlier),
+            rereads: [],
+            coverUrl: '',
+            quotes: [{ id: 'q3', text: 'O arado não pode parar de cortar a terra.', page: 88 }],
+            quote: 'O arado não pode parar de cortar a terra.'
+          },
+          {
+            id: 'demo_4',
+            title: 'A Hora da Estrela',
+            author: 'Clarice Lispector',
+            status: 'Lido',
+            favorite: true,
+            rating: 5,
+            progressUnit: 'pages',
+            currentPage: 88,
+            totalPages: 88,
+            progressPercent: 100,
+            finishDate: toLocalISO(jan),
+            rereads: [],
+            coverUrl: '',
+            quotes: [{ id: 'q4', text: 'Tudo no mundo começou com um sim.', page: 11 }],
+            quote: 'Tudo no mundo começou com um sim.'
+          },
+          {
+            id: 'demo_5',
+            title: 'Duna',
+            author: 'Frank Herbert',
+            status: 'Lido',
+            favorite: false,
+            rating: 4,
+            progressUnit: 'pages',
+            currentPage: 680,
+            totalPages: 680,
+            progressPercent: 100,
+            finishDate: toLocalISO(feb),
+            rereads: [],
+            coverUrl: '',
+            quotes: [],
+            quote: ''
+          }
+        ],
+        sessions: []
+      };
+    }
+
+    function normalizeState(parsed) {
+      const def = createDemoState();
+      if (!parsed || typeof parsed !== 'object') return null;
+      if (!Array.isArray(parsed.books)) return null;
+      const books = parsed.books;
+      const checkIns = Array.isArray(parsed.checkIns)
+        ? Array.from(new Set(parsed.checkIns.filter(x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x))))
+        : [];
+      return {
+        profile: Object.assign({}, def.profile, parsed.profile || {}),
+        goals: (parsed.goals && typeof parsed.goals === 'object') ? parsed.goals : { [new Date().getFullYear()]: 12 },
+        checkIns,
+        books,
+        sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
+      };
+    }
+
+    function findLocalDiaryState() {
+      localStorageKeyFound = '';
+      if (!storageAvailable) return null;
+      const keys = [STORAGE_KEY, ...LEGACY_KEYS];
+      for (const k of keys) {
+        const raw = safeGetItem(k);
+        if (!raw) continue;
+        try {
+          const norm = normalizeState(JSON.parse(raw));
+          if (norm) {
+            localStorageKeyFound = k;
+            return norm;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function findCachedBackupState() {
+      if (!storageAvailable) return null;
+      const raw = safeGetItem(WIDGET_BACKUP_CACHE_KEY);
+      if (!raw) return null;
+      try { return normalizeState(JSON.parse(raw)); } catch (e) { return null; }
+    }
+
+    function loadInitialData() {
+      storageAvailable = checkStorageAvailable();
+      const localNorm = findLocalDiaryState();
+      const hasSavedPrefs = Boolean(storageAvailable && safeGetItem(WIDGET_PREFS_KEY));
+
+      if (localNorm) {
+        diaryState = localNorm;
+        dataSource = 'local';
+      } else {
+        const cached = findCachedBackupState();
+        if (cached) {
+          diaryState = cached;
+          dataSource = 'backup';
+        } else {
+          diaryState = createDemoState();
+          dataSource = 'demo';
+        }
+      }
+
+      // Herda estilo salvo do perfil do usuário se ainda não houver preferência manual do widget
+      if (!hasSavedPrefs && diaryState.profile) {
+        if (diaryState.profile.themeMode) widgetTheme = diaryState.profile.themeMode;
+        if (diaryState.profile.paletteId && PALETTES.some(p => p.id === diaryState.profile.paletteId)) {
+          widgetPaletteId = diaryState.profile.paletteId;
+        }
+        if (diaryState.profile.font) widgetFont = diaryState.profile.font;
+      }
+    }
+
+    function rescanLocalDiary() {
+      storageAvailable = checkStorageAvailable();
+      const localNorm = findLocalDiaryState();
+      if (localNorm) {
+        diaryState = localNorm;
+        dataSource = 'local';
+        renderAll();
+        updateInstallModalContent();
+        toast(`Conectado! ${localNorm.books.length} livro(s) encontrado(s).`);
+      } else {
+        updateInstallModalContent();
+        const msg = !storageAvailable
+          ? 'O armazenamento está bloqueado neste navegador/janela.'
+          : 'Nenhum dado do Diário encontrado neste endereço. Envie seu Backup JSON abaixo!';
+        toast(msg, 'error');
+      }
+    }
+
+    function persistCurrentState() {
+      if (!storageAvailable) return;
+      if (dataSource === 'local') {
+        const targetKey = localStorageKeyFound || STORAGE_KEY;
+        if (!safeSetItem(targetKey, JSON.stringify(diaryState))) {
+          toast('Erro ao salvar no navegador (limite de espaço).', 'error');
+        }
+      } else if (dataSource === 'backup') {
+        safeSetItem(WIDGET_BACKUP_CACHE_KEY, JSON.stringify(diaryState));
+      }
+    }
+
+    // ==================== LEITURA DE MÉTRICAS DO DIÁRIO ====================
+    function getBookPercent(b) {
+      if (!b) return 0;
+      if (b.status === 'Lido') return 100;
+      if (b.progressUnit === 'percent') return Math.max(0, Math.min(100, Math.round(Number(b.progressPercent) || 0)));
+      if (Number(b.totalPages) > 0) {
+        return Math.max(0, Math.min(100, Math.round(((Number(b.currentPage) || 0) / Number(b.totalPages)) * 100)));
+      }
+      return Math.max(0, Math.min(100, Math.round(Number(b.progressPercent) || 0)));
+    }
+
+    function getBookCompletionDates(b) {
+      const dates = [];
+      if (b.finishDate) dates.push(String(b.finishDate).slice(0, 10));
+      if (Array.isArray(b.rereads)) {
+        b.rereads.forEach(d => {
+          const s = String(d || '').slice(0, 10);
+          if (s && !dates.includes(s)) dates.push(s);
+        });
+      }
+      return dates;
+    }
+
+    function getAllQuotes() {
+      const out = [];
+      (diaryState?.books || []).forEach(b => {
+        const list = Array.isArray(b.quotes) && b.quotes.length
+          ? b.quotes
+          : (b.quote && String(b.quote).trim() ? [{ text: String(b.quote).trim(), page: 0 }] : []);
+        list.forEach(q => {
+          if (q && String(q.text || '').trim()) {
+            out.push({ text: String(q.text).trim(), page: Number(q.page) || 0, title: b.title, author: b.author || '' });
+          }
+        });
+      });
+      return out;
+    }
+
+    function calculateStreak() {
+      const set = new Set(diaryState?.checkIns || []);
+      if (!set.size) return 0;
+      const dt = new Date();
+      if (!set.has(toLocalISO(dt))) {
+        dt.setDate(dt.getDate() - 1);
+        if (!set.has(toLocalISO(dt))) return 0;
+      }
+      let streak = 0;
+      while (set.has(toLocalISO(dt))) {
+        streak++;
+        dt.setDate(dt.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function computeMetrics() {
+      const year = new Date().getFullYear();
+      const books = diaryState?.books || [];
+      const readingBooks = books.filter(b => b.status === 'Lendo');
+      const readBooks = books.filter(b => b.status === 'Lido');
+      const goal = Number(diaryState?.goals?.[year]) || 12;
+
+      let readThisYear = 0;
+      let pagesThisYear = 0;
+      readBooks.forEach(b => {
+        getBookCompletionDates(b).forEach(d => {
+          if (d.startsWith(`${year}-`)) {
+            readThisYear++;
+            pagesThisYear += Number(b.totalPages) || 0;
+          }
+        });
+      });
+
+      const rated = readBooks.filter(b => Number(b.rating) > 0);
+      const avgRating = rated.length
+        ? (rated.reduce((sum, b) => sum + Number(b.rating), 0) / rated.length).toFixed(1)
+        : '—';
+
+      const goalPct = Math.min(100, Math.round((readThisYear / Math.max(1, goal)) * 100));
+      const todayIso = toLocalISO();
+      const doneToday = (diaryState?.checkIns || []).includes(todayIso);
+      const streak = calculateStreak();
+      const quotes = getAllQuotes();
+
+      return { year, books, readingBooks, readBooks, readThisYear, pagesThisYear, avgRating, goal, goalPct, todayIso, doneToday, streak, quotes };
+    }
+
+    // ==================== AÇÕES INTERATIVAS NO WIDGET ====================
+    function toggleTodayCheckIn() {
+      const today = toLocalISO();
+      const list = diaryState.checkIns;
+      const idx = list.indexOf(today);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        toast('Check-in de hoje removido.');
+      } else {
+        list.push(today);
+        list.sort();
+        flameAnimate = true;
+        toast('Leitura registrada hoje!');
+      }
+      persistCurrentState();
+      renderAll();
+      setTimeout(() => { flameAnimate = false; }, 500);
+    }
+
+    function bumpCurrentBook(bookId, delta) {
+      const b = diaryState.books.find(x => x.id === bookId);
+      if (!b) return;
+      const isPages = b.progressUnit === 'pages' && Number(b.totalPages) > 0;
+      if (isPages) {
+        b.currentPage = Math.min(Number(b.totalPages), (Number(b.currentPage) || 0) + delta);
+        b.progressPercent = Math.round((b.currentPage / Number(b.totalPages)) * 100);
+      } else {
+        b.progressPercent = Math.min(100, (Number(b.progressPercent) || 0) + delta);
+        if (Number(b.totalPages) > 0) b.currentPage = Math.round((b.progressPercent / 100) * Number(b.totalPages));
+      }
+
+      if (b.progressPercent >= 100) {
+        b.status = 'Lido';
+        if (!b.finishDate) b.finishDate = toLocalISO();
+        toast(`"${b.title}" concluído!`);
+      } else {
+        b.status = 'Lendo';
+        toast(`Progresso atualizado: ${b.progressPercent}%`);
+      }
+
+      const today = toLocalISO();
+      if (!diaryState.checkIns.includes(today)) {
+        diaryState.checkIns.push(today);
+        diaryState.checkIns.sort();
+        flameAnimate = true;
+      }
+
+      persistCurrentState();
+      renderAll();
+      setTimeout(() => { flameAnimate = false; }, 500);
+    }
+
+    function cycleReadingBook(dir) {
+      const reading = diaryState.books.filter(b => b.status === 'Lendo');
+      if (reading.length <= 1) return;
+      activeBookIdx = (activeBookIdx + dir + reading.length) % reading.length;
+      renderWidget();
+    }
+
+    function cycleQuote() {
+      const qs = getAllQuotes();
+      if (qs.length <= 1) return;
+      activeQuoteIdx = (activeQuoteIdx + 1) % qs.length;
+      renderWidget();
+    }
+
+    // ==================== IMPORTAÇÃO DE BACKUP JSON ====================
+    function applyImportedBackupObject(parsed) {
+      const norm = normalizeState(parsed);
+      if (!norm) {
+        toast('JSON inválido: não encontrei a lista de livros do Diário.', 'error');
+        return false;
+      }
+      diaryState = norm;
+      dataSource = 'backup';
+      activeBookIdx = 0;
+      activeQuoteIdx = 0;
+
+      // Salva no cache do widget para não perder ao atualizar a página
+      if (storageAvailable) {
+        safeSetItem(WIDGET_BACKUP_CACHE_KEY, JSON.stringify(norm));
+      }
+      if (norm.profile?.paletteId && PALETTES.some(p => p.id === norm.profile.paletteId)) {
+        widgetPaletteId = norm.profile.paletteId;
+      }
+      if (norm.profile?.font && ['Fraunces', 'Lora', 'Playfair Display', 'Inter'].includes(norm.profile.font)) {
+        widgetFont = norm.profile.font;
+      }
+      savePrefs();
+      renderAll();
+      updateInstallModalContent();
+      toast(`Conectado! ${norm.books.length} livro(s) carregado(s).`);
+      return true;
+    }
+
+    function handleBackupImport(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          applyImportedBackupObject(parsed);
+        } catch (e) {
+          toast('Não foi possível ler o arquivo JSON selecionado.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      input.value = '';
+    }
+
+    function handlePasteJsonImport() {
+      const raw = document.getElementById('paste-json-input')?.value.trim();
+      if (!raw) return toast('Cole o conteúdo JSON antes de carregar.', 'error');
+      try {
+        const parsed = JSON.parse(raw);
+        if (applyImportedBackupObject(parsed)) {
+          document.getElementById('paste-json-input').value = '';
+        }
+      } catch (e) {
+        toast('Texto JSON inválido. Confira se copiou tudo.', 'error');
+      }
+    }
+
+    function saveCurrentToLocalStorage() {
+      if (!storageAvailable) return toast('Armazenamento bloqueado neste navegador.', 'error');
+      if (safeSetItem(STORAGE_KEY, JSON.stringify(diaryState))) {
+        localStorageKeyFound = STORAGE_KEY;
+        dataSource = 'local';
+        safeRemoveItem(WIDGET_BACKUP_CACHE_KEY);
+        renderAll();
+        updateInstallModalContent();
+        toast('Dados vinculados ao Diário neste navegador!');
+      } else {
+        toast('Não foi possível salvar no navegador.', 'error');
+      }
+    }
+
+    function clearBackupCache() {
+      safeRemoveItem(WIDGET_BACKUP_CACHE_KEY);
+      loadInitialData();
+      renderAll();
+      updateInstallModalContent();
+      toast('Backup temporário do widget removido.');
+    }
+
+    function saveCustomAppUrl() {
+      const raw = (document.getElementById('custom-app-url-input')?.value || '').trim();
+      if (raw && !/^https?:\/\//i.test(raw)) {
+        return toast('Use um link completo começando com https:// ou http://', 'error');
+      }
+      prefs.appUrl = raw;
+      savePrefs();
+      updateInstallModalContent();
+      toast(raw ? 'Link do Diário salvo!' : 'Link personalizado removido.');
+    }
+
+    async function openDiaryApp(e) {
+      if (e) e.preventDefault();
+      const custom = (prefs.appUrl || '').trim();
+      if (custom) {
+        window.open(custom, '_blank', 'noopener');
+        return;
+      }
+      if (location.protocol.startsWith('http')) {
+        const candidates = ['meu-diario-de-leitura.html', 'index.html'];
+        for (const file of candidates) {
+          try {
+            const url = new URL(file, location.href).toString();
+            const res = await fetch(url, { method: 'HEAD' });
+            if (res.ok) {
+              location.href = url;
+              return;
+            }
+          } catch (err) {}
+        }
+        toast('Não achei o Diário nesta pasta. Cole o link dele em "Conectar".', 'error');
+        openInstallModal('connect');
+        return;
+      }
+      location.href = 'meu-diario-de-leitura.html';
+    }
+
+    // ==================== TEMA & CONTROLES ====================
+    function resolveEffectiveTheme() {
+      if (widgetTheme === 'dark') return 'dark';
+      if (widgetTheme === 'light') return 'light';
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function applyThemeTokens() {
+      const eff = resolveEffectiveTheme();
+      document.documentElement.setAttribute('data-theme', eff);
+      const meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', eff === 'dark' ? '#14110F' : '#FAF7F2');
+
+      const pal = PALETTES.find(p => p.id === widgetPaletteId) || PALETTES[0];
+      const root = document.documentElement;
+      root.style.setProperty('--c-accent-rgb', pal.accent);
+      root.style.setProperty('--c-accent-dark-rgb', pal.dark);
+      root.style.setProperty('--c-secondary-rgb', pal.secondary);
+      root.style.setProperty('--c-highlight-rgb', pal.highlight);
+      root.style.setProperty('--font-display', `'${widgetFont}'`);
+    }
+
+    function setWidgetSize(s) {
+      widgetSize = ['small', 'medium', 'large'].includes(s) ? s : 'medium';
+      savePrefs();
+      renderAll();
+    }
+    function setSmallMode(m) {
+      smallMode = ['goal', 'book', 'quote'].includes(m) ? m : 'goal';
+      savePrefs();
+      renderAll();
+    }
+    function setWidgetTheme(t) {
+      widgetTheme = ['light', 'dark', 'system'].includes(t) ? t : 'light';
+      savePrefs();
+      renderAll();
+    }
+    function setWidgetPalette(id) {
+      if (PALETTES.some(p => p.id === id)) widgetPaletteId = id;
+      savePrefs();
+      renderAll();
+    }
+    function setWidgetFont(f) {
+      widgetFont = f || 'Fraunces';
+      savePrefs();
+      renderAll();
+    }
+    function togglePhoneFrame() {
+      showPhoneFrame = !showPhoneFrame;
+      syncPhoneFrameUI();
+    }
+
+    function syncPhoneFrameUI() {
+      const shell = document.getElementById('phone-frame-shell');
+      const chrome = document.getElementById('iphone-chrome');
+      const icons = document.getElementById('iphone-app-icons');
+      const lbl = document.getElementById('phone-frame-label');
+      const clock = document.getElementById('iphone-clock');
+      if (!shell) return;
+
+      if (showPhoneFrame && !isEmbedMode) {
+        shell.classList.add('iphone-frame', 'stage-wallpaper');
+        chrome.classList.remove('hidden');
+        icons.classList.remove('hidden');
+        lbl.textContent = 'Sair do Preview';
+        const now = new Date();
+        clock.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      } else {
+        shell.classList.remove('iphone-frame', 'stage-wallpaper');
+        chrome.classList.add('hidden');
+        icons.classList.add('hidden');
+        lbl.textContent = 'Preview iPhone';
+      }
+    }
+
+    function getOriginDescription() {
+      if (location.protocol === 'file:') return 'Arquivo local (file://) — navegadores costumam isolar dados entre arquivos locais';
+      if (location.origin === 'null' || !location.protocol.startsWith('http')) return 'Janela de prévia/sandbox — isolada do seu Diário real';
+      return `Endereço: ${location.origin}`;
+    }
+
+    function syncStudioUI() {
+      if (isEmbedMode) return;
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        const active = btn.dataset.size === widgetSize;
+        btn.className = `size-btn py-2 rounded-xl transition ${active ? 'bg-paper text-terracotta shadow-sm' : 'text-muted hover:text-charcoal'}`;
+      });
+      document.getElementById('small-mode-wrap').classList.toggle('hidden', widgetSize !== 'small');
+      document.querySelectorAll('.small-mode-btn').forEach(btn => {
+        const active = btn.dataset.smallMode === smallMode;
+        btn.className = `small-mode-btn py-2 px-1.5 rounded-xl border transition ${
+          active ? 'border-terracotta bg-terracotta/15 text-terracotta' : 'border-borderwarm bg-cream text-muted hover:text-charcoal'
+        }`;
+      });
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.themeOpt === widgetTheme;
+        btn.className = `theme-btn py-2 rounded-xl transition inline-flex items-center justify-center gap-1 ${active ? 'bg-paper text-terracotta shadow-sm' : 'text-muted hover:text-charcoal'}`;
+      });
+
+      const sw = document.getElementById('palette-swatches');
+      sw.innerHTML = PALETTES.map(p => {
+        const active = p.id === widgetPaletteId;
+        return `
+          <button type="button" onclick="setWidgetPalette('${p.id}')" class="flex items-center gap-1.5 p-2 rounded-xl border text-left transition ${
+            active ? 'border-terracotta bg-terracotta/10 shadow-sm' : 'border-borderwarm bg-cream hover:border-terracotta/40'
+          }">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/50" style="background:${p.hex}"></span>
+            <span class="text-[11px] font-semibold text-charcoal truncate">${p.name}</span>
+          </button>`;
+      }).join('');
+
+      document.getElementById('font-select').value = widgetFont;
+
+      const sizeNames = { small: 'Pequeno · 2×2', medium: 'Médio · 4×2', large: 'Grande · 4×4' };
+      document.getElementById('stage-size-label').textContent = sizeNames[widgetSize];
+
+      const pill = document.getElementById('data-source-pill');
+      const note = document.getElementById('data-source-note');
+      const saveBtn = document.getElementById('save-backup-local-btn');
+      const clearBtn = document.getElementById('clear-backup-cache-btn');
+      const banner = document.getElementById('connect-alert-banner');
+      const bTitle = document.getElementById('connect-alert-title');
+      const bDesc = document.getElementById('connect-alert-desc');
+
+      if (dataSource === 'local') {
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sage shrink-0"></span><span>Conectado ao Diário (${diaryState.books.length} livros)</span>`;
+        note.textContent = 'Alterações feitas aqui (+páginas e check-in) salvam automaticamente no seu Meu Diário de Leitura.';
+        saveBtn.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        banner.classList.add('hidden');
+      } else if (dataSource === 'backup') {
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-terracotta shrink-0"></span><span>Backup carregado (${diaryState.books.length} livros)</span>`;
+        note.textContent = 'Conectado via Backup JSON salvo neste widget. As marcações feitas aqui ficam guardadas mesmo ao recarregar.';
+        saveBtn.classList.toggle('hidden', !storageAvailable);
+        clearBtn.classList.toggle('hidden', !storageAvailable);
+        banner.classList.add('hidden');
+      } else {
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-mustard shrink-0"></span><span>Modo demonstração (dados de exemplo)</span>`;
+        note.textContent = 'Nenhum livro encontrado neste endereço ainda. Envie seu Backup JSON ou abra o widget no mesmo site do Diário.';
+        saveBtn.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        banner.classList.remove('hidden');
+
+        if (!storageAvailable) {
+          bTitle.textContent = 'Armazenamento bloqueado nesta janela';
+          bDesc.textContent = 'Este navegador ou prévia impede ler os dados do app automaticamente. Use o botão Backup JSON ou hospede o arquivo junto do seu Diário.';
+        } else if (location.protocol === 'file:' || location.origin === 'null' || !location.protocol.startsWith('http')) {
+          bTitle.textContent = 'Widget aberto fora do endereço do app';
+          bDesc.textContent = 'Em arquivos locais ou prévias, o navegador isola os dados do Diário. Envie seu Backup JSON para conectar agora ou suba este HTML na mesma pasta do app.';
+        } else {
+          bTitle.textContent = 'Nenhum livro encontrado neste endereço';
+          bDesc.textContent = 'Para conectar sozinho, o widget precisa estar no mesmo link do Diário (ou envie seu Backup JSON abaixo).';
+        }
+      }
+    }
+
+    // ==================== RENDERIZAÇÃO DE CAPA & ANEL SVG ====================
+    function renderCover(book, classes) {
+      const [c1, c2] = hashGradient(book?.title || 'Livro');
+      const monogram = esc((book?.title || 'L').trim().charAt(0).toUpperCase());
+      const fallback = `
+        <div class="w-full h-full relative flex flex-col items-center justify-center p-2 text-center text-white select-none overflow-hidden" style="background:linear-gradient(145deg, ${c1}, ${c2})">
+          <span class="pointer-events-none font-serif font-bold text-5xl opacity-[0.14] absolute -bottom-2 -right-1 leading-none">${monogram}</span>
+          <div class="pointer-events-none absolute inset-1.5 border border-white/25 rounded-[6px]"></div>
+          <span class="relative z-10 font-serif font-bold text-[10px] leading-tight line-clamp-3">${esc(book?.title || 'Sem livro')}</span>
+        </div>`;
+      if (!book?.coverUrl) {
+        return `<div class="${classes} book-cover-frame rounded-xl overflow-hidden border border-borderwarm/60 shrink-0">${fallback}</div>`;
+      }
+      return `
+        <div class="${classes} book-cover-frame rounded-xl overflow-hidden border border-borderwarm/60 shrink-0" style="background:linear-gradient(145deg, ${c1}, ${c2})">
+          <img src="${esc(book.coverUrl)}" alt="${esc(book.title)}" onerror="this.remove()" class="w-full h-full object-cover relative z-10" />
+          <div class="absolute inset-0 flex flex-col items-center justify-center p-1.5 text-center text-white">
+            <span class="font-serif font-bold text-[9.5px] leading-tight line-clamp-2">${esc(book.title)}</span>
+          </div>
+        </div>`;
+    }
+
+    function renderRingSvg(pct, size = 76, stroke = 7, colorClass = 'text-terracotta', labelTop = '', labelSub = '') {
+      const r = (size - stroke) / 2;
+      const circ = 2 * Math.PI * r;
+      const offset = circ * (1 - Math.max(0, Math.min(100, pct)) / 100);
+      const cx = size / 2;
+      return `
+        <div class="relative shrink-0 inline-flex items-center justify-center" style="width:${size}px;height:${size}px">
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+            <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="currentColor" stroke-width="${stroke}" class="text-borderwarm/65" />
+            <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round"
+              stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
+              transform="rotate(-90 ${cx} ${cx})" class="${colorClass} progress-ring-circle" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center leading-none text-center">
+            <span class="font-serif font-bold text-charcoal tabular-nums" style="font-size:${Math.round(size * 0.25)}px">${labelTop}</span>
+            ${labelSub ? `<span class="text-[9px] font-semibold text-muted mt-0.5 tabular-nums">${labelSub}</span>` : ''}
+          </div>
+        </div>`;
+    }
+
+    // ==================== WIDGET 1: PEQUENO (2×2) ====================
+    function renderSmallWidget(m) {
+      if (smallMode === 'quote') {
+        const q = m.quotes.length ? m.quotes[activeQuoteIdx % m.quotes.length] : null;
+        return `
+          <div onclick="cycleQuote()" title="${m.quotes.length > 1 ? 'Toque para trocar a citação' : ''}" class="widget-card widget-size-small p-4 flex flex-col justify-between ${m.quotes.length > 1 ? 'cursor-pointer hover:-translate-y-0.5' : ''}">
+            <div class="flex items-center justify-between text-terracotta">
+              <span class="font-serif text-3xl font-bold leading-none -mt-1">“</span>
+              ${m.quotes.length > 1 ? `<span class="text-[9px] font-bold text-muted tabular-nums">${(activeQuoteIdx % m.quotes.length) + 1}/${m.quotes.length}</span>` : ''}
+            </div>
+            <p class="font-serif italic text-[12px] text-charcoal leading-snug line-clamp-4 my-auto">
+              ${q ? esc(q.text) : 'Adicione uma citação marcante no seu Diário.'}
+            </p>
+            <div class="pt-1 border-t border-borderwarm/70">
+              <p class="text-[9.5px] font-bold text-muted truncate">${q ? `— ${esc(q.title)}` : 'Diário de Leitura'}</p>
+            </div>
+          </div>`;
+      }
+
+      if (smallMode === 'book') {
+        const book = m.readingBooks.length ? m.readingBooks[activeBookIdx % m.readingBooks.length] : (m.readBooks[0] || m.books[0] || null);
+        if (!book) {
+          return `
+            <div class="widget-card widget-size-small p-4 flex flex-col items-center justify-center text-center gap-2">
+              <span class="w-10 h-10 rounded-full bg-terracotta/15 text-terracotta flex items-center justify-center"><i data-lucide="book-open" class="w-5 h-5"></i></span>
+              <p class="font-serif text-xs font-bold text-charcoal">Estante vazia</p>
+            </div>`;
+        }
+        const pct = getBookPercent(book);
+        const [c1] = hashGradient(book.title);
+        return `
+          <div class="widget-card widget-size-small p-3.5 flex flex-col justify-between" style="background:linear-gradient(150deg, ${c1}20 0%, rgb(var(--c-paper-rgb)) 65%)">
+            <div class="flex items-start gap-2.5">
+              ${renderCover(book, 'w-[54px] h-[81px]')}
+              <div class="flex-1 min-w-0 flex flex-col justify-between h-[81px] py-0.5">
+                <span class="inline-flex items-center gap-1 text-[9.5px] font-bold text-terracotta uppercase tracking-wide">
+                  <span class="w-1.5 h-1.5 rounded-full bg-mustard"></span>${book.status === 'Lendo' ? 'Lendo' : esc(book.status)}
+                </span>
+                <div class="text-right">
+                  <p class="font-serif text-xl font-bold text-charcoal leading-none tabular-nums">${pct}%</p>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div>
+                <p class="font-serif text-xs font-bold text-charcoal leading-tight line-clamp-1">${esc(book.title)}</p>
+                <p class="text-[9.5px] text-muted truncate">${esc(book.author || '')}</p>
+              </div>
+              <div class="w-full h-1.5 bg-cream rounded-full overflow-hidden border border-borderwarm/70">
+                <div class="h-full bg-terracotta rounded-full transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // Modo padrão: Meta & Ofensiva
+      return `
+        <div class="widget-card widget-size-small p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted tabular-nums">Meta ${m.year}</span>
+            <button type="button" onclick="toggleTodayCheckIn()" title="${m.doneToday ? 'Lido hoje' : 'Marcar leitura de hoje'}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition active:scale-90 ${
+              m.doneToday ? 'bg-sage/15 text-sage border border-sage/35' : 'bg-mustard/15 text-mustard border border-mustard/35'
+            }">
+              <i data-lucide="flame" class="w-3 h-3 ${flameAnimate ? 'flame-pulse' : ''}"></i>
+              <span class="tabular-nums">${m.streak}</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-center my-0.5">
+            ${renderRingSvg(m.goalPct, 90, 8, 'text-terracotta', `${m.readThisYear}`, `de ${m.goal}`)}
+          </div>
+          <div class="flex items-center justify-between text-[10px] font-semibold">
+            <span class="text-muted tabular-nums">${m.goalPct}% concluído</span>
+            <button type="button" onclick="toggleTodayCheckIn()" class="text-terracotta font-bold hover:underline">
+              ${m.doneToday ? '✓ Hoje' : '+ Li hoje'}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    // ==================== WIDGET 2: MÉDIO (4×2) ====================
+    function renderMediumWidget(m) {
+      const book = m.readingBooks.length ? m.readingBooks[activeBookIdx % m.readingBooks.length] : (m.books[0] || null);
+      if (!book) {
+        return `
+          <div class="widget-card widget-size-medium p-5 flex items-center justify-between gap-4">
+            <div class="space-y-1">
+              <p class="font-serif text-base font-bold text-charcoal">Pronto para ler?</p>
+              <p class="text-xs text-muted">Adicione um livro no Diário para acompanhá-lo aqui.</p>
+            </div>
+            ${renderRingSvg(m.goalPct, 74, 7, 'text-terracotta', `${m.readThisYear}`, `/${m.goal}`)}
+          </div>`;
+      }
+
+      const pct = getBookPercent(book);
+      const isPages = book.progressUnit === 'pages' && Number(book.totalPages) > 0;
+      const progTxt = book.status === 'Lido'
+        ? (Number(book.totalPages) > 0 ? `${book.totalPages} págs · Concluído` : 'Concluído')
+        : isPages ? `${book.currentPage || 0}/${book.totalPages} págs` : `${pct}% Kindle`;
+      const [c1] = hashGradient(book.title);
+      const hasMulti = m.readingBooks.length > 1;
+
+      return `
+        <div class="widget-card widget-size-medium p-4 flex gap-3.5 items-center" style="background:linear-gradient(135deg, ${c1}1C 0%, rgb(var(--c-paper-rgb)) 68%)">
+          ${renderCover(book, 'w-[86px] h-[129px]')}
+          <div class="flex-1 min-w-0 flex flex-col justify-between self-stretch py-0.5 gap-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1 min-w-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-mustard shrink-0"></span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-muted truncate">${book.status === 'Lendo' ? 'Lendo agora' : esc(book.status)}</span>
+                ${hasMulti ? `
+                  <button type="button" onclick="cycleReadingBook(1)" title="Próximo livro" class="ml-1 px-1.5 py-0.5 rounded-md bg-paper/80 border border-borderwarm text-[9px] font-bold text-muted hover:text-terracotta transition tabular-nums">
+                    ${(activeBookIdx % m.readingBooks.length) + 1}/${m.readingBooks.length} ›
+                  </button>` : ''}
+              </div>
+              <button type="button" onclick="toggleTodayCheckIn()" title="${m.doneToday ? 'Lido hoje (clique para desfazer)' : 'Registrar leitura hoje'}" class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition active:scale-95 ${
+                m.doneToday ? 'bg-sage/15 text-sage border-sage/35' : 'bg-paper text-charcoal border-borderwarm hover:border-terracotta/50'
+              }">
+                <i data-lucide="flame" class="w-3 h-3 text-mustard ${flameAnimate ? 'flame-pulse' : ''}"></i>
+                <span class="tabular-nums">${m.streak}d</span>
+              </button>
+            </div>
+
+            <div class="min-w-0">
+              <h2 class="font-serif text-base font-bold text-charcoal leading-tight line-clamp-2">${esc(book.title)}</h2>
+              <p class="text-[11px] text-muted truncate mt-0.5">${esc(book.author || 'Autor desconhecido')}</p>
+            </div>
+
+            <div class="space-y-2">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[10px] font-semibold tabular-nums">
+                  <span class="text-muted">${progTxt}</span>
+                  <span class="text-terracotta font-bold">${pct}%</span>
+                </div>
+                <div class="w-full h-2 bg-cream rounded-full overflow-hidden border border-borderwarm/70">
+                  <div class="h-full bg-terracotta rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                ${book.status !== 'Lido' ? `
+                  <button type="button" onclick="bumpCurrentBook('${esc(book.id)}', ${isPages ? 10 : 5})" class="px-2.5 py-1 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-[10.5px] font-bold shadow-sm transition active:scale-95 tabular-nums">
+                    ${isPages ? '+10 págs' : '+5%'}
+                  </button>` : ''}
+                <button type="button" onclick="toggleTodayCheckIn()" class="px-2.5 py-1 rounded-xl border text-[10.5px] font-semibold transition active:scale-95 ${
+                  m.doneToday ? 'bg-sage/15 border-sage/35 text-sage' : 'bg-paper hover:bg-cream border-borderwarm text-charcoal'
+                }">
+                  ${m.doneToday ? '✓ Lido hoje' : 'Li hoje!'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ==================== WIDGET 3: GRANDE (4×4) ====================
+    function renderLargeWidget(m) {
+      const book = m.readingBooks.length ? m.readingBooks[activeBookIdx % m.readingBooks.length] : (m.books[0] || null);
+      const q = m.quotes.length ? m.quotes[activeQuoteIdx % m.quotes.length] : null;
+      const pct = book ? getBookPercent(book) : 0;
+      const isPages = book && book.progressUnit === 'pages' && Number(book.totalPages) > 0;
+      const hasMulti = m.readingBooks.length > 1;
+      const [c1] = hashGradient(book?.title || 'Diário');
+
+      const checkSet = new Set(diaryState?.checkIns || []);
+      const dayLabels = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+      const weekCells = [];
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date();
+        dt.setDate(dt.getDate() - i);
+        const iso = toLocalISO(dt);
+        const active = checkSet.has(iso);
+        const isToday = i === 0;
+        weekCells.push(`
+          <button type="button" ${isToday ? 'onclick="toggleTodayCheckIn()"' : ''} title="${iso}" class="flex flex-col items-center justify-center py-1.5 rounded-xl border text-[9px] font-bold transition tabular-nums ${
+            active ? 'bg-terracotta text-white border-terracotta-dark' : 'bg-cream text-muted border-borderwarm'
+          } ${isToday ? 'ring-2 ring-mustard/60 cursor-pointer' : 'cursor-default'}">
+            <span class="opacity-85">${dayLabels[dt.getDay()]}</span>
+            <span class="text-[10.5px] leading-tight">${dt.getDate()}</span>
+          </button>`);
+      }
+
+      return `
+        <div class="widget-card widget-size-large p-4 flex flex-col gap-3.5 justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-7 h-7 rounded-xl bg-terracotta text-white flex items-center justify-center shrink-0">
+                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+              </span>
+              <span class="font-serif text-sm font-bold text-charcoal truncate">${esc(diaryState?.profile?.appTitle || 'Meu Diário de Leitura')}</span>
+            </div>
+            <button type="button" onclick="toggleTodayCheckIn()" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition active:scale-95 ${
+              m.doneToday ? 'bg-sage/15 text-sage border-sage/35' : 'bg-terracotta text-white border-terracotta shadow-sm'
+            }">
+              <i data-lucide="flame" class="w-3 h-3 ${flameAnimate ? 'flame-pulse' : ''}"></i>
+              <span class="tabular-nums">${m.streak}d · ${m.doneToday ? '✓' : 'Li hoje'}</span>
+            </button>
+          </div>
+
+          ${book ? `
+            <div class="rounded-2xl border border-borderwarm p-3 flex gap-3 items-center" style="background:linear-gradient(135deg, ${c1}1A 0%, rgb(var(--c-cream-rgb)) 70%)">
+              ${renderCover(book, 'w-[62px] h-[93px]')}
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[9.5px] font-bold uppercase tracking-wide text-terracotta">${book.status === 'Lendo' ? 'Lendo agora' : esc(book.status)}</span>
+                  ${hasMulti ? `<button type="button" onclick="cycleReadingBook(1)" class="text-[9.5px] font-bold text-muted hover:text-terracotta tabular-nums">${(activeBookIdx % m.readingBooks.length) + 1}/${m.readingBooks.length} ›</button>` : ''}
+                </div>
+                <p class="font-serif text-sm font-bold text-charcoal leading-tight line-clamp-1">${esc(book.title)}</p>
+                <p class="text-[10.5px] text-muted truncate">${esc(book.author || '')}</p>
+                <div class="flex items-center gap-2 pt-0.5">
+                  <div class="flex-1 h-1.5 bg-paper rounded-full overflow-hidden border border-borderwarm/70">
+                    <div class="h-full bg-terracotta rounded-full transition-all" style="width:${pct}%"></div>
+                  </div>
+                  <span class="text-[10px] font-bold text-terracotta tabular-nums">${pct}%</span>
+                  ${book.status !== 'Lido' ? `<button type="button" onclick="bumpCurrentBook('${esc(book.id)}', ${isPages ? 10 : 5})" class="px-2 py-0.5 rounded-lg bg-terracotta text-white text-[9.5px] font-bold tabular-nums active:scale-95 transition">${isPages ? '+10' : '+5%'}</button>` : ''}
+                </div>
+              </div>
+            </div>` : ''}
+
+          <div class="grid grid-cols-[auto_1fr] gap-3 items-center bg-cream border border-borderwarm rounded-2xl p-3">
+            ${renderRingSvg(m.goalPct, 72, 7, 'text-terracotta', `${m.readThisYear}`, `/${m.goal}`)}
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="bg-paper border border-borderwarm/70 rounded-xl py-2 px-1">
+                <p class="font-serif text-sm font-bold text-charcoal tabular-nums">${m.goalPct}%</p>
+                <p class="text-[9px] font-semibold text-muted">Meta ${m.year}</p>
+              </div>
+              <div class="bg-paper border border-borderwarm/70 rounded-xl py-2 px-1">
+                <p class="font-serif text-sm font-bold text-sage tabular-nums">${m.pagesThisYear >= 1000 ? `${(m.pagesThisYear / 1000).toFixed(1)}k` : m.pagesThisYear}</p>
+                <p class="text-[9px] font-semibold text-muted">Págs</p>
+              </div>
+              <div class="bg-paper border border-borderwarm/70 rounded-xl py-2 px-1">
+                <p class="font-serif text-sm font-bold text-mustard tabular-nums">${m.avgRating}</p>
+                <p class="text-[9px] font-semibold text-muted">Média</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] font-semibold text-muted">
+              <span>Últimos 7 dias</span>
+              <span class="tabular-nums">${diaryState.checkIns.length} dia(s) lidos</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5">${weekCells.join('')}</div>
+          </div>
+
+          ${q ? `
+            <div onclick="cycleQuote()" title="${m.quotes.length > 1 ? 'Toque para trocar de citação' : ''}" class="bg-cream/90 border border-borderwarm rounded-2xl px-3 py-2.5 flex items-start gap-2 ${m.quotes.length > 1 ? 'cursor-pointer hover:border-terracotta/40 transition' : ''}">
+              <span class="font-serif text-lg font-bold text-terracotta leading-none shrink-0 mt-0.5">“</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-serif italic text-[11px] text-charcoal leading-snug line-clamp-2">${esc(q.text)}</p>
+                <p class="text-[9.5px] font-semibold text-muted truncate mt-0.5">— ${esc(q.title)}</p>
+              </div>
+            </div>` : ''}
+        </div>`;
+    }
+
+    function renderWidget() {
+      const mount = document.getElementById('widget-mount');
+      if (!mount) return;
+      const m = computeMetrics();
+      if (widgetSize === 'small') mount.innerHTML = renderSmallWidget(m);
+      else if (widgetSize === 'large') mount.innerHTML = renderLargeWidget(m);
+      else mount.innerHTML = renderMediumWidget(m);
+      refreshIcons();
+    }
+
+    function renderAll() {
+      applyThemeTokens();
+      syncStudioUI();
+      renderWidget();
+    }
+
+    // ==================== GERADOR SCRIPTABLE (IPHONE) & EMBED ====================
+    function buildScriptableCode() {
+      const pal = PALETTES.find(p => p.id === widgetPaletteId) || PALETTES[0];
+      const effTheme = resolveEffectiveTheme();
+      const bgHex = effTheme === 'dark' ? '#1C1714' : '#FFFDF9';
+      const bg2Hex = effTheme === 'dark' ? '#2B231E' : '#FAF7F2';
+      const textHex = effTheme === 'dark' ? '#F5EFE7' : '#2C2521';
+      const mutedHex = effTheme === 'dark' ? '#AEA296' : '#7A6E64';
+      const barBgHex = effTheme === 'dark' ? '#3A322B' : '#E5DDD2';
+      const accentHex = pal.hex;
+      const appUrl = (prefs.appUrl || '').trim();
+
+      const snapshot = {
+        profile: { appTitle: diaryState?.profile?.appTitle || 'Meu Diário de Leitura' },
+        goals: diaryState?.goals || { [new Date().getFullYear()]: 12 },
+        checkIns: (diaryState?.checkIns || []).slice(-60),
+        books: (diaryState?.books || []).slice(0, 60).map(b => ({
+          title: b.title,
+          author: b.author || '',
+          status: b.status,
+          totalPages: Number(b.totalPages) || 0,
+          currentPage: Number(b.currentPage) || 0,
+          progressPercent: getBookPercent(b),
+          progressUnit: b.progressUnit || 'pages',
+          finishDate: b.finishDate || '',
+          rereads: Array.isArray(b.rereads) ? b.rereads : [],
+          coverUrl: b.coverUrl && String(b.coverUrl).startsWith('http') ? b.coverUrl : ''
+        }))
+      };
+
+      const lines = [
+        '// Widget iOS — Meu Diário de Leitura (app Scriptable)',
+        '// Opcional: salve qualquer backup JSON do Diário em iCloud Drive > Scriptable',
+        'const FALLBACK_DATA = ' + JSON.stringify(snapshot) + ';',
+        'const COLORS = ' + JSON.stringify({ bg1: bgHex, bg2: bg2Hex, text: textHex, muted: mutedHex, barBg: barBgHex, accent: accentHex }) + ';',
+        'const DEFAULT_SIZE = ' + JSON.stringify(widgetSize) + ';',
+        'const APP_URL = ' + JSON.stringify(appUrl) + ';',
+        '',
+        'function toLocalISO(d = new Date()) {',
+        '  const m = String(d.getMonth() + 1).padStart(2, "0");',
+        '  const day = String(d.getDate()).padStart(2, "0");',
+        '  return `${d.getFullYear()}-${m}-${day}`;',
+        '}',
+        '',
+        'async function readLatestBackupFrom(fm) {',
+        '  const dir = fm.documentsDirectory();',
+        '  const exact = fm.joinPath(dir, "diario-backup.json");',
+        '  if (fm.fileExists(exact)) {',
+        '    try {',
+        '      if (fm.isFileStoredIniCloud(exact) && !fm.isFileDownloaded(exact)) await fm.downloadFileFromiCloud(exact);',
+        '    } catch (e) {}',
+        '    const parsed = JSON.parse(fm.readString(exact));',
+        '    if (parsed && Array.isArray(parsed.books)) return parsed;',
+        '  }',
+        '  const files = fm.listContents(dir).filter(name => {',
+        '    const low = name.toLowerCase();',
+        '    return low.endsWith(".json") && (low.includes("diario") || low.includes("backup") || low.includes("leitura"));',
+        '  });',
+        '  if (!files.length) return null;',
+        '  files.sort((a, b) => {',
+        '    const pa = fm.joinPath(dir, a), pb = fm.joinPath(dir, b);',
+        '    const da = fm.modificationDate(pa) ? fm.modificationDate(pa).getTime() : 0;',
+        '    const db = fm.modificationDate(pb) ? fm.modificationDate(pb).getTime() : 0;',
+        '    return db - da;',
+        '  });',
+        '  const latestPath = fm.joinPath(dir, files[0]);',
+        '  try {',
+        '    if (fm.isFileStoredIniCloud(latestPath) && !fm.isFileDownloaded(latestPath)) await fm.downloadFileFromiCloud(latestPath);',
+        '  } catch (e) {}',
+        '  const parsed = JSON.parse(fm.readString(latestPath));',
+        '  return (parsed && Array.isArray(parsed.books)) ? parsed : null;',
+        '}',
+        '',
+        'async function loadData() {',
+        '  try { const r = await readLatestBackupFrom(FileManager.iCloud()); if (r) return r; } catch (e) {}',
+        '  try { const r = await readLatestBackupFrom(FileManager.local()); if (r) return r; } catch (e) {}',
+        '  return FALLBACK_DATA;',
+        '}',
+        '',
+        'function calcStreak(list) {',
+        '  const set = new Set(list || []);',
+        '  const d = new Date();',
+        '  if (!set.has(toLocalISO(d))) {',
+        '    d.setDate(d.getDate() - 1);',
+        '    if (!set.has(toLocalISO(d))) return 0;',
+        '  }',
+        '  let n = 0;',
+        '  while (set.has(toLocalISO(d))) { n++; d.setDate(d.getDate() - 1); }',
+        '  return n;',
+        '}',
+        '',
+        'async function loadCover(url) {',
+        '  if (!url || !url.startsWith("http")) return null;',
+        '  try { return await new Request(url).loadImage(); } catch (e) { return null; }',
+        '}',
+        '',
+        'const data = await loadData();',
+        'const year = new Date().getFullYear();',
+        'const books = data.books || [];',
+        'const book = books.find(b => b.status === "Lendo") || books[0] || { title: "Meu Diário", author: "", progressPercent: 0, status: "Lendo", totalPages: 0, currentPage: 0 };',
+        'const pct = book.status === "Lido" ? 100 : (book.totalPages > 0 && book.progressUnit !== "percent" ? Math.round(((book.currentPage || 0) / book.totalPages) * 100) : (book.progressPercent || 0));',
+        'const streak = calcStreak(data.checkIns);',
+        'const goal = (data.goals && data.goals[year]) ? Number(data.goals[year]) : 12;',
+        'const readThisYear = books.filter(b => b.status === "Lido" && (String(b.finishDate || "").startsWith(year + "-") || (b.rereads || []).some(d => String(d).startsWith(year + "-")))).length;',
+        'const family = config.widgetFamily || DEFAULT_SIZE;',
+        '',
+        'const w = new ListWidget();',
+        'if (APP_URL) w.url = APP_URL;',
+        'const grad = new LinearGradient();',
+        'grad.colors = [new Color(COLORS.bg1), new Color(COLORS.bg2)];',
+        'grad.locations = [0, 1];',
+        'w.backgroundGradient = grad;',
+        'w.setPadding(14, 15, 14, 15);',
+        '',
+        'const row = w.addStack();',
+        'row.centerAlignContent();',
+        'row.spacing = 12;',
+        '',
+        'if (family !== "small") {',
+        '  const img = await loadCover(book.coverUrl);',
+        '  if (img) {',
+        '    const im = row.addImage(img);',
+        '    im.imageSize = new Size(64, 96);',
+        '    im.cornerRadius = 10;',
+        '  } else {',
+        '    const ph = row.addStack();',
+        '    ph.size = new Size(64, 96);',
+        '    ph.cornerRadius = 10;',
+        '    ph.backgroundColor = new Color(COLORS.accent);',
+        '    ph.centerAlignContent();',
+        '    const ch = ph.addText((book.title || "L").charAt(0).toUpperCase());',
+        '    ch.font = new Font("Georgia-Bold", 28);',
+        '    ch.textColor = Color.white();',
+        '  }',
+        '}',
+        '',
+        'const col = row.addStack();',
+        'col.layoutVertically();',
+        'col.spacing = 4;',
+        '',
+        'const top = col.addStack();',
+        'const badge = top.addText(book.status === "Lendo" ? "LENDO AGORA" : String(book.status || "LIVRO").toUpperCase());',
+        'badge.font = Font.boldSystemFont(9);',
+        'badge.textColor = new Color(COLORS.accent);',
+        'top.addSpacer();',
+        'const fl = top.addText("🔥 " + streak + "d");',
+        'fl.font = Font.boldSystemFont(10);',
+        'fl.textColor = new Color(COLORS.muted);',
+        '',
+        'const t = col.addText(book.title || "Meu Diário");',
+        't.font = new Font("Georgia-Bold", family === "small" ? 13 : 15);',
+        't.textColor = new Color(COLORS.text);',
+        't.lineLimit = 2;',
+        '',
+        'if (book.author) {',
+        '  const a = col.addText(book.author);',
+        '  a.font = Font.systemFont(11);',
+        '  a.textColor = new Color(COLORS.muted);',
+        '  a.lineLimit = 1;',
+        '}',
+        '',
+        'col.addSpacer(4);',
+        'const pTxt = col.addText(pct + "% · Meta " + year + ": " + readThisYear + "/" + goal);',
+        'pTxt.font = Font.semiboldSystemFont(10);',
+        'pTxt.textColor = new Color(COLORS.muted);',
+        '',
+        'const barCtx = new DrawContext();',
+        'barCtx.size = new Size(200, 10);',
+        'barCtx.opaque = false;',
+        'const bgPath = new Path();',
+        'bgPath.addRoundedRect(new Rect(0, 0, 200, 10), 5, 5);',
+        'barCtx.addPath(bgPath);',
+        'barCtx.setFillColor(new Color(COLORS.barBg));',
+        'barCtx.fillPath();',
+        'const fillW = Math.max(10, Math.round(200 * (Math.min(100, Math.max(0, pct)) / 100)));',
+        'const fgPath = new Path();',
+        'fgPath.addRoundedRect(new Rect(0, 0, fillW, 10), 5, 5);',
+        'barCtx.addPath(fgPath);',
+        'barCtx.setFillColor(new Color(COLORS.accent));',
+        'barCtx.fillPath();',
+        'const barImg = col.addImage(barCtx.getImage());',
+        'barImg.imageSize = new Size(family === "small" ? 120 : 185, 6);',
+        '',
+        'if (family === "large") {',
+        '  w.addSpacer(14);',
+        '  const lbl = w.addText("ÚLTIMOS 7 DIAS");',
+        '  lbl.font = Font.boldSystemFont(9);',
+        '  lbl.textColor = new Color(COLORS.muted);',
+        '  w.addSpacer(6);',
+        '  const daysRow = w.addStack();',
+        '  daysRow.spacing = 6;',
+        '  const set = new Set(data.checkIns || []);',
+        '  const letters = ["D", "S", "T", "Q", "Q", "S", "S"];',
+        '  for (let i = 6; i >= 0; i--) {',
+        '    const dt = new Date(); dt.setDate(dt.getDate() - i);',
+        '    const active = set.has(toLocalISO(dt));',
+        '    const box = daysRow.addStack();',
+        '    box.layoutVertically();',
+        '    box.size = new Size(34, 38);',
+        '    box.cornerRadius = 9;',
+        '    box.backgroundColor = new Color(active ? COLORS.accent : COLORS.barBg);',
+        '    box.centerAlignContent();',
+        '    const l = box.addText(letters[dt.getDay()]);',
+        '    l.font = Font.boldSystemFont(9);',
+        '    l.textColor = active ? Color.white() : new Color(COLORS.muted);',
+        '    const n = box.addText(String(dt.getDate()));',
+        '    n.font = Font.boldSystemFont(11);',
+        '    n.textColor = active ? Color.white() : new Color(COLORS.text);',
+        '  }',
+        '}',
+        '',
+        'if (config.runsInWidget) {',
+        '  Script.setWidget(w);',
+        '} else if (DEFAULT_SIZE === "small") {',
+        '  await w.presentSmall();',
+        '} else if (DEFAULT_SIZE === "large") {',
+        '  await w.presentLarge();',
+        '} else {',
+        '  await w.presentMedium();',
+        '}',
+        'Script.complete();'
+      ];
+      return lines.join('\n');
+    }
+
+    function buildEmbedSnippets() {
+      const base = location.href.split('?')[0];
+      const url = `${base}?embed=1&size=${encodeURIComponent(widgetSize)}&mode=${encodeURIComponent(smallMode)}&theme=${encodeURIComponent(widgetTheme)}&palette=${encodeURIComponent(widgetPaletteId)}&font=${encodeURIComponent(widgetFont)}`;
+      const dims = widgetSize === 'small' ? { w: 206, h: 206 } : widgetSize === 'large' ? { w: 396, h: 410 } : { w: 396, h: 204 };
+      const iframe = `<iframe src="${url}" width="${dims.w}" height="${dims.h}" frameborder="0" style="border:0;background:transparent;overflow:hidden;" allowtransparency="true" title="Meu Diário de Leitura"></iframe>`;
+      return { url, iframe };
+    }
+
+    function updateInstallModalContent() {
+      // Diagnóstico
+      const dStorage = document.getElementById('diag-storage');
+      const dOrigin = document.getElementById('diag-origin');
+      const dBooks = document.getElementById('diag-books');
+
+      if (dStorage) {
+        dStorage.innerHTML = storageAvailable
+          ? '<span class="w-2 h-2 rounded-full bg-sage shrink-0"></span><span>Armazenamento local ativo neste navegador.</span>'
+          : '<span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span><span>Armazenamento bloqueado (use Backup JSON ou abra no navegador normal).</span>';
+      }
+      if (dOrigin) {
+        const isHttp = location.protocol.startsWith('http') && location.origin !== 'null';
+        dOrigin.innerHTML = `<span class="w-2 h-2 rounded-full ${isHttp ? 'bg-sage' : 'bg-mustard'} shrink-0"></span><span class="truncate">${esc(getOriginDescription())}</span>`;
+      }
+      if (dBooks) {
+        if (dataSource === 'local') {
+          dBooks.innerHTML = `<span class="w-2 h-2 rounded-full bg-sage shrink-0"></span><span><strong>${diaryState.books.length}</strong> livro(s) sincronizado(s) direto do Diário (${esc(localStorageKeyFound)}).</span>`;
+        } else if (dataSource === 'backup') {
+          dBooks.innerHTML = `<span class="w-2 h-2 rounded-full bg-terracotta shrink-0"></span><span><strong>${diaryState.books.length}</strong> livro(s) carregado(s) via Backup JSON.</span>`;
+        } else {
+          dBooks.innerHTML = '<span class="w-2 h-2 rounded-full bg-mustard shrink-0"></span><span>Nenhum livro encontrado ainda (exibindo demonstração).</span>';
+        }
+      }
+
+      const urlInp = document.getElementById('custom-app-url-input');
+      if (urlInp && document.activeElement !== urlInp) urlInp.value = prefs.appUrl || '';
+
+      const iosWarn = document.getElementById('ios-demo-warning');
+      if (iosWarn) iosWarn.classList.toggle('hidden', dataSource !== 'demo');
+
+      const iosJsonBtn = document.getElementById('ios-download-json-btn');
+      if (iosJsonBtn) iosJsonBtn.classList.toggle('hidden', dataSource === 'demo');
+
+      const sc = document.getElementById('scriptable-code');
+      if (sc) sc.textContent = buildScriptableCode();
+
+      const { url, iframe } = buildEmbedSnippets();
+      const eu = document.getElementById('embed-url');
+      const ei = document.getElementById('embed-iframe');
+      if (eu) eu.textContent = url;
+      if (ei) ei.textContent = iframe;
+    }
+
+    function openInstallModal(tab = 'connect') {
+      updateInstallModalContent();
+      setInstallTab(tab);
+      document.getElementById('install-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeInstallModal() {
+      document.getElementById('install-modal').classList.add('hidden');
+    }
+
+    function setInstallTab(tab) {
+      document.querySelectorAll('.install-tab-btn').forEach(btn => {
+        const active = btn.dataset.installTab === tab;
+        btn.className = `install-tab-btn py-2 px-1.5 rounded-lg transition inline-flex items-center justify-center gap-1.5 ${
+          active ? 'bg-paper text-terracotta shadow-sm' : 'text-muted hover:text-charcoal'
+        }`;
+      });
+      document.getElementById('install-panel-connect').classList.toggle('hidden', tab !== 'connect');
+      document.getElementById('install-panel-ios').classList.toggle('hidden', tab !== 'ios');
+      document.getElementById('install-panel-embed').classList.toggle('hidden', tab !== 'embed');
+    }
+
+    function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
+      try {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast(`Arquivo "${filename}" baixado!`);
+      } catch (e) {
+        toast('Não foi possível baixar o arquivo.', 'error');
+      }
+    }
+
+    function downloadScriptableFile() {
+      downloadTextFile('Diario-de-Leitura.js', buildScriptableCode(), 'application/javascript;charset=utf-8');
+    }
+
+    function downloadICloudJson() {
+      downloadTextFile('diario-backup.json', JSON.stringify(diaryState, null, 2), 'application/json;charset=utf-8');
+    }
+
+    function copyTextFromEl(elId, okMsg) {
+      const txt = document.getElementById(elId)?.textContent || '';
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
+      } else {
+        fallbackCopy(txt, okMsg);
+      }
+    }
+
+    function fallbackCopy(txt, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        toast(okMsg);
+      } catch (e) {
+        toast('Selecione e copie manualmente o texto.', 'error');
+      }
+      ta.remove();
+    }
+
+    // ==================== PARÂMETROS DE URL & INICIALIZAÇÃO ====================
+    function applyUrlParams() {
+      try {
+        const q = new URLSearchParams(location.search);
+        if (q.get('embed') === '1' || q.get('embed') === 'true') {
+          isEmbedMode = true;
+          document.body.classList.add('is-embed');
+          document.getElementById('studio-header').classList.add('hidden');
+          document.getElementById('studio-controls').classList.add('hidden');
+          document.getElementById('connect-alert-banner').classList.add('hidden');
+          document.getElementById('stage-badge').classList.add('hidden');
+          document.getElementById('stage-backdrop-btn').classList.add('hidden');
+          document.getElementById('stage-hint').classList.add('hidden');
+
+          const main = document.getElementById('studio-main');
+          main.className = 'w-full h-screen flex items-center justify-center p-2';
+          const stage = document.getElementById('widget-stage-wrap');
+          stage.className = 'w-full h-full flex items-center justify-center';
+        }
+        const s = q.get('size');
+        if (s && ['small', 'medium', 'large'].includes(s)) widgetSize = s;
+        const m = q.get('mode');
+        if (m && ['goal', 'book', 'quote'].includes(m)) smallMode = m;
+        const t = q.get('theme');
+        if (t && ['light', 'dark', 'system'].includes(t)) widgetTheme = t;
+        const p = q.get('palette');
+        if (p && PALETTES.some(x => x.id === p)) widgetPaletteId = p;
+        const f = q.get('font');
+        if (f && ['Fraunces', 'Lora', 'Playfair Display', 'Inter'].includes(f)) widgetFont = f;
+      } catch (e) {}
+    }
+
+    function init() {
+      loadPrefs();
+      loadInitialData();
+      applyUrlParams();
+      renderAll();
+
+      // Sincroniza em tempo real quando o Diário está aberto em outra aba no mesmo endereço
+      window.addEventListener('storage', e => {
+        if ((e.key === STORAGE_KEY || LEGACY_KEYS.includes(e.key)) && e.newValue) {
+          try {
+            const norm = normalizeState(JSON.parse(e.newValue));
+            if (norm) {
+              diaryState = norm;
+              localStorageKeyFound = e.key;
+              dataSource = 'local';
+              renderAll();
+            }
+          } catch (err) {}
+        }
+      });
+
+      // Atualiza ao voltar para a aba (útil no Safari / celular)
+      const refreshIfLocal = () => {
+        const localNorm = findLocalDiaryState();
+        if (localNorm) {
+          diaryState = localNorm;
+          dataSource = 'local';
+          renderAll();
+        }
+      };
+      window.addEventListener('focus', refreshIfLocal);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshIfLocal();
+      });
+
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = () => { if (widgetTheme === 'system') applyThemeTokens(); };
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+        else if (mq.addListener) mq.addListener(onChange);
+      }
+
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeInstallModal();
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
