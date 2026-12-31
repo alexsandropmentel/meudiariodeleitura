@@ -154,6 +154,17 @@
       background-color: rgb(var(--color-accent) / 0.14);
       color: rgb(var(--color-accent));
     }
+    .nav-tab.is-active::before {
+      content: '';
+      position: absolute;
+      top: -0.52rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1.6rem;
+      height: 3px;
+      border-radius: 9999px;
+      background-color: rgb(var(--color-accent));
+    }
     .nav-tab.is-active .nav-label {
       max-width: 6.5rem;
       opacity: 1;
@@ -164,27 +175,16 @@
 
     .bottom-dock {
       position: relative;
-      background-color: rgb(var(--bg-paper) / 0.92);
-      border: 1px solid rgb(var(--border-line) / 0.9);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      box-shadow:
-        0 10px 26px -10px rgba(43, 34, 28, 0.2),
-        0 2px 6px -2px rgba(43, 34, 28, 0.06);
+      background-color: rgb(var(--bg-paper) / 0.76);
+      backdrop-filter: blur(18px) saturate(155%);
+      -webkit-backdrop-filter: blur(18px) saturate(155%);
+      border-top: 1px solid rgb(var(--border-line) / 0.8);
+      box-shadow: 0 -8px 26px -10px rgba(43, 34, 28, 0.14);
     }
     .dark .bottom-dock {
-      background-color: rgb(var(--bg-paper) / 0.9);
-      border: 1px solid rgb(var(--border-line) / 0.9);
-      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.6);
-    }
-
-    #bottom-nav {
-      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
-      will-change: transform, opacity;
-    }
-    #bottom-nav.is-hidden {
-      transform: translateY(calc(100% + 1.25rem));
-      opacity: 0;
+      background-color: rgb(var(--bg-paper) / 0.72);
+      border-top: 1px solid rgb(var(--border-line) / 0.85);
+      box-shadow: 0 -10px 30px -10px rgba(0, 0, 0, 0.62);
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -550,9 +550,9 @@
     </section>
   </main>
 
-  <!-- Navegação Inferior Flutuante (Pílula compacta com rótulo na aba ativa) -->
-  <nav id="bottom-nav" class="pointer-events-none fixed bottom-0 left-0 right-0 z-30 px-4 pb-[max(0.9rem,env(safe-area-inset-bottom))]">
-    <div class="bottom-dock pointer-events-auto mx-auto flex w-fit items-center justify-center gap-1 rounded-full p-1.5">
+  <!-- Navegação Inferior Fixa e Preenchida -->
+  <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-30">
+    <div class="bottom-dock flex w-full items-center justify-evenly px-3 pt-2 pb-[max(0.7rem,env(safe-area-inset-bottom))]">
       <button type="button" data-tab="shelf" aria-label="Estante" title="Estante" class="nav-tab is-active">
         <i data-lucide="library" class="h-[18px] w-[18px] shrink-0"></i>
         <span class="nav-label">Estante</span>
@@ -937,6 +937,16 @@
         <p id="story-cors-hint" class="hidden rounded-xl bg-amber-500/15 border border-amber-500/25 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
           Alguma capa externa bloqueou a exportação da imagem (CORS). O Story foi gerado com o card tipográfico seguro.
         </p>
+        <div id="story-blur-control" class="hidden rounded-2xl border border-line bg-cream/65 px-3.5 py-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-semibold">
+            <span class="inline-flex items-center gap-1.5 text-ink">
+              <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5 text-accent"></i>
+              <span>Intensidade do desfoque</span>
+            </span>
+            <span id="story-blur-value" class="font-bold text-accent">34px</span>
+          </div>
+          <input id="story-blur-range" type="range" min="0" max="80" step="2" value="34" class="w-full accent-orange-700 cursor-pointer" />
+        </div>
       </div>
       <div class="flex items-center gap-2 border-t border-line px-4 py-3 shrink-0 bg-paper">
         <button id="btn-download-story" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-cream py-2.5 text-xs font-semibold hover:border-accent">
@@ -1286,7 +1296,7 @@
     let suggestOnlineQuery = '';
     let suggestOnlineResults = [];
     let suggestOnlineLoading = false;
-    let storyState = { mode: 'book', bookId: '', quoteIdx: 0, bg: 'paper', year: new Date().getFullYear(), tainted: false };
+    let storyState = { mode: 'book', bookId: '', quoteIdx: 0, bg: 'paper', blurAmount: 34, year: new Date().getFullYear(), tainted: false };
     let toastTimer = null;
     let undoCallback = null;
     let confirmCallback = null;
@@ -2429,28 +2439,48 @@
 
       if (bgMode === 'blur') {
         if (mainImg) {
+          // Película de desfoque ajustável manualmente em alta resolução
+          const blurPx = Math.max(0, Math.min(80, Number(storyState.blurAmount) || 0));
           ctx.save();
-          ctx.filter = 'blur(42px)';
-          drawCoverCropped(ctx, mainImg, -80, -80, W + 160, H + 160);
+          ctx.filter = blurPx > 0 ? `blur(${blurPx}px) saturate(1.18) brightness(0.95)` : 'saturate(1.06) brightness(0.96)';
+          const pad = blurPx > 0 ? blurPx * 2.2 : 0;
+          drawCoverCropped(ctx, mainImg, -pad, -pad, W + pad * 2, H + pad * 2);
           ctx.restore();
-          ctx.fillStyle = 'rgba(20,16,13,0.52)';
+
+          const veil = ctx.createLinearGradient(0, 0, W, H);
+          veil.addColorStop(0, 'rgba(20, 16, 14, 0.34)');
+          veil.addColorStop(0.5, 'rgba(20, 16, 14, 0.24)');
+          veil.addColorStop(1, 'rgba(14, 11, 9, 0.44)');
+          ctx.fillStyle = veil;
           ctx.fillRect(0, 0, W, H);
         } else {
-          const g = ctx.createLinearGradient(0, 0, W, H);
-          g.addColorStop(0, accent); g.addColorStop(0.6, '#3B2C24'); g.addColorStop(1, '#1A1412');
-          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#181311';
+          ctx.fillRect(0, 0, W, H);
         }
       }
 
-      ctx.save();
       const cardX = 88, cardY = 200, cardW = W - 176, cardH = H - 400;
-      roundRectPath(ctx, cardX, cardY, cardW, cardH, 56);
-      ctx.fillStyle = isDarkBg ? 'rgba(24, 19, 16, 0.56)' : 'rgba(255, 252, 247, 0.92)';
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = isDarkBg ? 'rgba(255,255,255,0.18)' : 'rgba(43,34,28,0.1)';
-      ctx.stroke();
-      ctx.restore();
+      if (bgMode === 'blur') {
+        // Película preta contínua ocupando 100% da tela do Story
+        ctx.fillStyle = 'rgba(12, 10, 9, 0.48)';
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.save();
+        roundRectPath(ctx, cardX, cardY, cardW, cardH, 56);
+        ctx.fillStyle = isDarkBg ? 'rgba(20, 16, 14, 0.62)' : 'rgba(255, 252, 247, 0.86)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isDarkBg ? 'rgba(255,255,255,0.2)' : 'rgba(43,34,28,0.1)';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      if (bgMode === 'blur') {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 4;
+      }
 
       ctx.textAlign = 'center';
       ctx.fillStyle = isDarkBg ? '#F3D7BC' : accent;
@@ -2628,6 +2658,7 @@
       ctx.font = '600 28px Inter, sans-serif';
       const footer = state.profile.handle ? `${state.profile.handle}  ·  Meu Diário de Leitura` : 'Meu Diário de Leitura';
       ctx.fillText(footer, W / 2, cardY + cardH - 58);
+      ctx.restore();
     }
 
     function openStoryModal(mode = 'book', bookId = '', quoteIdx = 0) {
@@ -2658,6 +2689,14 @@
       const showBook = storyState.mode === 'book' || storyState.mode === 'quote';
       document.getElementById('story-book-row').classList.toggle('hidden', !showBook);
       document.getElementById('story-year-row').classList.toggle('hidden', storyState.mode !== 'wrapup');
+      const blurCtrl = document.getElementById('story-blur-control');
+      if (blurCtrl) {
+        blurCtrl.classList.toggle('hidden', storyState.bg !== 'blur');
+        const rangeEl = document.getElementById('story-blur-range');
+        const valEl = document.getElementById('story-blur-value');
+        if (rangeEl) rangeEl.value = String(storyState.blurAmount ?? 34);
+        if (valEl) valEl.textContent = `${storyState.blurAmount ?? 34}px`;
+      }
 
       const qSel = document.getElementById('story-quote-select');
       const book = state.books.find((b) => b.id === storyState.bookId);
@@ -2880,8 +2919,6 @@
       if (tab === 'shelf') renderShelf();
       if (tab === 'stats') renderStats();
       if (tab === 'profile') renderProfile();
-      const bNav = document.getElementById('bottom-nav');
-      if (bNav) bNav.classList.remove('is-hidden');
     }
 
     function initEvents() {
@@ -2923,28 +2960,6 @@
         applyTheme();
       };
 
-      // Oculta/exibe a barra inferior suavemente ao rolar
-      const bottomNav = document.getElementById('bottom-nav');
-      let lastScrollY = window.scrollY || 0;
-      let scrollTicking = false;
-      window.addEventListener('scroll', () => {
-        if (!bottomNav || scrollTicking) return;
-        scrollTicking = true;
-        window.requestAnimationFrame(() => {
-          const currentY = Math.max(0, window.scrollY || 0);
-          const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-          const delta = currentY - lastScrollY;
-          if (currentY <= 48 || currentY >= maxScroll - 32) {
-            bottomNav.classList.remove('is-hidden');
-          } else if (delta > 12 && currentY > 96) {
-            bottomNav.classList.add('is-hidden');
-          } else if (delta < -10) {
-            bottomNav.classList.remove('is-hidden');
-          }
-          lastScrollY = currentY;
-          scrollTicking = false;
-        });
-      }, { passive: true });
       document.getElementById('search-input').oninput = (e) => { searchQuery = e.target.value; renderShelf(); };
       document.querySelectorAll('#status-chips button').forEach((btn) => {
         btn.onclick = () => { statusFilter = btn.dataset.status; updateStatusChips(); renderShelf(); };
@@ -3473,6 +3488,12 @@
       document.getElementById('story-book-select').onchange = (e) => { storyState.bookId = e.target.value; storyState.quoteIdx = 0; syncStoryUI(); drawStoryCanvas(); };
       document.getElementById('story-quote-select').onchange = (e) => { storyState.quoteIdx = Number(e.target.value) || 0; drawStoryCanvas(); };
       document.getElementById('story-year-select').onchange = (e) => { storyState.year = Number(e.target.value); drawStoryCanvas(); };
+      document.getElementById('story-blur-range').oninput = (e) => {
+        storyState.blurAmount = Number(e.target.value) || 0;
+        const valEl = document.getElementById('story-blur-value');
+        if (valEl) valEl.textContent = `${storyState.blurAmount}px`;
+        drawStoryCanvas();
+      };
       document.getElementById('btn-download-story').onclick = downloadStory;
       document.getElementById('btn-share-story').onclick = shareStory;
 
