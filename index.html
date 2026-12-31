@@ -4222,51 +4222,6 @@ document.addEventListener('DOMContentLoaded', () => {
   applyBackground();
 });
 </script>
-<script>
-// música do perfil a partir de um link
-function musicEmbed(link) {
-  try {
-    const u = new URL(String(link).trim());
-    const host = u.hostname.replace(/^www\./, '');
-    const ok = (x) => /^[\w-]+$/.test(x || '');
-    if (host === 'open.spotify.com') {
-      const [type, id] = u.pathname.split('/').filter((x) => x && !x.startsWith('intl-'));
-      if (['track', 'album', 'playlist', 'artist', 'episode', 'show'].includes(type) && ok(id)) return [`https://open.spotify.com/embed/${type}/${id}`, type === 'track' || type === 'episode' ? 80 : 152];
-    }
-    if (['youtube.com', 'music.youtube.com', 'm.youtube.com', 'youtu.be'].includes(host)) {
-      const id = host === 'youtu.be' ? u.pathname.slice(1) : u.searchParams.get('v');
-      if (ok(id)) return [`https://www.youtube.com/embed/${id}?playsinline=1`, 190];
-      const list = u.searchParams.get('list');
-      if (ok(list)) return [`https://www.youtube.com/embed/videoseries?list=${list}`, 190];
-    }
-    if (host === 'music.apple.com') return [`https://embed.music.apple.com${u.pathname}${u.search}`, u.searchParams.has('i') ? 175 : 320];
-  } catch { /* link vazio ou inválido */ }
-  return null;
-}
-function renderMusic() {
-  const box = el('profile-music'), music = musicEmbed(state.profile.musicUrl);
-  box.classList.toggle('hidden', !music);
-  if (!music) { box.innerHTML = ''; return; }
-  if (box.querySelector('iframe')?.getAttribute('src') === music[0]) return;
-  box.innerHTML = `<iframe src="${esc(music[0])}" height="${music[1]}" title="Música do perfil" allow="encrypted-media; fullscreen" loading="lazy" style="width:100%;border:0;border-radius:16px"></iframe>`;
-}
-const profileBeforeMusic = renderProfile;
-renderProfile = () => { profileBeforeMusic(); renderMusic(); };
-
-document.addEventListener('DOMContentLoaded', () => {
-  el('profile-now-reading').closest('.card-surface').insertAdjacentHTML('afterend', '<div id="profile-music" class="hidden"></div>');
-  el('profile-bio-input').parentElement.insertAdjacentHTML('afterend', '<div><label class="block font-semibold text-[11px] mb-1" for="profile-music-input">Música do perfil</label><input id="profile-music-input" type="text" inputmode="url" placeholder="Cole um link do Spotify, YouTube ou Apple Music" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent"></div>');
-  const modalBefore = openModal;
-  openModal = (id) => { if (id === 'profile-modal') el('profile-music-input').value = state.profile.musicUrl || ''; modalBefore(id); };
-  el('profile-form').addEventListener('submit', () => {
-    const link = el('profile-music-input').value.trim();
-    state.profile.musicUrl = link;
-    saveState(); renderMusic();
-    if (link && !musicEmbed(link)) showToast('Não reconheci o link da música.');
-  });
-  renderMusic();
-});
-</script>
 <style>
 #status-chips, .shelf-tools { margin-top: .6rem !important; }
 #btn-new-book.fab { position: fixed; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 50%; font-size: 0; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
@@ -4288,46 +4243,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <script>
-// cartão próprio para uma música do Apple Music (cai no player original se a consulta falhar)
-const embedMusic = renderMusic;
-let shownSong = '';
-renderMusic = async () => {
-  const box = el('profile-music'), link = String(state.profile.musicUrl || '').trim();
-  let id = '', country = 'br';
-  try {
-    const u = new URL(link);
-    if (u.hostname === 'music.apple.com') {
-      id = u.searchParams.get('i') || (u.pathname.match(/\/song\/(?:[^/]+\/)?(\d+)/) || [])[1] || '';
-      country = u.pathname.split('/')[1] || 'br';
-    }
-  } catch { /* sem link */ }
-  if (!/^\d+$/.test(id)) { shownSong = ''; return embedMusic(); }
-  if (shownSong === link) return;
-  shownSong = link;
-  const song = (await getJSON(`https://itunes.apple.com/lookup?id=${id}&country=${encodeURIComponent(country)}`))?.results?.[0];
-  if (shownSong !== link) return;
-  if (!song?.previewUrl) return embedMusic();
-  const art = safeUrl((song.artworkUrl100 || '').replace('100x100', '600x600'));
-  box.classList.remove('hidden');
-  box.innerHTML = `<div class="relative overflow-hidden rounded-2xl p-3 flex items-center gap-3 text-white" style="background:#222">
-    <img src="${esc(art)}" alt="" class="absolute inset-0 h-full w-full object-cover blur-2xl scale-150 opacity-60">
-    <img src="${esc(art)}" alt="Capa de ${esc(song.trackName)}" class="relative h-20 w-20 rounded-2xl shadow-xl">
-    <div class="relative flex-1 min-w-0" style="text-shadow:0 1px 4px rgba(0,0,0,.7)">
-      <p class="text-[10px] font-semibold uppercase tracking-wider">Minha trilha</p>
-      <p class="font-display text-base font-bold truncate">${esc(song.trackName)}</p>
-      <p class="text-xs truncate">${esc(song.artistName)}</p>
-      <a href="${esc(safeUrl(link))}" target="_blank" rel="noopener" class="text-[10px] underline">Ouvir completa no Apple Music</a>
-      <div class="mt-1.5 h-1 rounded-full" style="background:rgba(255,255,255,.3)"><div id="song-bar" class="h-1 rounded-full bg-white" style="width:0"></div></div>
-    </div>
-    <button id="song-play" type="button" aria-label="Tocar trecho" class="relative h-12 w-12 shrink-0 rounded-full bg-white text-lg" style="color:#222">▶</button>
-    <audio id="song-audio" src="${esc(safeUrl(song.previewUrl))}" preload="none"></audio></div>`;
-  const audio = el('song-audio'), play = el('song-play');
-  play.onclick = () => (audio.paused ? audio.play() : audio.pause());
-  audio.onplay = () => { play.textContent = '❚❚'; };
-  audio.onpause = () => { play.textContent = '▶'; };
-  audio.ontimeupdate = () => { el('song-bar').style.width = `${(audio.currentTime / (audio.duration || 30)) * 100}%`; };
-};
-
 // sugestões: autores e gêneros preferidos, rodízio e "não tenho interesse"
 let sugPool = [], sugOffset = 0;
 const sugPage = () => [...sugPool, ...sugPool].slice(sugOffset, sugOffset + Math.min(8, sugPool.length));
@@ -4372,60 +4287,56 @@ document.addEventListener('DOMContentLoaded', () => {
     sugOffset = 0; forYou = sugPage();
     saveState(); renderSuggestions();
   });
-  renderMusic();
 });
 </script>
+<style>
+#profile-now-reading { display: none !important; }
+</style>
 <script>
-// trocar a música do perfil sem sair do app
-const cardMusic = renderMusic;
-renderMusic = () => (state.profile.musicFull ? (shownSong = '', embedMusic()) : cardMusic());
-function setMusic(changes) {
-  Object.assign(state.profile, changes);
-  saveState();
-  shownSong = '';
-  el('profile-music').innerHTML = '';
-  renderMusic();
+// barra do iPhone e bordas na mesma cor do fundo
+function syncEdges() {
+  const color = getComputedStyle(document.body).backgroundColor;
+  if (!color || color === 'rgba(0, 0, 0, 0)') return;
+  document.documentElement.style.backgroundColor = color;
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.removeAttribute('media'); m.content = color; });
+  document.querySelector('header').style.backgroundColor = color;
 }
-document.addEventListener('DOMContentLoaded', () => {
-  const btn = 'rounded-full border border-line bg-paper px-3 py-1.5 font-semibold';
-  el('profile-music').insertAdjacentHTML('afterend', `<div class="space-y-2 text-xs">
-    <div class="flex gap-2"><button id="btn-pick-music" type="button" class="${btn}">🎵 Trocar música</button><button id="btn-music-mode" type="button" class="${btn}"></button></div>
-    <div id="music-panel" class="hidden card-surface rounded-2xl p-3 space-y-2">
-      <div class="flex gap-2"><input id="music-q" type="search" placeholder="Música ou artista" class="flex-1 min-w-0 rounded-xl border border-line bg-cream px-3 py-2 text-base"><button id="music-go" type="button" class="rounded-full bg-accent px-3 font-semibold text-white">Buscar</button></div>
-      <div id="music-results" class="space-y-1"></div></div></div>`);
-  const mode = el('btn-music-mode');
-  const label = () => { mode.textContent = state.profile.musicFull ? 'Usar cartão do app' : 'Usar player da Apple'; };
-  label();
-  mode.onclick = () => { setMusic({ musicFull: !state.profile.musicFull }); label(); };
-  el('btn-pick-music').onclick = () => el('music-panel').classList.toggle('hidden');
-  const search = async () => {
-    const q = el('music-q').value.trim(), out = el('music-results');
-    if (!q) return;
-    out.textContent = 'Buscando...';
-    const data = await getJSON(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&country=br&limit=8`);
-    const songs = (data?.results || []).filter((x) => x.trackViewUrl);
-    if (!songs.length) { out.textContent = data ? 'Nada encontrado.' : 'Não consegui buscar agora.'; return; }
-    out.innerHTML = songs.map((x, i) => `<button type="button" data-song="${i}" class="flex w-full items-center gap-2 rounded-xl p-1.5 text-left"><img src="${esc(safeUrl(x.artworkUrl60))}" alt="" class="h-10 w-10 rounded-lg"><span class="min-w-0"><b class="block truncate">${esc(x.trackName)}</b><span class="block truncate text-muted">${esc(x.artistName)}</span></span></button>`).join('');
-    out.querySelectorAll('[data-song]').forEach((b) => {
-      b.onclick = () => {
-        setMusic({ musicUrl: songs[b.dataset.song].trackViewUrl });
-        el('music-panel').classList.add('hidden');
-        showToast('Música do perfil atualizada.');
-      };
-    });
-  };
-  el('music-go').onclick = search;
-  el('music-q').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } };
-});
-</script>
-<script>
-// player no lugar do "Lendo atualmente", que passa para baixo do cartão do perfil
-document.addEventListener('DOMContentLoaded', () => {
-  const reading = el('profile-now-reading'), card = reading.closest('.card-surface');
-  const music = el('profile-music'), controls = el('btn-pick-music').parentElement.parentElement;
-  reading.before(music, controls);
-  card.after(reading);
-});
+const bgBeforeSync = applyBackground;
+applyBackground = () => { bgBeforeSync(); syncEdges(); };
+
+// mapa de leitura em calendário mensal
+let mapMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+function drawMap() {
+  const y = mapMonth.getFullYear(), m = mapMonth.getMonth(), today = todayISO();
+  const read = new Set(getAllCheckedDates());
+  const done = {};
+  state.books.forEach((b) => { if (b.status === 'lido' && b.finishDate) done[b.finishDate.slice(0, 10)] = b; });
+  const total = new Date(y, m + 1, 0).getDate();
+  let cells = '<span></span>'.repeat(new Date(y, m, 1).getDay()), count = 0;
+  for (let d = 1; d <= total; d++) {
+    const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const on = read.has(key), book = done[key];
+    if (on) count++;
+    cells += `<button type="button" data-toggle-day="${key}" ${key > today ? 'disabled' : ''} aria-label="${d}${on ? ', leitura marcada' : ''}${book ? `, terminou ${esc(book.title)}` : ''}" class="relative aspect-square overflow-hidden rounded-xl text-xs font-semibold ${on ? 'bg-accent text-white' : 'bg-cream'} ${key === today ? 'ring-2 ring-accent ring-offset-1' : ''} ${key > today ? 'opacity-30' : ''}">${book?.coverUrl ? `<img src="${esc(book.coverUrl)}" alt="" referrerpolicy="no-referrer" class="absolute inset-0 h-full w-full object-cover">` : book ? '📖' : d}</button>`;
+  }
+  const hm = el('annual-heatmap');
+  hm.className = 'block';
+  const title = mapMonth.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const nav = 'h-9 w-9 rounded-full border border-line text-base';
+  hm.innerHTML = `<div class="flex items-center justify-between mb-2"><button type="button" id="map-prev" aria-label="Mês anterior" class="${nav}">‹</button><b class="text-sm first-letter:uppercase">${title}</b><button type="button" id="map-next" aria-label="Próximo mês" class="${nav}">›</button></div>
+    <div class="grid grid-cols-7 gap-1.5 text-center">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x) => `<span class="text-[10px] text-muted">${x}</span>`).join('')}${cells}</div>`;
+  el('heatmap-summary').textContent = `${count} ${count === 1 ? 'dia' : 'dias'} de leitura no mês · toque para marcar`;
+  el('map-prev').onclick = () => { mapMonth = new Date(y, m - 1, 1); drawMap(); };
+  el('map-next').onclick = () => { mapMonth = new Date(y, m + 1, 1); drawMap(); };
+  const legend = el('annual-heatmap-scroll').nextElementSibling;
+  if (legend) legend.classList.add('hidden');
+}
+const statsBeforeMap = renderStats;
+renderStats = () => { statsBeforeMap(); drawMap(); };
+
+document.addEventListener('DOMContentLoaded', () => applyBackground());
 </script>
 </body>
 </html>
