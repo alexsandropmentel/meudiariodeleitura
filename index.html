@@ -120,24 +120,70 @@
     }
 
     .tab-fade-in {
-      animation: tabFade 0.22s ease-out;
+      animation: tabFade 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: opacity, transform;
     }
     @keyframes tabFade {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; transform: translateY(10px) scale(0.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tab-fade-in {
+        animation: none;
+        will-change: auto;
+      }
     }
 
     .nav-tab {
       position: relative;
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0;
-      height: 2.6rem;
-      padding: 0 0.85rem;
-      border-radius: 9999px;
+      gap: 0.22rem;
+      min-width: 4.5rem;
+      height: 3.1rem;
+      padding: 0.2rem 0.75rem;
+      border-radius: 0.9rem;
       color: rgb(var(--text-muted));
-      transition: background-color 0.28s ease, color 0.24s ease, padding 0.3s cubic-bezier(0.22, 1, 0.36, 1), gap 0.28s ease, transform 0.18s ease;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s ease;
+    }
+    .nav-tab .nav-label {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .nav-tab.is-active {
+      background-color: rgb(var(--color-accent) / 0.12);
+      color: rgb(var(--color-accent));
+    }
+    .nav-tab.is-active::before {
+      content: '';
+      position: absolute;
+      top: -0.52rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1.75rem;
+      height: 3px;
+      border-radius: 9999px;
+      background-color: rgb(var(--color-accent));
+    }
+    .nav-tab:active {
+      transform: scale(0.95);
+    }
+
+    .bottom-dock {
+      position: relative;
+      background-color: rgb(var(--bg-paper));
+      border-top: 1px solid rgb(var(--border-line));
+      box-shadow: 0 -6px 20px -10px rgba(43, 34, 28, 0.14);
+    }
+    .dark .bottom-dock {
+      background-color: rgb(var(--bg-paper));
+      border-top: 1px solid rgb(var(--border-line));
+      box-shadow: 0 -8px 24px -10px rgba(0, 0, 0, 0.65);
     }
     .nav-tab .nav-label {
       max-width: 0;
@@ -175,6 +221,7 @@
 
     .bottom-dock {
       position: relative;
+      touch-action: pan-y;
       background-color: rgb(var(--bg-paper) / 0.76);
       backdrop-filter: blur(18px) saturate(155%);
       -webkit-backdrop-filter: blur(18px) saturate(155%);
@@ -552,7 +599,7 @@
 
   <!-- Navegação Inferior Fixa e Preenchida -->
   <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-30">
-    <div class="bottom-dock flex w-full items-center justify-evenly px-3 pt-2 pb-[max(0.7rem,env(safe-area-inset-bottom))]">
+    <div class="bottom-dock flex w-full items-center justify-evenly px-3 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
       <button type="button" data-tab="shelf" aria-label="Estante" title="Estante" class="nav-tab is-active">
         <i data-lucide="library" class="h-[18px] w-[18px] shrink-0"></i>
         <span class="nav-label">Estante</span>
@@ -1300,7 +1347,6 @@
     let toastTimer = null;
     let undoCallback = null;
     let confirmCallback = null;
-
     function uid() {
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
@@ -2907,94 +2953,47 @@
 
     // --- NAVEGAÇÃO E EVENTOS ---
     function switchTab(tab) {
+      if (tab === currentTab) return;
+      const prevSec = document.getElementById(`tab-${currentTab}`);
+      const nextSec = document.getElementById(`tab-${tab}`);
       currentTab = tab;
-      ['shelf', 'stats', 'profile'].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-      });
+
       document.querySelectorAll('.nav-tab').forEach((btn) => {
         const on = btn.dataset.tab === tab;
         btn.classList.toggle('is-active', on);
         btn.classList.toggle('text-muted', !on);
       });
-      if (tab === 'shelf') renderShelf();
-      if (tab === 'stats') renderStats();
-      if (tab === 'profile') renderProfile();
+
+      const showNext = () => {
+        ['shelf', 'stats', 'profile'].forEach((t) => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        if (tab === 'shelf') renderShelf();
+        if (tab === 'stats') renderStats();
+        if (tab === 'profile') renderProfile();
+
+        nextSec.classList.remove('tab-fade-in');
+        void nextSec.offsetWidth;
+        nextSec.classList.add('tab-fade-in');
+      };
+
+      if (prevSec && !prevSec.classList.contains('hidden') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        prevSec.style.transition = 'opacity 0.16s ease, transform 0.16s ease';
+        prevSec.style.opacity = '0';
+        prevSec.style.transform = 'translateY(6px)';
+        setTimeout(() => {
+          prevSec.style.transition = '';
+          prevSec.style.opacity = '';
+          prevSec.style.transform = '';
+          showNext();
+        }, 150);
+      } else {
+        showNext();
+      }
     }
 
     function initEvents() {
       document.querySelectorAll('.nav-tab').forEach((btn) => { btn.onclick = () => switchTab(btn.dataset.tab); });
-
-      // Fecha qualquer modal pelo botão [data-close], tocando fora ou com Esc
-      document.addEventListener('click', (e) => {
-        const closeBtn = e.target.closest('[data-close]');
-        if (closeBtn) {
-          closeModal(closeBtn.dataset.close);
-          return;
-        }
-        if (e.target.classList && e.target.classList.contains('modal-backdrop')) {
-          e.target.classList.add('hidden');
-        }
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => m.classList.add('hidden'));
-        }
-      });
-      document.getElementById('btn-confirm-cancel').onclick = () => { confirmCallback = null; closeModal('confirm-modal'); };
-      document.getElementById('btn-confirm-ok').onclick = () => {
-        const fn = confirmCallback;
-        confirmCallback = null;
-        closeModal('confirm-modal');
-        if (typeof fn === 'function') fn();
-      };
-      document.getElementById('toast-undo').onclick = () => {
-        if (typeof undoCallback === 'function') {
-          const fn = undoCallback;
-          undoCallback = null;
-          fn();
-        }
-      };
-      document.getElementById('btn-theme-toggle').onclick = () => {
-        state.profile.darkMode = !state.profile.darkMode;
-        saveState();
-        applyTheme();
-      };
-
-      document.getElementById('search-input').oninput = (e) => { searchQuery = e.target.value; renderShelf(); };
-      document.querySelectorAll('#status-chips button').forEach((btn) => {
-        btn.onclick = () => { statusFilter = btn.dataset.status; updateStatusChips(); renderShelf(); };
-      });
-      document.getElementById('btn-toggle-filters').onclick = () => {
-        document.getElementById('advanced-filters-panel').classList.toggle('hidden');
-      };
-      document.getElementById('sort-books').onchange = (e) => { state.prefs.sort = e.target.value; saveState(); renderShelf(); };
-      document.getElementById('filter-genre').onchange = (e) => { advFilters.genre = e.target.value; renderShelf(); };
-      document.getElementById('filter-year').onchange = (e) => { advFilters.year = e.target.value; renderShelf(); };
-      document.getElementById('filter-mood').onchange = (e) => { advFilters.mood = e.target.value; renderShelf(); };
-      document.getElementById('filter-reaction').onchange = (e) => { advFilters.reaction = e.target.value; renderShelf(); };
-      document.getElementById('btn-clear-filters').onclick = clearAllFilters;
-
-      document.getElementById('btn-view-toggle').onclick = () => {
-        state.prefs.shelfView = state.prefs.shelfView === 'grid' ? 'list' : 'grid';
-        saveState(); renderShelf();
-      };
-      document.getElementById('btn-new-book').onclick = () => openBookModal(null);
-
-      document.getElementById('btn-random-book').onclick = () => { openModal('random-book-modal'); pickRandomBook(); renderSuggestions(); };
-      document.getElementById('rnd-tab-pick').onclick = () => {
-        document.getElementById('rnd-panel-pick').classList.remove('hidden');
-        document.getElementById('rnd-panel-suggest').classList.add('hidden');
-        document.getElementById('rnd-tab-pick').className = 'rounded-full px-3.5 py-1 font-semibold bg-accent text-white';
-        document.getElementById('rnd-tab-suggest').className = 'rounded-full px-3.5 py-1 font-semibold text-muted';
-      };
-      document.getElementById('rnd-tab-suggest').onclick = () => {
-        document.getElementById('rnd-panel-pick').classList.add('hidden');
-        document.getElementById('rnd-panel-suggest').classList.remove('hidden');
-        document.getElementById('rnd-tab-suggest').className = 'rounded-full px-3.5 py-1 font-semibold bg-accent text-white';
-        document.getElementById('rnd-tab-pick').className = 'rounded-full px-3.5 py-1 font-semibold text-muted';
-        renderSuggestions();
-      };
-      document.getElementById('btn-rnd-again').onclick = pickRandomBook;
       document.getElementById('rnd-size-filter').onchange = pickRandomBook;
       document.getElementById('rnd-mood-filter').onchange = pickRandomBook;
       document.getElementById('btn-rnd-start').onclick = () => {
