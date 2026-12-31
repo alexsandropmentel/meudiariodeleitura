@@ -739,6 +739,8 @@
               </div>
             </div>
 
+            <p id="book-kindle-pages" class="hidden text-[11px] font-semibold text-accent"></p>
+
             <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
               <div id="book-progress-quick-btns" class="flex items-center gap-1.5">
                 <button type="button" data-bm-add="5" class="rounded-full border border-line bg-cream px-2.5 py-1 text-[10px] font-semibold hover:border-accent transition">+5p</button>
@@ -1584,6 +1586,11 @@
       refreshIcons(tBtn || document);
     }
 
+    // páginas equivalentes à porcentagem do Kindle
+    function kindlePages(pct, total) {
+      return total > 0 ? Math.round((Math.max(0, Math.min(100, Number(pct) || 0)) / 100) * total) : 0;
+    }
+
     function getProgressPercent(b) {
       if (b.status === 'lido') return 100;
       if (b.progressMode === 'percent') return Math.max(0, Math.min(100, Math.round(Number(b.progress) || 0)));
@@ -1694,7 +1701,7 @@
       document.getElementById('currently-reading-count').textContent = `${reading.length} ${reading.length === 1 ? 'livro' : 'livros'}`;
       list.innerHTML = reading.map((b) => {
         const pct = getProgressPercent(b);
-        const progTxt = b.progressMode === 'percent' ? `${pct}% Kindle` : (b.pages ? `${b.progress} de ${b.pages} págs.` : `pág. ${b.progress}`);
+        const progTxt = b.progressMode === 'percent' ? (b.pages ? `≈ ${kindlePages(pct, b.pages)} de ${b.pages} págs.` : `${pct}% Kindle`) : (b.pages ? `${b.progress} de ${b.pages} págs.` : `pág. ${b.progress}`);
         return `
           <div class="relative overflow-hidden card-surface rounded-2xl p-3 flex gap-3 border-accent/25 shadow-[0_6px_18px_-10px_rgba(40,24,18,0.22)] hover:border-accent/50 transition-all">
             ${b.coverUrl ? `<img src="${esc(b.coverUrl)}" alt="" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.22] blur-2xl scale-125" />` : `<div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-accent/15 via-transparent to-mustard/15"></div>`}
@@ -2097,7 +2104,7 @@
             <p class="font-display text-base font-bold leading-snug line-clamp-2">${esc(current.title)}</p>
             <div class="flex items-center gap-2">
               <div class="h-1.5 flex-1 rounded-full bg-paper overflow-hidden"><div class="h-full rounded-full bg-accent" style="width:${pct}%"></div></div>
-              <span class="text-[10px] font-bold text-muted whitespace-nowrap">${current.progressMode === 'percent' ? '' : `pág. ${current.progress}${current.pages ? `/${current.pages}` : ''} · `}${pct}%</span>
+              <span class="text-[10px] font-bold text-muted whitespace-nowrap">${current.progressMode === 'percent' ? (current.pages ? `≈ pág. ${kindlePages(pct, current.pages)}/${current.pages} · ` : '') : `pág. ${current.progress}${current.pages ? `/${current.pages}` : ''} · `}${pct}%</span>
             </div>
             <button type="button" data-quick-edit="${esc(current.id)}" class="rounded-full border border-line bg-paper px-3 py-1.5 text-[10px] font-semibold hover:border-accent shrink-0">Atualizar</button>
           </div>
@@ -2357,7 +2364,7 @@
       if (mode === 'percent') {
         curInput.max = '100';
         lbl.textContent = 'Progresso Kindle (%)';
-        pagesWrap.classList.add('opacity-60');
+        pagesWrap.classList.remove('opacity-60');
         quickBox.innerHTML = [5, 10, 15].map((n) => `<button type="button" data-bm-add="${n}" class="rounded-full border border-line bg-cream px-2.5 py-1 text-[10px] font-semibold hover:border-accent transition">+${n}%</button>`).join('');
       } else {
         curInput.removeAttribute('max');
@@ -2370,6 +2377,9 @@
         ? Math.max(0, Math.min(100, Math.round(cur)))
         : (total > 0 ? Math.max(0, Math.min(100, Math.round((cur / total) * 100))) : 0);
       document.getElementById('book-progress-live-pct').textContent = `${pct}%`;
+      const eq = document.getElementById('book-kindle-pages');
+      eq.classList.toggle('hidden', mode !== 'percent');
+      eq.textContent = total > 0 ? `≈ ${kindlePages(cur, total)} de ${total} páginas lidas` : 'Preencha o total de páginas para calcular as páginas lidas.';
       document.getElementById('book-progress-live-bar').style.width = `${pct}%`;
     }
 
@@ -2415,6 +2425,7 @@
       if (!b) return;
       quickProgressBookId = id;
       document.getElementById('qp-title').textContent = b.title;
+      document.getElementById('qp-current').previousElementSibling.textContent = b.progressMode === 'percent' ? 'Atual (% Kindle)' : 'Página atual';
       document.getElementById('qp-current').value = b.progress || 0;
       document.getElementById('qp-total').value = b.pages || 0;
       openModal('quick-progress-modal');
@@ -2465,6 +2476,27 @@
         else Object.keys(item).forEach((f) => { if (!old[f]) old[f] = item[f]; });
       });
       return [...map.values()].sort((a, b) => Boolean(b.coverUrl) - Boolean(a.coverUrl)).slice(0, 15);
+    }
+
+    async function findPages(title, author, isbn) {
+      const main = (t) => normText(String(t).split(/[:(]/)[0]);
+      const names = normText(author).split(/\s+/).filter((n) => n.length > 2);
+      const results = await searchBooksOnline(isbn || `${title} ${author}`.trim());
+      const hit = results.find((x) => x.pages > 0 && main(x.title) === main(title) && (!names.length || names.some((n) => normText(x.author).includes(n))));
+      return hit ? hit.pages : 0;
+    }
+
+    // preenche só livros sem total; cada livro é procurado uma vez no início
+    async function autoFillPages(books) {
+      let found = 0;
+      for (const { id } of books) {
+        const b = state.books.find((x) => x.id === id);
+        if (!b || b.pages) continue;
+        const pages = await findPages(b.title, b.author, b.isbn);
+        const now = state.books.find((x) => x.id === id);
+        if (pages && now && !now.pages) { now.pages = pages; found++; saveState(); }
+      }
+      if (found) renderCurrent();
     }
 
     async function fetchSuggestionCover(s) {
@@ -3377,6 +3409,8 @@
               updateCoverPreview(it.coverUrl);
             }
             box.classList.add('hidden');
+            updateBookProgressUI();
+            if (!it.pages) document.getElementById('book-title').onchange();
             showToast('Dados preenchidos!');
           };
         });
@@ -3394,6 +3428,19 @@
           document.getElementById('book-status').value = 'lido';
         }
       };
+
+      ['book-title', 'book-author'].forEach((field) => {
+        document.getElementById(field).onchange = async () => {
+          const val = (i) => document.getElementById(i).value.trim();
+          const title = val('book-title'), author = val('book-author');
+          if (!title || Number(val('book-pages'))) return;
+          const pages = await findPages(title, author, val('book-isbn'));
+          if (pages && val('book-title') === title && !Number(val('book-pages'))) {
+            document.getElementById('book-pages').value = pages;
+            updateBookProgressUI();
+          }
+        };
+      });
 
       document.getElementById('book-form').onsubmit = (e) => {
         e.preventDefault();
@@ -3431,6 +3478,7 @@
           state.checkIns[todayISO()] = true;
         }
         saveState(); closeModal('book-modal');
+        autoFillPages([bookData]);
         if (currentTab === 'shelf') renderShelf();
         else if (currentTab === 'stats') renderStats();
         else renderProfile();
@@ -3456,6 +3504,7 @@
         if (!b) return;
         b.progress = Number(document.getElementById('qp-current').value) || 0;
         b.pages = Number(document.getElementById('qp-total').value) || 0;
+        if (b.progressMode === 'percent') b.progress = Math.min(100, b.progress);
         b.updatedAt = Date.now();
         state.checkIns[todayISO()] = true;
         saveState(); closeModal('quick-progress-modal');
@@ -3810,6 +3859,11 @@
         if (!state.prefs.serifApplied) { state.profile.font = 'Fraunces'; state.prefs.serifApplied = true; saveState(); }
         applyTheme();
         initEvents();
+        const tried = new Set(state.prefs.pagesTried || []);
+        const pending = state.books.filter((b) => !b.pages && !tried.has(b.id));
+        if (pending.length && navigator.onLine) {
+          autoFillPages(pending).then(() => { state.prefs.pagesTried = [...tried, ...pending.map((b) => b.id)]; saveState(); });
+        }
         const header = document.querySelector('header');
         window.addEventListener('scroll', () => {
           const y = window.scrollY;
