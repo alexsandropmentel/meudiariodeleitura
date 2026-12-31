@@ -927,7 +927,8 @@
             <button id="btn-suggest-online" type="button" class="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 shrink-0">Buscar</button>
           </div>
           <div id="suggest-genre-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-[11px]">
-            <button type="button" data-sg="todos" class="rounded-full px-3 py-1 font-semibold whitespace-nowrap bg-accent text-white">Todos</button>
+            <button type="button" data-sg="paravoce" class="rounded-full px-3 py-1 font-semibold whitespace-nowrap bg-accent text-white">Para você</button>
+            <button type="button" data-sg="todos" class="rounded-full px-3 py-1 font-semibold whitespace-nowrap bg-cream border border-line text-muted">Todos</button>
             <button type="button" data-sg="Leve" class="rounded-full px-3 py-1 font-semibold whitespace-nowrap bg-cream border border-line text-muted">Leve</button>
             <button type="button" data-sg="Intenso" class="rounded-full px-3 py-1 font-semibold whitespace-nowrap bg-cream border border-line text-muted">Intenso</button>
             <button type="button" data-sg="Misterioso" class="rounded-full px-3 py-1 font-semibold whitespace-nowrap bg-cream border border-line text-muted">Misterioso</button>
@@ -1326,6 +1327,16 @@
     ];
 
     const BOOK_SUGGESTIONS = [
+      { title: 'Dom Casmurro', author: 'Machado de Assis', pages: 256, genre: 'Clássico', mood: 'Melancólico', synopsis: 'Bentinho revisita a juventude e o ciúme que marcou sua vida com Capitu.' },
+      { title: 'A Hora da Estrela', author: 'Clarice Lispector', pages: 88, genre: 'Clássico', mood: 'Melancólico', synopsis: 'A vida de Macabéa, uma jovem nordestina no Rio, contada por um narrador inquieto.' },
+      { title: 'Capitães da Areia', author: 'Jorge Amado', pages: 280, genre: 'Literatura Brasileira', mood: 'Intenso', synopsis: 'Meninos de rua em Salvador formam uma família para sobreviver.' },
+      { title: 'E Não Sobrou Nenhum', author: 'Agatha Christie', pages: 400, genre: 'Mistério', mood: 'Misterioso', synopsis: 'Dez desconhecidos em uma ilha começam a morrer um a um.' },
+      { title: 'Garota Exemplar', author: 'Gillian Flynn', pages: 448, genre: 'Suspense', mood: 'Misterioso', synopsis: 'Uma mulher desaparece no aniversário de casamento e o marido vira suspeito.' },
+      { title: 'O Conto da Aia', author: 'Margaret Atwood', pages: 368, genre: 'Distopia', mood: 'Intenso', synopsis: 'Em um regime teocrático, uma mulher narra a vida sem direitos.' },
+      { title: 'O Pequeno Príncipe', author: 'Antoine de Saint-Exupéry', pages: 96, genre: 'Fábula', mood: 'Inspirador', synopsis: 'Um piloto no deserto conhece um menino vindo de outro planeta.' },
+      { title: 'Orgulho e Preconceito', author: 'Jane Austen', pages: 424, genre: 'Romance', mood: 'Leve', synopsis: 'Elizabeth Bennet e Mr. Darcy superam as primeiras impressões.' },
+      { title: 'O Guia do Mochileiro das Galáxias', author: 'Douglas Adams', pages: 208, genre: 'Ficção Científica', mood: 'Divertido', synopsis: 'Após a destruição da Terra, Arthur Dent viaja pelo universo.' },
+      { title: 'Auto da Compadecida', author: 'Ariano Suassuna', pages: 208, genre: 'Teatro', mood: 'Divertido', synopsis: 'As espertezas de João Grilo e Chicó no sertão.' },
       { title: 'A Biblioteca da Meia-Noite', author: 'Matt Haig', pages: 308, genre: 'Ficção Contemporânea', mood: 'Inspirador', synopsis: 'Entre a vida e a morte existe uma biblioteca com infinitos livros — cada um mostrando uma versão diferente da vida que você poderia ter vivido.' },
       { title: 'Tudo é Rio', author: 'Carla Madeira', pages: 210, genre: 'Romance Brasileiro', mood: 'Intenso', synopsis: 'Um drama visceral sobre amor, perda, perdão e as curvas inesperadas que a vida faz como um rio.' },
       { title: 'A Paciente Silenciosa', author: 'Alex Michaelides', pages: 364, genre: 'Suspense', mood: 'Misterioso', synopsis: 'Uma pintora famosa dispara cinco tiros no marido e nunca mais diz uma palavra. Um psicoterapeuta fica obcecado em descobrir o porquê.' },
@@ -1379,7 +1390,9 @@
     let formQuotes = [];
     let quickProgressBookId = null;
     let lastPickedBookId = null;
-    let suggestFilter = 'todos';
+    let suggestFilter = 'paravoce';
+    let forYou = null;
+    let forYouKey = '';
     let suggestOnlineQuery = '';
     let suggestOnlineResults = [];
     let suggestOnlineLoading = false;
@@ -3041,19 +3054,39 @@
         </div>`;
     }
 
+    // sugestões pelos autores dos livros que a pessoa mais gostou
+    async function loadForYou() {
+      const liked = state.books.filter((b) => b.author && (b.favorite || b.status === 'lido'))
+        .sort((a, b) => (b.favorite - a.favorite) || (b.rating - a.rating));
+      const seeds = [...new Map(liked.map((b) => [normText(b.author), b])).values()].slice(0, 4);
+      const key = seeds.map((b) => b.author).join('|');
+      if (forYou && key === forYouKey) return;
+      forYouKey = key; forYou = null;
+      const groups = await Promise.all(seeds.map(async (seed) => {
+        const name = normText(seed.author.split(',')[0]);
+        return (await searchBooksOnline(seed.author.split(',')[0]))
+          .filter((x) => normText(x.author).includes(name) && !/box|kit|resumo|colecao/.test(normText(x.title)))
+          .slice(0, 3).map((x) => ({ ...x, reason: `Porque você leu ${seed.title}` }));
+      }));
+      if (key === forYouKey) forYou = groups.flat();
+    }
+
     function renderSuggestions() {
       const list = document.getElementById('suggest-list');
-      const existing = new Set(state.books.map((b) => normText(b.title)));
-      if (suggestOnlineLoading) {
+      const mainTitle = (t) => normText(String(t).split(/[:(]/)[0]);
+      const existing = new Set(state.books.map((b) => mainTitle(b.title)));
+      const personal = !suggestOnlineQuery && suggestFilter === 'paravoce';
+      if (personal) loadForYouAndRender();
+      if (suggestOnlineLoading || (personal && !forYou)) {
         list.innerHTML = `<div class="rounded-2xl border border-line bg-cream/60 p-6 text-center text-xs text-muted">Buscando sugestões online...</div>`;
         return;
       }
       const pool = suggestOnlineQuery
         ? suggestOnlineResults
-        : BOOK_SUGGESTIONS.filter((s) => suggestFilter === 'todos' || s.mood === suggestFilter);
-      const items = pool.filter((s) => !existing.has(normText(s.title)));
+        : personal ? forYou : BOOK_SUGGESTIONS.filter((s) => suggestFilter === 'todos' || s.mood === suggestFilter);
+      const items = pool.filter((s) => !existing.has(mainTitle(s.title)));
       if (!items.length) {
-        list.innerHTML = `<div class="rounded-2xl border border-dashed border-line bg-cream/60 p-5 text-center text-xs text-muted">${suggestOnlineQuery ? 'Nenhum livro novo encontrado.' : 'Você já adicionou todas essas sugestões!'}</div>`;
+        list.innerHTML = `<div class="rounded-2xl border border-dashed border-line bg-cream/60 p-5 text-center text-xs text-muted">${suggestOnlineQuery ? 'Nenhum livro novo encontrado.' : personal ? 'Favorite ou conclua livros com autor preenchido para receber sugestões.' : 'Você já adicionou todas essas sugestões!'}</div>`;
         return;
       }
       list.innerHTML = items.map((s) => {
@@ -3068,6 +3101,7 @@
             <div class="flex-1 min-w-0">
               <p class="font-display text-sm font-bold truncate">${esc(s.title)}</p>
               <p class="text-[11px] text-muted truncate">${esc(s.author || 'Autor desconhecido')}${s.pages ? ` · ${s.pages} págs.` : ''}</p>
+              ${s.reason ? `<p class="text-[10px] font-semibold text-accent line-clamp-2">${esc(s.reason)}</p>` : ''}
             </div>
             <button type="button" data-add-sug="${esc(key)}" class="rounded-full bg-accent px-3 py-1.5 text-[10px] font-semibold text-white shrink-0">+ Quero ler</button>
           </div>`;
@@ -3127,6 +3161,12 @@
           openModal('suggestion-detail-modal');
         };
       });
+    }
+
+    async function loadForYouAndRender() {
+      const before = forYou;
+      await loadForYou();
+      if (forYou && forYou !== before) renderSuggestions();
     }
 
     // --- NAVEGAÇÃO E EVENTOS ---
