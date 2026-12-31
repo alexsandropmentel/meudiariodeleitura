@@ -2871,6 +2871,12 @@
         }
       } else if (storyState.mode === 'quote' && book) {
         const q = (book.quotes || [])[storyState.quoteIdx] || (book.quotes || [])[0] || { text: 'Adicione uma citação a este livro para compartilhar aqui.', page: '' };
+        paintQuoteStory(ctx, W, H, book, q, mainImg, fontDisplay, accent);
+        if (drawId !== storyDrawId) return;
+        const view = document.getElementById('story-canvas');
+        view.width = W; view.height = H;
+        view.getContext('2d').drawImage(canvas, 0, 0);
+        return;
         ctx.fillStyle = isDarkBg ? 'rgba(243,215,188,0.35)' : 'rgba(184,92,56,0.25)';
         ctx.font = `700 180px ${fontDisplay}`;
         ctx.fillText('“', W / 2, cardY + 340);
@@ -4628,6 +4634,81 @@ function paintBookStory(ctx, W, H, book, img, font, accent) {
   ctx.font = `italic 500 34px ${font}`;
   review.forEach((line) => { ctx.fillText(line, mid, y + 36); y += 48; });
   ctx.fillStyle = soft; ctx.font = '600 26px Inter, sans-serif';
+  ctx.fillText(state.profile.handle || 'Meu Diário de Leitura', mid, H - 90);
+}
+</script>
+<script>
+// Story de citação: fundo cheio e a frase numa "página" clara, sempre legível
+function paintQuoteStory(ctx, W, H, book, quote, img, font, accent) {
+  const mode = storyState.bg, mid = W / 2;
+  const hue = [...String(book.title)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) % 360, 7);
+  const fills = { paper: ['#EFE6D6', '#DCCDB4'], dark: ['#241E1B', '#0F0C0B'], accent: [accent, '#2A1D17'] };
+  let tone = fills[mode];
+  if (!tone) {
+    tone = [`hsl(${hue}, 35%, 34%)`, '#16100E'];
+    if (img) {
+      try {
+        const one = document.createElement('canvas');
+        one.width = one.height = 1;
+        one.getContext('2d').drawImage(img, 0, 0, 1, 1);
+        const [r, g, b] = one.getContext('2d').getImageData(0, 0, 1, 1).data;
+        tone = [`rgb(${r * 0.7 | 0}, ${g * 0.7 | 0}, ${b * 0.7 | 0})`, '#16100E'];
+      } catch { /* capa bloqueada */ }
+    }
+  }
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  tone.forEach((c, i) => bg.addColorStop(i, c));
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  if (mode === 'blur' && img) {
+    ctx.drawImage(softBlur(img, W, H, storyState.blurAmount || 30), 0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+
+  // tamanho da letra conforme o comprimento da frase
+  const text = String(quote.text || '').trim();
+  let size = text.length < 60 ? 92 : 64, lines;
+  do {
+    size -= 2;
+    ctx.font = `italic 500 ${size}px ${font}`;
+    lines = wrapCanvasLines(ctx, text, 700, 30);
+  } while (lines.length * size * 1.4 > 800 && size > 28);
+  const step = size * 1.4, cardW = 880, cardX = (W - cardW) / 2;
+  const cardH = Math.max(760, 230 + lines.length * step + 370), top = (H - cardH) / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 70; ctx.shadowOffsetY = 30;
+  roundRectPath(ctx, cardX, top, cardW, cardH, 40); ctx.fillStyle = '#FBF7EF'; ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = accent; ctx.font = `700 190px ${font}`;
+  ctx.fillText('“', mid, top + 190);
+  ctx.fillStyle = '#2B211C'; ctx.font = `italic 500 ${size}px ${font}`;
+  const space = cardH - 200 - 330;
+  let y = top + 200 + (space - lines.length * step) / 2 + size;
+  lines.forEach((line) => { ctx.fillText(line, mid, y); y += step; });
+
+  // rodapé da página: capa pequena, título e autor
+  const base = top + cardH - 290;
+  ctx.fillStyle = accent; ctx.fillRect(mid - 40, base, 80, 4);
+  const cw = 90, ch = 134, x = cardX + 90, cy = base + 60;
+  if (img) {
+    ctx.save();
+    roundRectPath(ctx, x, cy, cw, ch, 10); ctx.clip();
+    drawCoverCropped(ctx, img, x, cy, cw, ch);
+    ctx.restore();
+  }
+  const tx = img ? x + cw + 30 : mid;
+  ctx.textAlign = img ? 'left' : 'center';
+  ctx.fillStyle = '#2B211C'; ctx.font = `700 36px ${font}`;
+  const title = wrapCanvasLines(ctx, book.title, img ? cardW - 300 : cardW - 160, 2);
+  title.forEach((line, i) => ctx.fillText(line, tx, cy + 46 + i * 44));
+  ctx.fillStyle = 'rgba(43,33,28,.6)'; ctx.font = '500 28px Inter, sans-serif';
+  ctx.fillText([book.author, quote.page ? `pág. ${quote.page}` : ''].filter(Boolean).join(' · '), tx, cy + 46 + title.length * 44);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = mode === 'paper' ? 'rgba(43,33,28,.6)' : 'rgba(255,255,255,.75)';
+  ctx.font = '600 26px Inter, sans-serif';
   ctx.fillText(state.profile.handle || 'Meu Diário de Leitura', mid, H - 90);
 }
 </script>
