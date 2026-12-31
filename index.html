@@ -546,7 +546,7 @@
         </div>
 
         <!-- Lendo agora compacto no Perfil -->
-        <div id="profile-now-reading" class="hidden relative overflow-hidden rounded-3xl bg-accent/10 p-4 flex items-center gap-4"></div>
+        <div id="profile-now-reading" class="hidden relative overflow-hidden rounded-2xl bg-accent/10 p-3 flex items-center gap-3"></div>
 
         <!-- 4 Mini-stats em faixa única com divisórias sutis -->
         <div class="flat grid grid-cols-4 divide-x divide-line/70">
@@ -1481,6 +1481,7 @@
         isbn: String(b.isbn || '').trim(),
         startDate: String(b.startDate || '').slice(0, 10),
         finishDate: String(b.finishDate || '').slice(0, 10),
+        journal: Array.isArray(b.journal) ? b.journal : [],
         series: String(b.series || ''),
         volume: Number(b.volume) || 0,
         rereads: Array.isArray(b.rereads) ? b.rereads.map(String) : [],
@@ -1639,9 +1640,9 @@
       const initial = `<span style="display:block;width:100%;padding:3px;text-align:center;font-size:8px;line-height:1.2;overflow:hidden;overflow-wrap:anywhere">${esc(b.title)}<br><small style="opacity:.75">${esc(b.author || '')}</small></span>`;
       if (b.coverUrl) {
         return `<img src="${esc(b.coverUrl)}" alt="${esc(b.title)}" referrerpolicy="no-referrer" class="${sizeClass} book-cover-frame rounded-lg object-cover shrink-0 bg-cream" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-                <div class="${sizeClass} book-cover-frame rounded-lg" style="display:none;background:hsl(${hue} 35% 36%)" data-x="-to-br from-accent/80 to-mustard/70 text-white overflow-hidden items-center justify-center font-display font-bold text-lg shrink-0">${initial}</div>`;
+                <div class="${sizeClass} book-cover-frame rounded-lg text-white overflow-hidden items-center justify-center font-display font-bold text-lg shrink-0" style="display:none;background:hsl(${hue} 35% 36%);color:#fff">${initial}</div>`;
       }
-      return `<div class="${sizeClass} book-cover-frame rounded-lg" style="background:hsl(${hue} 35% 36%)" data-x="-to-br from-accent/80 to-mustard/70 text-white overflow-hidden flex items-center justify-center font-display font-bold text-lg shrink-0">${initial}</div>`;
+      return `<div class="${sizeClass} book-cover-frame rounded-lg text-white overflow-hidden flex items-center justify-center font-display font-bold text-lg shrink-0" style="background:hsl(${hue} 35% 36%);color:#fff">${initial}</div>`;
     }
 
     function getAllCheckedDates() {
@@ -2125,10 +2126,10 @@
         nowEl.classList.remove('hidden');
         nowEl.innerHTML = `
           ${current.coverUrl ? `<img src="${esc(current.coverUrl)}" alt="" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 blur-2xl scale-125" />` : ''}
-          <div data-edit-book="${esc(current.id)}" class="relative cursor-pointer shrink-0">${renderCover(current, 'h-32 w-[86px]')}</div>
-          <div data-edit-book="${esc(current.id)}" class="relative flex-1 min-w-0 space-y-2 cursor-pointer">
+          <div data-edit-book="${esc(current.id)}" class="relative cursor-pointer shrink-0">${renderCover(current, 'h-20 w-14')}</div>
+          <div data-edit-book="${esc(current.id)}" class="relative flex-1 min-w-0 space-y-1 cursor-pointer">
             <p class="text-[10px] font-bold uppercase tracking-wide text-accent">Lendo atualmente</p>
-            <p class="font-display text-base font-bold leading-snug line-clamp-2">${esc(current.title)}</p>
+            <p class="font-display text-sm font-bold leading-snug line-clamp-2">${esc(current.title)}</p>
             <div class="flex items-center gap-2">
               <div class="h-1.5 flex-1 rounded-full bg-paper overflow-hidden"><div class="h-full rounded-full bg-accent" style="width:${pct}%"></div></div>
               <span class="text-[10px] font-bold text-muted whitespace-nowrap">${current.progressMode === 'percent' ? (current.pages ? `≈ pág. ${kindlePages(pct, current.pages)}/${current.pages} · ` : '') : `pág. ${current.progress}${current.pages ? `/${current.pages}` : ''} · `}${pct}%</span>
@@ -3557,6 +3558,7 @@
           series: document.getElementById('book-series').value.trim(),
           volume: document.getElementById('book-volume').value,
           rereads: formRereads,
+          journal: formJournal,
           seen: state.books.find((x) => x.id === id)?.seen,
           title: document.getElementById('book-title').value,
           author: document.getElementById('book-author').value,
@@ -3907,7 +3909,7 @@
                 map.set(b.id, { ...newer, coverUrl: newer.coverUrl || b.coverUrl || ex.coverUrl });
               });
               state.books = [...map.values()];
-              ['avatarUrl', 'name', 'handle', 'bio', 'readerTitle', 'favoriteGenre'].forEach((k) => {
+              ['avatarUrl', 'name', 'handle', 'bio', 'readerTitle', 'favoriteGenre', 'bgStyle', 'bgColor', 'bgImage', 'bgVeil', 'cardRadius', 'cardAlpha', 'musicUrl'].forEach((k) => {
                 const v = incoming.profile[k];
                 if (v && v !== DEFAULT_STATE.profile[k]) state.profile[k] = v;
               });
@@ -4108,6 +4110,160 @@ document.addEventListener('DOMContentLoaded', () => {
     openModal('confirm-modal');
   };
   saveState();
+});
+</script>
+<style>
+.card-surface { border-color: transparent; box-shadow: 0 6px 20px rgb(40 30 20 / .08); }
+#books-container.grid > * { border: 0; border-radius: 6px; box-shadow: none; background: transparent; border-bottom: 7px solid #9b7653; }
+</style>
+<script>
+let formJournal = [];
+function drawJournal() {
+  el('journal-list').innerHTML = formJournal.map((n, i) => `<div class="flex gap-2"><span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent"></span><div class="flex-1"><p class="text-muted">${n.d.split('-').reverse().join('/')} · ${n.pct}%</p><p>${esc(n.text)}</p></div><button type="button" data-jr="${i}" aria-label="Apagar anotação">✕</button></div>`).reverse().join('');
+  el('journal-list').querySelectorAll('[data-jr]').forEach((x) => { x.onclick = () => { formJournal.splice(x.dataset.jr, 1); drawJournal(); }; });
+}
+const openBeforeJournal = openBookModal;
+openBookModal = (...args) => {
+  openBeforeJournal(...args);
+  formJournal = [...(state.books.find((b) => b.id === el('book-id').value)?.journal || [])];
+  el('journal-text').value = '';
+  drawJournal();
+};
+
+const statsBeforeGoals = renderStats;
+renderStats = () => {
+  statsBeforeGoals();
+  const year = String(el('stats-year-select').value || new Date().getFullYear());
+  const goals = state.prefs.pageGoals ||= {};
+  const books = state.books.filter((b) => b.status === 'lido' && (b.finishDate || '').startsWith(year)).length;
+  const pages = Object.entries(state.prefs.pageLog || {}).reduce((t, [d, v]) => t + (d.startsWith(year) ? v : 0), 0);
+  const left = Math.max(1, Math.ceil((new Date(Number(year) + 1, 0, 1) - new Date()) / 864e5));
+  const row = (label, id, done, goal) => `<label class="flex items-center justify-between"><span>${label}: <b>${done.toLocaleString('pt-BR')}</b> de</span><input id="${id}" type="number" min="1" value="${goal || ''}" placeholder="meta" class="w-24 rounded-xl border border-line bg-cream px-2 py-1 text-center font-bold"></label>
+    <div class="h-2 rounded-full bg-line"><div class="h-2 rounded-full bg-accent" style="width:${goal ? Math.min(100, (done / goal) * 100) : 0}%"></div></div>`;
+  const pace = goals[year] > pages && year === String(new Date().getFullYear()) ? `<p class="text-muted">Ritmo necessário: cerca de ${Math.ceil((goals[year] - pages) / left)} páginas por dia</p>` : '';
+  el('extra-stats').insertAdjacentHTML('afterbegin', `<div class="card-surface rounded-3xl p-4 space-y-2 text-xs"><p class="font-display text-sm font-bold">Metas de ${year}</p>${row('Livros', 'goal-books', books, Number(state.goals[year]) || 12)}${row('Páginas', 'goal-pages', pages, goals[year])}${pace}</div>`);
+  el('goal-books').onchange = (e) => { state.goals[year] = Math.max(1, Number(e.target.value) || 12); saveState(); renderStats(); };
+  el('goal-pages').onchange = (e) => { goals[year] = Math.max(0, Number(e.target.value) || 0); saveState(); renderStats(); };
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  el('book-kindle-pages').insertAdjacentHTML('afterend', `<div class="space-y-2 text-xs"><p class="font-semibold">Jornada de leitura</p>
+    <div class="flex gap-2"><input id="journal-text" placeholder="O que achou até aqui?" class="flex-1 min-w-0 rounded-xl border border-line bg-cream px-3 py-2"><button id="btn-journal" type="button" class="rounded-full bg-accent px-3 font-semibold text-white">Anotar</button></div>
+    <div id="journal-list" class="space-y-2"></div></div>`);
+  const add = () => {
+    const text = el('journal-text').value.trim();
+    if (!text) return;
+    const pct = getProgressPercent({ status: el('book-status').value, progressMode: el('book-progress-mode').value, progress: Number(el('book-progress').value) || 0, pages: Number(el('book-pages').value) || 0 });
+    formJournal.push({ d: todayISO(), pct, text });
+    el('journal-text').value = '';
+    drawJournal();
+  };
+  el('btn-journal').onclick = add;
+  el('journal-text').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+});
+</script>
+<style>
+main .card-surface { border-radius: var(--card-radius, 24px); background-color: rgb(var(--bg-paper) / var(--card-alpha, 1)); }
+</style>
+<script>
+const BG_DEFAULTS = { bgStyle: 'none', bgColor: '', bgImage: '', bgVeil: 80, cardRadius: 24, cardAlpha: 100 };
+const BG_STYLES = {
+  none: ['Liso', '', ''],
+  dots: ['Pontos', 'radial-gradient(rgba(128,110,90,.28) 1.5px, transparent 1.5px)', '18px 18px'],
+  lines: ['Pautado', 'repeating-linear-gradient(transparent 0 27px, rgba(128,110,90,.2) 27px 28px)', 'auto'],
+  grid: ['Quadriculado', 'linear-gradient(rgba(128,110,90,.15) 1px, transparent 1px), linear-gradient(90deg, rgba(128,110,90,.15) 1px, transparent 1px)', '24px 24px'],
+  sunset: ['Entardecer', 'linear-gradient(160deg, rgba(240,150,90,.35), rgba(160,100,170,.3))', 'auto'],
+  sea: ['Mar', 'linear-gradient(160deg, rgba(90,170,200,.32), rgba(80,140,110,.3))', 'auto'],
+  wood: ['Madeira', 'repeating-linear-gradient(90deg, rgba(139,94,52,.22) 0 46px, rgba(139,94,52,.34) 46px 48px, rgba(139,94,52,.14) 48px 92px)', 'auto'],
+  photo: ['Minha foto', '', 'cover']
+};
+function applyBackground() {
+  const p = { ...BG_DEFAULTS, ...state.profile };
+  let [, image, size] = BG_STYLES[p.bgStyle] || BG_STYLES.none;
+  if (p.bgStyle === 'photo' && p.bgImage) {
+    const veil = `rgb(var(--bg-cream) / ${p.bgVeil / 100})`;
+    image = `linear-gradient(${veil}, ${veil}), url("${p.bgImage}")`;
+  }
+  const set = (k, v) => (v ? document.body.style.setProperty(k, v, 'important') : document.body.style.removeProperty(k));
+  set('background-image', image || (p.bgStyle === 'none' && p.bgColor ? 'none' : ''));
+  set('background-size', image ? size : '');
+  set('background-attachment', image ? 'fixed' : '');
+  set('background-position', p.bgStyle === 'photo' ? 'center' : '');
+  // a cor é misturada ao fundo do tema para o texto continuar legível
+  set('background-color', p.bgColor ? `color-mix(in srgb, ${p.bgColor} 45%, rgb(var(--bg-cream)))` : '');
+  document.documentElement.style.setProperty('--card-radius', `${p.cardRadius}px`);
+  document.documentElement.style.setProperty('--card-alpha', p.cardAlpha / 100);
+}
+const themeBeforeBg = applyTheme;
+applyTheme = (...a) => { themeBeforeBg(...a); applyBackground(); };
+
+document.addEventListener('DOMContentLoaded', () => {
+  Object.entries(BG_DEFAULTS).forEach(([k, v]) => { state.profile[k] ??= v; });
+  const chip = 'rounded-full border border-line bg-cream px-3 py-1.5';
+  const range = (id, label, min, max) => `<label class="block">${label}<input id="${id}" type="range" min="${min}" max="${max}" class="w-full"></label>`;
+  el('theme-modal').querySelector('.overflow-y-auto').insertAdjacentHTML('beforeend', `<div class="space-y-2 text-xs font-semibold">
+    <p>Fundo do app</p><div class="flex flex-wrap gap-1.5">${Object.entries(BG_STYLES).map(([k, v]) => `<button type="button" data-bgs="${k}" class="${chip}">${v[0]}</button>`).join('')}</div>
+    <p>Cor do fundo</p><div class="flex flex-wrap items-center gap-2">${['', '#f2c4ce', '#f7d6a5', '#f5eca8', '#bfe3b4', '#b5dcea', '#c9c2ee', '#c8a98a'].map((c) => `<button type="button" data-bgc="${c}" aria-label="Cor ${c || 'do tema'}" class="h-8 w-8 rounded-full border border-line" style="background:${c}">${c ? '' : '∅'}</button>`).join('')}<label class="${chip} flex items-center gap-1.5 cursor-pointer">Outra<input id="bg-color" type="color" value="#cfd8c6" class="h-6 w-6"></label></div>
+    <label class="${chip} inline-block cursor-pointer">Escolher foto<input id="bg-photo" type="file" accept="image/*" class="hidden"></label>
+    ${range('bg-veil', 'Suavidade da foto', 40, 95)}${range('card-radius', 'Cantos dos cartões', 4, 36)}${range('card-alpha', 'Opacidade dos cartões', 60, 100)}</div>`);
+  const update = (changes) => { Object.assign(state.profile, changes); applyBackground(); };
+  document.querySelectorAll('[data-bgs]').forEach((b) => { b.onclick = () => { if (b.dataset.bgs === 'photo' && !state.profile.bgImage) el('bg-photo').click(); else update({ bgStyle: b.dataset.bgs }); }; });
+  document.querySelectorAll('[data-bgc]').forEach((b) => { b.onclick = () => update({ bgColor: b.dataset.bgc }); });
+  el('bg-color').oninput = (e) => update({ bgColor: e.target.value });
+  [['bg-veil', 'bgVeil'], ['card-radius', 'cardRadius'], ['card-alpha', 'cardAlpha']].forEach(([id, k]) => { el(id).value = state.profile[k]; el(id).oninput = (e) => update({ [k]: Number(e.target.value) }); });
+  el('btn-open-theme').addEventListener('click', () => { el('bg-veil').value = state.profile.bgVeil; el('card-radius').value = state.profile.cardRadius; el('card-alpha').value = state.profile.cardAlpha; });
+  el('bg-photo').onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try { update({ bgImage: await resizeImage(file, 1100), bgStyle: 'photo' }); } catch { showToast('Não consegui ler essa imagem.'); }
+  };
+  el('btn-reset-theme').addEventListener('click', () => { update(BG_DEFAULTS); saveState(); });
+  applyBackground();
+});
+</script>
+<script>
+// música do perfil a partir de um link
+function musicEmbed(link) {
+  try {
+    const u = new URL(String(link).trim());
+    const host = u.hostname.replace(/^www\./, '');
+    const ok = (x) => /^[\w-]+$/.test(x || '');
+    if (host === 'open.spotify.com') {
+      const [type, id] = u.pathname.split('/').filter((x) => x && !x.startsWith('intl-'));
+      if (['track', 'album', 'playlist', 'artist', 'episode', 'show'].includes(type) && ok(id)) return [`https://open.spotify.com/embed/${type}/${id}`, type === 'track' || type === 'episode' ? 80 : 152];
+    }
+    if (['youtube.com', 'music.youtube.com', 'm.youtube.com', 'youtu.be'].includes(host)) {
+      const id = host === 'youtu.be' ? u.pathname.slice(1) : u.searchParams.get('v');
+      if (ok(id)) return [`https://www.youtube.com/embed/${id}?playsinline=1`, 190];
+      const list = u.searchParams.get('list');
+      if (ok(list)) return [`https://www.youtube.com/embed/videoseries?list=${list}`, 190];
+    }
+    if (host === 'music.apple.com') return [`https://embed.music.apple.com${u.pathname}${u.search}`, u.searchParams.has('i') ? 175 : 320];
+  } catch { /* link vazio ou inválido */ }
+  return null;
+}
+function renderMusic() {
+  const box = el('profile-music'), music = musicEmbed(state.profile.musicUrl);
+  box.classList.toggle('hidden', !music);
+  if (!music) { box.innerHTML = ''; return; }
+  if (box.querySelector('iframe')?.getAttribute('src') === music[0]) return;
+  box.innerHTML = `<iframe src="${esc(music[0])}" height="${music[1]}" title="Música do perfil" allow="encrypted-media; fullscreen" loading="lazy" style="width:100%;border:0;border-radius:16px"></iframe>`;
+}
+const profileBeforeMusic = renderProfile;
+renderProfile = () => { profileBeforeMusic(); renderMusic(); };
+
+document.addEventListener('DOMContentLoaded', () => {
+  el('profile-now-reading').closest('.card-surface').insertAdjacentHTML('afterend', '<div id="profile-music" class="hidden"></div>');
+  el('profile-bio-input').parentElement.insertAdjacentHTML('afterend', '<div><label class="block font-semibold text-[11px] mb-1" for="profile-music-input">Música do perfil</label><input id="profile-music-input" type="text" inputmode="url" placeholder="Cole um link do Spotify, YouTube ou Apple Music" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent"></div>');
+  const modalBefore = openModal;
+  openModal = (id) => { if (id === 'profile-modal') el('profile-music-input').value = state.profile.musicUrl || ''; modalBefore(id); };
+  el('profile-form').addEventListener('submit', () => {
+    const link = el('profile-music-input').value.trim();
+    state.profile.musicUrl = link;
+    saveState(); renderMusic();
+    if (link && !musicEmbed(link)) showToast('Não reconheci o link da música.');
+  });
+  renderMusic();
 });
 </script>
 </body>
