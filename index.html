@@ -3910,7 +3910,7 @@
                 map.set(b.id, { ...newer, coverUrl: newer.coverUrl || b.coverUrl || ex.coverUrl });
               });
               state.books = [...map.values()];
-              ['avatarUrl', 'name', 'handle', 'bio', 'readerTitle', 'favoriteGenre', 'bgStyle', 'bgColor', 'bgImage', 'bgVeil', 'cardRadius', 'cardAlpha', 'musicUrl'].forEach((k) => {
+              ['avatarUrl', 'name', 'handle', 'bio', 'readerTitle', 'favoriteGenre', 'bgStyle', 'bgColor', 'bgImage', 'bgVeil', 'cardRadius', 'cardAlpha', 'musicUrl', 'musicFull'].forEach((k) => {
                 const v = incoming.profile[k];
                 if (v && v !== DEFAULT_STATE.profile[k]) state.profile[k] = v;
               });
@@ -4309,7 +4309,7 @@ renderMusic = async () => {
   if (!song?.previewUrl) return embedMusic();
   const art = safeUrl((song.artworkUrl100 || '').replace('100x100', '600x600'));
   box.classList.remove('hidden');
-  box.innerHTML = `<div class="relative overflow-hidden rounded-3xl p-4 flex items-center gap-4 text-white" style="background:#222">
+  box.innerHTML = `<div class="relative overflow-hidden rounded-2xl p-3 flex items-center gap-3 text-white" style="background:#222">
     <img src="${esc(art)}" alt="" class="absolute inset-0 h-full w-full object-cover blur-2xl scale-150 opacity-60">
     <img src="${esc(art)}" alt="Capa de ${esc(song.trackName)}" class="relative h-20 w-20 rounded-2xl shadow-xl">
     <div class="relative flex-1 min-w-0" style="text-shadow:0 1px 4px rgba(0,0,0,.7)">
@@ -4373,6 +4373,58 @@ document.addEventListener('DOMContentLoaded', () => {
     saveState(); renderSuggestions();
   });
   renderMusic();
+});
+</script>
+<script>
+// trocar a música do perfil sem sair do app
+const cardMusic = renderMusic;
+renderMusic = () => (state.profile.musicFull ? (shownSong = '', embedMusic()) : cardMusic());
+function setMusic(changes) {
+  Object.assign(state.profile, changes);
+  saveState();
+  shownSong = '';
+  el('profile-music').innerHTML = '';
+  renderMusic();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = 'rounded-full border border-line bg-paper px-3 py-1.5 font-semibold';
+  el('profile-music').insertAdjacentHTML('afterend', `<div class="space-y-2 text-xs">
+    <div class="flex gap-2"><button id="btn-pick-music" type="button" class="${btn}">🎵 Trocar música</button><button id="btn-music-mode" type="button" class="${btn}"></button></div>
+    <div id="music-panel" class="hidden card-surface rounded-2xl p-3 space-y-2">
+      <div class="flex gap-2"><input id="music-q" type="search" placeholder="Música ou artista" class="flex-1 min-w-0 rounded-xl border border-line bg-cream px-3 py-2 text-base"><button id="music-go" type="button" class="rounded-full bg-accent px-3 font-semibold text-white">Buscar</button></div>
+      <div id="music-results" class="space-y-1"></div></div></div>`);
+  const mode = el('btn-music-mode');
+  const label = () => { mode.textContent = state.profile.musicFull ? 'Usar cartão do app' : 'Usar player da Apple'; };
+  label();
+  mode.onclick = () => { setMusic({ musicFull: !state.profile.musicFull }); label(); };
+  el('btn-pick-music').onclick = () => el('music-panel').classList.toggle('hidden');
+  const search = async () => {
+    const q = el('music-q').value.trim(), out = el('music-results');
+    if (!q) return;
+    out.textContent = 'Buscando...';
+    const data = await getJSON(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&country=br&limit=8`);
+    const songs = (data?.results || []).filter((x) => x.trackViewUrl);
+    if (!songs.length) { out.textContent = data ? 'Nada encontrado.' : 'Não consegui buscar agora.'; return; }
+    out.innerHTML = songs.map((x, i) => `<button type="button" data-song="${i}" class="flex w-full items-center gap-2 rounded-xl p-1.5 text-left"><img src="${esc(safeUrl(x.artworkUrl60))}" alt="" class="h-10 w-10 rounded-lg"><span class="min-w-0"><b class="block truncate">${esc(x.trackName)}</b><span class="block truncate text-muted">${esc(x.artistName)}</span></span></button>`).join('');
+    out.querySelectorAll('[data-song]').forEach((b) => {
+      b.onclick = () => {
+        setMusic({ musicUrl: songs[b.dataset.song].trackViewUrl });
+        el('music-panel').classList.add('hidden');
+        showToast('Música do perfil atualizada.');
+      };
+    });
+  };
+  el('music-go').onclick = search;
+  el('music-q').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } };
+});
+</script>
+<script>
+// player no lugar do "Lendo atualmente", que passa para baixo do cartão do perfil
+document.addEventListener('DOMContentLoaded', () => {
+  const reading = el('profile-now-reading'), card = reading.closest('.card-surface');
+  const music = el('profile-music'), controls = el('btn-pick-music').parentElement.parentElement;
+  reading.before(music, controls);
+  card.after(reading);
 });
 </script>
 </body>
