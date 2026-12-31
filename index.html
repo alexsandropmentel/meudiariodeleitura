@@ -34,7 +34,7 @@
   </script>
   <style>
     :root {
-      --bg-cream: 244 238 228;
+      --bg-cream: 236 228 214;
       --bg-paper: 253 250 245;
       --text-ink: 43 34 28;
       --text-muted: 122 108 97;
@@ -236,6 +236,21 @@
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* topo do perfil centralizado */
+    .profile-id { flex-direction: column; text-align: center; }
+    .profile-id > div:last-child { width: 100%; }
+    .profile-id > div:last-child > div { justify-content: center; }
+    .profile-badges { justify-content: safe center; }
+    /* menos caixas: só linhas finas */
+    .flat { border-top: 1px solid rgb(var(--border-line)); padding: 0.85rem 0.25rem 0; }
+    /* cabeçalho encolhe ao rolar */
+    header > div { transition: padding .2s ease; }
+    #app-header-subtitle { max-height: 1.5rem; overflow: hidden; transition: max-height .2s ease, opacity .2s ease; }
+    header.compact > div { padding-top: .35rem; padding-bottom: .35rem; }
+    header.compact #app-header-subtitle { max-height: 0; opacity: 0; }
+    /* nome das três abas sempre visível */
+    .nav-tab .nav-label { max-width: 6.5rem; opacity: 1; }
   </style>
 </head>
 <body class="paper-smooth pb-28">
@@ -360,6 +375,8 @@
         </div>
         <select id="stats-year-select" class="rounded-full border border-line bg-paper px-3.5 py-1.5 text-xs font-semibold outline-none focus:border-accent"></select>
       </div>
+
+      <button id="btn-retro" type="button" class="w-full rounded-full border border-accent/30 bg-accent/10 py-2.5 text-xs font-semibold text-accent">Ver retrospectiva do ano</button>
 
       <!-- Ofensiva + Check-in -->
       <div class="card-surface rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -494,28 +511,28 @@
         </div>
 
         <!-- Identidade: Avatar + Nome + Selo -->
-        <div class="flex items-center gap-3.5 pr-20">
+        <div class="profile-id flex items-center gap-3 pt-2">
           <div id="profile-avatar-box" class="relative z-10 aspect-square h-16 w-16 sm:h-[72px] sm:w-[72px] rounded-full ring-2 ring-accent/25 ring-offset-2 ring-offset-paper bg-gradient-to-br from-accent to-mustard text-white flex items-center justify-center font-display text-2xl sm:text-3xl font-bold shadow-sm overflow-hidden shrink-0">L</div>
-          <div class="min-w-0 space-y-1">
+          <div class="min-w-0 flex-1 space-y-1">
             <div class="flex flex-wrap items-baseline gap-x-2">
-              <h2 id="profile-name-display" class="font-display text-xl sm:text-2xl font-bold leading-tight tracking-tight truncate">Leitor(a)</h2>
+              <h2 id="profile-name-display" class="font-display text-xl sm:text-2xl font-bold leading-tight tracking-tight whitespace-nowrap overflow-hidden text-ellipsis w-full">Leitor(a)</h2>
               <span id="profile-handle-display" class="hidden text-xs font-medium text-muted"></span>
             </div>
             <p class="text-[11px] font-medium text-muted">Diário pessoal de leitura</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-nowrap">
+        <div class="profile-badges flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-nowrap">
           <span id="profile-level-badge" class="rounded-full bg-accent/10 border border-accent/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent whitespace-nowrap shrink-0">Leitor Iniciante</span>
           <span id="profile-favgenre-badge" class="hidden rounded-full bg-cream border border-line px-2.5 py-0.5 text-[10px] font-semibold text-ink/80 whitespace-nowrap shrink-0"></span>
           <span id="profile-streak-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-accent/10 border border-accent/20 px-2.5 py-0.5 text-[10px] font-semibold text-accent whitespace-nowrap shrink-0"></span>
           <span id="profile-avg-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/25 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap shrink-0"></span>
         </div>
 
-        <p id="profile-bio-display" class="text-xs leading-relaxed text-muted">Configure sua bio literária.</p>
+        <p id="profile-bio-display" class="text-center text-xs leading-relaxed text-muted">Configure sua bio literária.</p>
 
         <!-- Meta anual unificada -->
-        <div class="rounded-2xl border border-line/70 bg-cream/60 px-3.5 py-3 space-y-2">
+        <div class="flat space-y-2">
           <div class="flex items-center justify-between gap-2 text-[11px] font-semibold">
             <span class="inline-flex items-center gap-1.5 text-ink">
               <i data-lucide="target" class="h-3.5 w-3.5 text-accent"></i>
@@ -529,13 +546,13 @@
         </div>
 
         <!-- Lendo agora compacto no Perfil -->
-        <div id="profile-now-reading" class="hidden rounded-2xl border border-line/80 bg-cream/70 p-3 flex items-center gap-3"></div>
+        <div id="profile-now-reading" class="hidden relative overflow-hidden rounded-3xl bg-accent/10 p-4 flex items-center gap-4"></div>
 
         <!-- 4 Mini-stats em faixa única com divisórias sutis -->
-        <div class="grid grid-cols-4 divide-x divide-line/70 rounded-2xl border border-line/70 bg-cream/40 py-2.5">
+        <div class="flat grid grid-cols-4 divide-x divide-line/70">
           <div class="text-center px-1">
             <p id="prof-stat-read" class="font-display text-lg sm:text-xl font-bold leading-none text-ink">0</p>
-            <p class="text-[9.5px] font-semibold uppercase tracking-wide text-muted mt-1.5">Lidos</p>
+            <p class="text-[9.5px] font-semibold uppercase tracking-wide text-muted mt-1.5">Lidos no total</p>
           </div>
           <div class="text-center px-1">
             <p id="prof-stat-pages" class="font-display text-lg sm:text-xl font-bold leading-none text-ink">0</p>
@@ -743,6 +760,7 @@
             <div class="min-w-0">
               <label for="book-finish-date" class="block font-semibold text-[11px] text-muted mb-1">Conclusão</label>
               <input id="book-finish-date" type="date" class="w-full min-w-0 max-w-full h-10 appearance-none rounded-xl border border-line bg-paper px-3 text-xs outline-none focus:border-accent" />
+              <label class="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted cursor-pointer"><input id="book-finish-unknown" type="checkbox" class="h-3.5 w-3.5 accent-orange-700" /> Não lembro quando li</label>
             </div>
           </div>
         </div>
@@ -1020,6 +1038,18 @@
     </div>
   </div>
 
+  <div id="retro-modal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+    <div class="card-surface w-full max-w-xs rounded-3xl p-5 space-y-3 text-sm">
+      <h3 id="retro-title" class="font-display text-lg font-bold"></h3>
+      <div id="retro-body" class="space-y-1"></div>
+      <label id="retro-next-label" for="retro-goal" class="block text-xs font-semibold"></label>
+      <input id="retro-goal" type="number" min="1" max="500" class="w-full rounded-xl border border-line bg-cream px-3 py-2 text-center font-bold" />
+      <button id="btn-retro-save" type="button" class="w-full rounded-full bg-accent py-2 text-xs font-semibold text-white">Salvar meta</button>
+      <button id="btn-retro-story" type="button" class="w-full rounded-full border border-line py-2 text-xs font-semibold">Criar Story do ano</button>
+      <button type="button" data-close="retro-modal" class="w-full py-1 text-xs font-semibold text-muted">Fechar</button>
+    </div>
+  </div>
+
   <!-- MODAL: PERFIL -->
   <div id="profile-modal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
     <form id="profile-form" class="card-surface flex max-h-[90vh] w-full max-w-sm flex-col rounded-3xl overflow-hidden text-xs">
@@ -1237,6 +1267,11 @@
     </div>
   </div>
 
+  <div id="update-banner" role="status" class="hidden fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm card-surface rounded-2xl p-3 flex items-center justify-between gap-3 text-xs font-semibold shadow-xl">
+    <span>Nova versão disponível</span>
+    <button id="btn-update" type="button" class="rounded-full bg-accent px-4 py-2 text-white">Atualizar</button>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed left-1/2 top-5 z-[80] -translate-x-1/2 -translate-y-4 opacity-0 transition-all duration-200">
     <div class="flex items-center gap-2.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-cream shadow-lg">
@@ -1261,11 +1296,11 @@
     ];
 
     const PAPER_TONES = [
-      { id: 'creme', name: 'Creme', cream: '244 238 228', paper: '253 250 245', line: '224 214 199', hex: '#f4eee4' },
-      { id: 'branco', name: 'Branco', cream: '245 245 244', paper: '255 255 255', line: '226 226 224', hex: '#f5f5f4' },
-      { id: 'pergaminho', name: 'Pergaminho', cream: '238 226 202', paper: '249 242 227', line: '214 199 170', hex: '#eee2ca' },
-      { id: 'salvia', name: 'Sálvia', cream: '232 239 231', paper: '248 251 247', line: '204 216 202', hex: '#e8efe7' },
-      { id: 'lilac', name: 'Névoa', cream: '235 234 242', paper: '249 248 252', line: '211 209 224', hex: '#ebeaf2' }
+      { id: 'creme', name: 'Creme', cream: '236 228 214', paper: '253 250 245', line: '224 214 199', hex: '#f4eee4' },
+      { id: 'branco', name: 'Branco', cream: '236 236 234', paper: '255 255 255', line: '226 226 224', hex: '#f5f5f4' },
+      { id: 'pergaminho', name: 'Pergaminho', cream: '229 214 185', paper: '249 242 227', line: '214 199 170', hex: '#eee2ca' },
+      { id: 'salvia', name: 'Sálvia', cream: '219 230 218', paper: '248 251 247', line: '204 216 202', hex: '#e8efe7' },
+      { id: 'lilac', name: 'Névoa', cream: '224 222 236', paper: '249 248 252', line: '211 209 224', hex: '#ebeaf2' }
     ];
 
     function hexToRgbTriplet(hex) {
@@ -1424,6 +1459,7 @@
         isbn: String(b.isbn || '').trim(),
         startDate: String(b.startDate || '').slice(0, 10),
         finishDate: String(b.finishDate || '').slice(0, 10),
+        finishUnknown: Boolean(b.finishUnknown) && !b.finishDate,
         progressMode: b.progressMode === 'percent' ? 'percent' : 'pages',
         progress: Number(b.progress ?? b.currentPage ?? 0) || 0,
         pages: Number(b.pages ?? b.totalPages ?? 0) || 0,
@@ -1865,7 +1901,7 @@
       // Métricas
       const pagesYear = readYear.reduce((s, b) => s + (Number(b.pages) || 0), 0);
       const rated = state.books.filter((b) => b.rating > 0);
-      const avg = rated.length ? (rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1) : '—';
+      const avg = rated.length ? (rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1).replace('.', ',') : '—';
       document.getElementById('stat-read-year').textContent = String(readYear.length);
       document.getElementById('stat-pages-year').textContent = pagesYear.toLocaleString('pt-BR');
       document.getElementById('stat-avg-rating').textContent = avg;
@@ -2045,7 +2081,7 @@
       const avgBadge = document.getElementById('profile-avg-badge');
       if (rated.length) {
         avgBadge.classList.remove('hidden');
-        avgBadge.textContent = `★ ${(rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1)} média`;
+        avgBadge.textContent = `★ ${(rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1).replace('.', ',')} média`;
       } else avgBadge.classList.add('hidden');
 
       const nowEl = document.getElementById('profile-now-reading');
@@ -2054,22 +2090,26 @@
         const pct = getProgressPercent(current);
         nowEl.classList.remove('hidden');
         nowEl.innerHTML = `
-          <div data-edit-book="${esc(current.id)}" class="cursor-pointer shrink-0">${renderCover(current, 'h-14 w-10')}</div>
-          <div data-edit-book="${esc(current.id)}" class="flex-1 min-w-0 space-y-1 cursor-pointer">
+          ${current.coverUrl ? `<img src="${esc(current.coverUrl)}" alt="" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 blur-2xl scale-125" />` : ''}
+          <div data-edit-book="${esc(current.id)}" class="relative cursor-pointer shrink-0">${renderCover(current, 'h-32 w-[86px]')}</div>
+          <div data-edit-book="${esc(current.id)}" class="relative flex-1 min-w-0 space-y-2 cursor-pointer">
             <p class="text-[10px] font-bold uppercase tracking-wide text-accent">Lendo atualmente</p>
-            <p class="font-display text-sm font-bold truncate">${esc(current.title)}</p>
+            <p class="font-display text-base font-bold leading-snug line-clamp-2">${esc(current.title)}</p>
             <div class="flex items-center gap-2">
               <div class="h-1.5 flex-1 rounded-full bg-paper overflow-hidden"><div class="h-full rounded-full bg-accent" style="width:${pct}%"></div></div>
-              <span class="text-[10px] font-bold text-muted">${pct}%</span>
+              <span class="text-[10px] font-bold text-muted whitespace-nowrap">${current.progressMode === 'percent' ? '' : `pág. ${current.progress}${current.pages ? `/${current.pages}` : ''} · `}${pct}%</span>
             </div>
+            <button type="button" data-quick-edit="${esc(current.id)}" class="rounded-full border border-line bg-paper px-3 py-1.5 text-[10px] font-semibold hover:border-accent shrink-0">Atualizar</button>
           </div>
-          <button type="button" data-quick-edit="${esc(current.id)}" class="rounded-full border border-line bg-paper px-3 py-1.5 text-[10px] font-semibold hover:border-accent shrink-0">Atualizar</button>`;
+          `;
       } else { nowEl.classList.add('hidden'); nowEl.innerHTML = ''; }
 
       document.getElementById('prof-stat-read').textContent = String(readAll.length);
       document.getElementById('prof-stat-pages').textContent = readAll.reduce((s, b) => s + (Number(b.pages) || 0), 0).toLocaleString('pt-BR');
       document.getElementById('prof-stat-favs').textContent = String(favs.length);
       document.getElementById('prof-stat-days').textContent = String(streaks.totalDays);
+
+      fitName();
 
       // Reações mais usadas
       const rCounts = {};
@@ -2178,6 +2218,39 @@
         lb.textContent = 'Nenhum backup feito';
       }
       refreshIcons(document.getElementById('tab-profile'));
+    }
+
+    function fitName() {
+      const el = document.getElementById('profile-name-display');
+      el.style.fontSize = '';
+      if (!el.clientWidth) return;
+      let size = parseFloat(getComputedStyle(el).fontSize) || 20;
+      while (el.scrollWidth > el.clientWidth && size > 12) el.style.fontSize = `${--size}px`;
+    }
+    window.addEventListener('resize', fitName);
+    document.fonts?.ready.then(fitName);
+
+    function openRetro(year) {
+      const list = state.books.filter((b) => b.status === 'lido' && (b.finishDate || '').startsWith(year));
+      const pages = list.reduce((t, b) => t + (b.pages || 0), 0);
+      const best = [...list].sort((a, b) => b.rating - a.rating)[0];
+      const next = String(Number(year) + 1);
+      document.getElementById('retro-title').textContent = `Sua retrospectiva de ${year}`;
+      document.getElementById('retro-body').innerHTML = `
+        <p><b>${list.length}</b> de ${Number(state.goals[year]) || 12} livros da meta</p>
+        <p><b>${pages.toLocaleString('pt-BR')}</b> páginas registradas</p>
+        ${best ? `<p>Melhor avaliado: <b>${esc(best.title)}</b></p>` : ''}`;
+      document.getElementById('retro-next-label').textContent = `Meta para ${next}`;
+      const input = document.getElementById('retro-goal');
+      input.value = state.goals[next] || state.goals[year] || 12;
+      document.getElementById('btn-retro-save').onclick = () => {
+        state.goals[next] = Math.max(1, Number(input.value) || 12);
+        saveState(); closeModal('retro-modal'); renderCurrent(); showToast(`Meta de ${next} salva!`);
+      };
+      document.getElementById('btn-retro-story').onclick = () => {
+        closeModal('retro-modal'); storyState.year = Number(year); openStoryModal('wrapup');
+      };
+      openModal('retro-modal');
     }
 
     // --- FORMULÁRIO DE LIVRO ---
@@ -2315,6 +2388,8 @@
       document.getElementById('book-start-date').value = book?.startDate || '';
       document.getElementById('book-finish-date').value = book?.finishDate || '';
       document.getElementById('book-age-rating').value = book?.ageRating || '';
+      document.getElementById('book-finish-unknown').checked = Boolean(book?.finishUnknown);
+      document.getElementById('book-finish-date').disabled = Boolean(book?.finishUnknown);
       document.getElementById('book-favorite').checked = Boolean(book?.favorite);
       document.getElementById('book-cover-url').value = book?.coverUrl || '';
       document.getElementById('book-notes').value = book?.notes || '';
@@ -3311,11 +3386,21 @@
         if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-online-search').click(); }
       };
 
+      document.getElementById('book-finish-unknown').onchange = (e) => {
+        const date = document.getElementById('book-finish-date');
+        date.disabled = e.target.checked;
+        if (e.target.checked) {
+          date.value = '';
+          document.getElementById('book-status').value = 'lido';
+        }
+      };
+
       document.getElementById('book-form').onsubmit = (e) => {
         e.preventDefault();
         const id = document.getElementById('book-id').value;
         const st = document.getElementById('book-status').value;
-        const finishDate = st === 'lido' ? (document.getElementById('book-finish-date').value || todayISO()) : '';
+        const finishUnknown = st === 'lido' && document.getElementById('book-finish-unknown').checked;
+        const finishDate = st === 'lido' && !finishUnknown ? (document.getElementById('book-finish-date').value || todayISO()) : '';
         const bookData = normalizeBook({
           id: id || uid(),
           title: document.getElementById('book-title').value,
@@ -3328,6 +3413,7 @@
           mood: document.getElementById('book-mood').value,
           startDate: document.getElementById('book-start-date').value,
           finishDate,
+          finishUnknown,
           ageRating: document.getElementById('book-age-rating').value,
           favorite: document.getElementById('book-favorite').checked,
           coverUrl: document.getElementById('book-cover-url').value,
@@ -3681,6 +3767,7 @@
         e.target.value = '';
       };
       document.getElementById('btn-fix-covers').onclick = fixMissingCovers;
+      document.getElementById('btn-retro').onclick = () => openRetro(document.getElementById('stats-year-select').value);
       document.getElementById('btn-run-batch').onclick = () => {
         const raw = document.getElementById('batch-import-text').value.trim();
         if (!raw) return;
@@ -3705,12 +3792,36 @@
       };
     }
 
+    // compara a data do arquivo aberto com a do arquivo publicado
+    async function checkForUpdate() {
+      if (!location.protocol.startsWith('http')) return;
+      try {
+        const res = await fetch(`${location.pathname}?check=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+        const published = Date.parse(res.headers.get('last-modified'));
+        if (res.ok && published - Date.parse(document.lastModified) > 2000) document.getElementById('update-banner').classList.remove('hidden');
+      } catch { /* sem internet: tenta de novo depois */ }
+    }
+    document.getElementById('btn-update').onclick = () => location.replace(`${location.pathname}?v=${Date.now()}`);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+    checkForUpdate();
+
     document.addEventListener('DOMContentLoaded', () => {
       try {
+        if (!state.prefs.serifApplied) { state.profile.font = 'Fraunces'; state.prefs.serifApplied = true; saveState(); }
         applyTheme();
         initEvents();
+        const header = document.querySelector('header');
+        window.addEventListener('scroll', () => {
+          const y = window.scrollY;
+          if (y > 60) header.classList.add('compact'); else if (y < 10) header.classList.remove('compact');
+        }, { passive: true });
         refreshIcons(document);
         switchTab('shelf');
+        const now = new Date();
+        const retroYear = String(now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1);
+        if ([11, 0].includes(now.getMonth()) && state.prefs.retroSeen !== retroYear && state.books.some((b) => (b.finishDate || '').startsWith(retroYear))) {
+          state.prefs.retroSeen = retroYear; saveState(); openRetro(retroYear);
+        }
       } catch (err) {
         console.error(err);
         showToast('Erro ao inicializar o app.');
