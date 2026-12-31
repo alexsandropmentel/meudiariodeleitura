@@ -262,6 +262,8 @@
       }
     } catch { /* armazenamento indisponível */ }
   </script>
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+  <meta name="apple-mobile-web-app-title" content="Diário">
 </head>
 <body class="paper-smooth pb-28">
   <!-- Cabeçalho -->
@@ -1834,6 +1836,7 @@
               <div data-edit-book="${esc(b.id)}" class="shelf-plank cursor-pointer group flex flex-col gap-1.5">
                 <div class="relative transition-transform group-hover:-translate-y-1">
                   ${renderCover(b, 'w-full aspect-[2/3]')}
+                  ${favButton(b, 'absolute left-1 top-1 bg-paper shadow')}
                   ${b.rating > 0 ? `<span class="absolute right-1.5 top-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">★ ${b.rating}</span>` : ''}
                   ${b.status === 'lendo' ? `<div class="absolute bottom-0 left-0 right-0 h-1.5 bg-black/35 rounded-b-lg overflow-hidden"><div class="h-full bg-accent" style="width:${pct}%"></div></div>` : ''}
                 </div>
@@ -1856,6 +1859,7 @@
                     <h3 class="font-display text-sm sm:text-base font-bold leading-snug truncate">${esc(b.title)}</h3>
                     <p class="text-[11px] text-muted truncate">${esc(b.author || 'Autor desconhecido')}${b.pages ? ` · ${b.pages} págs.` : ''}</p>
                   </div>
+                  ${favButton(b, 'ml-auto')}
                   <button type="button" data-story-book="${esc(b.id)}" title="Compartilhar Story" class="rounded-full p-1.5 text-muted hover:text-accent hover:bg-accent/10 shrink-0">
                     <i data-lucide="share-2" class="h-4 w-4"></i>
                   </button>
@@ -1864,7 +1868,7 @@
                   <span class="rounded-full px-2 py-0.5 font-semibold ${statusBadgeClass(b.status)}">${statusLabel(b.status)}</span>
                   ${b.ageRating ? `<span class="rounded-full bg-cream border border-line px-1.5 py-0.5 font-bold">${esc(b.ageRating)}</span>` : ''}
                   ${b.genre ? `<button type="button" data-filter-genre="${esc(b.genre)}" class="rounded-full bg-cream border border-line px-2 py-0.5 text-muted hover:border-accent">${esc(b.genre)}</button>` : ''}
-                  ${b.favorite ? `<span class="text-amber-500 font-bold">♥ Favorito</span>` : ''}
+                  
                   ${stars}
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4712,5 +4716,28 @@ function paintQuoteStory(ctx, W, H, book, quote, img, font, accent) {
   ctx.fillText(state.profile.handle || 'Meu Diário de Leitura', mid, H - 90);
 }
 </script>
+<script>
+// coração para favoritar direto no cartão
+function favButton(b, extra) {
+  return `<button type="button" data-fav="${esc(b.id)}" aria-pressed="${Boolean(b.favorite)}" aria-label="${b.favorite ? 'Remover dos favoritos' : 'Favoritar'} ${esc(b.title)}" class="shrink-0 h-8 w-8 rounded-full text-lg leading-none ${b.favorite ? 'text-accent' : 'text-muted'} ${extra || ''}">${b.favorite ? '♥' : '♡'}</button>`;
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('[data-fav]');
+  if (!btn) return;
+  e.stopPropagation(); e.preventDefault();
+  const b = state.books.find((x) => x.id === btn.dataset.fav);
+  if (!b) return;
+  b.favorite = !b.favorite;
+  b.updatedAt = Date.now();
+  saveState(); renderShelf();
+}, true);
+</script>
+<style>
+/* + flutuante: redondo, ícone centralizado e alinhado à borda da barra */
+#btn-new-book.fab { right: max(16px, calc(50% - 210px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 54px; height: 54px; min-width: 54px; min-height: 54px; margin: 0; padding: 0; gap: 0; border: 0; line-height: 0; align-items: center; justify-content: center; border-radius: 50%; }
+#btn-new-book.fab:not(.hidden) { display: flex; }
+#btn-new-book.fab > :not(svg):not(i) { display: none; }
+#btn-new-book.fab svg { width: 24px; height: 24px; margin: 0; }
+</style>
 </body>
 </html>
