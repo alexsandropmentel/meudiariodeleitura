@@ -3149,7 +3149,7 @@
       const pool = suggestOnlineQuery
         ? suggestOnlineResults
         : personal ? forYou : BOOK_SUGGESTIONS.filter((s) => suggestFilter === 'todos' || s.mood === suggestFilter);
-      const items = pool.filter((s) => !existing.has(mainTitle(s.title)));
+      const items = pool.filter((s) => !existing.has(mainTitle(s.title)) && !(state.prefs.hiddenSug || []).includes(mainTitle(s.title)));
       if (!items.length) {
         list.innerHTML = `<div class="rounded-2xl border border-dashed border-line bg-cream/60 p-5 text-center text-xs text-muted">${suggestOnlineQuery ? 'Nenhum livro novo encontrado.' : personal ? 'Favorite ou conclua livros com autor preenchido para receber sugestões.' : 'Você já adicionou todas essas sugestões!'}</div>`;
         return;
@@ -3169,6 +3169,7 @@
               ${s.reason ? `<p class="text-[10px] font-semibold text-accent line-clamp-2">${esc(s.reason)}</p>` : ''}
             </div>
             <button type="button" data-add-sug="${esc(key)}" class="rounded-full bg-accent px-3 py-1.5 text-[10px] font-semibold text-white shrink-0">+ Quero ler</button>
+            <button type="button" data-hide-sug="${esc(s.title)}" aria-label="Não tenho interesse" class="px-1 text-muted shrink-0">✕</button>
           </div>`;
       }).join('');
 
@@ -4262,6 +4263,114 @@ document.addEventListener('DOMContentLoaded', () => {
     state.profile.musicUrl = link;
     saveState(); renderMusic();
     if (link && !musicEmbed(link)) showToast('Não reconheci o link da música.');
+  });
+  renderMusic();
+});
+</script>
+<style>
+#status-chips, .shelf-tools { margin-top: .6rem !important; }
+#btn-new-book.fab { position: fixed; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 50%; font-size: 0; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
+#btn-new-book.fab svg { width: 26px; height: 26px; }
+</style>
+<script>
+const tabBeforeFab = switchTab;
+switchTab = (tab) => { tabBeforeFab(tab); el('btn-new-book').classList.toggle('hidden', currentTab !== 'shelf'); };
+document.addEventListener('DOMContentLoaded', () => {
+  const add = el('btn-new-book'), random = el('btn-random-book');
+  el('search-input').parentElement.style.minWidth = '0';
+  el('search-input').placeholder = 'Buscar livro ou autor';
+  el('search-input').parentElement.parentElement.classList.replace('flex-wrap', 'flex-nowrap');
+  el('btn-toggle-filters').parentElement.insertBefore(random, el('btn-clear-filters'));
+  el('shelf-filters-bar').parentElement.classList.add('shelf-tools');
+  add.setAttribute('aria-label', 'Novo livro');
+  add.classList.add('fab');
+  document.body.append(add);
+});
+</script>
+<script>
+// cartão próprio para uma música do Apple Music (cai no player original se a consulta falhar)
+const embedMusic = renderMusic;
+let shownSong = '';
+renderMusic = async () => {
+  const box = el('profile-music'), link = String(state.profile.musicUrl || '').trim();
+  let id = '', country = 'br';
+  try {
+    const u = new URL(link);
+    if (u.hostname === 'music.apple.com') {
+      id = u.searchParams.get('i') || (u.pathname.match(/\/song\/(?:[^/]+\/)?(\d+)/) || [])[1] || '';
+      country = u.pathname.split('/')[1] || 'br';
+    }
+  } catch { /* sem link */ }
+  if (!/^\d+$/.test(id)) { shownSong = ''; return embedMusic(); }
+  if (shownSong === link) return;
+  shownSong = link;
+  const song = (await getJSON(`https://itunes.apple.com/lookup?id=${id}&country=${encodeURIComponent(country)}`))?.results?.[0];
+  if (shownSong !== link) return;
+  if (!song?.previewUrl) return embedMusic();
+  const art = safeUrl((song.artworkUrl100 || '').replace('100x100', '600x600'));
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="relative overflow-hidden rounded-3xl p-4 flex items-center gap-4 text-white" style="background:#222">
+    <img src="${esc(art)}" alt="" class="absolute inset-0 h-full w-full object-cover blur-2xl scale-150 opacity-60">
+    <img src="${esc(art)}" alt="Capa de ${esc(song.trackName)}" class="relative h-20 w-20 rounded-2xl shadow-xl">
+    <div class="relative flex-1 min-w-0" style="text-shadow:0 1px 4px rgba(0,0,0,.7)">
+      <p class="text-[10px] font-semibold uppercase tracking-wider">Minha trilha</p>
+      <p class="font-display text-base font-bold truncate">${esc(song.trackName)}</p>
+      <p class="text-xs truncate">${esc(song.artistName)}</p>
+      <a href="${esc(safeUrl(link))}" target="_blank" rel="noopener" class="text-[10px] underline">Ouvir completa no Apple Music</a>
+      <div class="mt-1.5 h-1 rounded-full" style="background:rgba(255,255,255,.3)"><div id="song-bar" class="h-1 rounded-full bg-white" style="width:0"></div></div>
+    </div>
+    <button id="song-play" type="button" aria-label="Tocar trecho" class="relative h-12 w-12 shrink-0 rounded-full bg-white text-lg" style="color:#222">▶</button>
+    <audio id="song-audio" src="${esc(safeUrl(song.previewUrl))}" preload="none"></audio></div>`;
+  const audio = el('song-audio'), play = el('song-play');
+  play.onclick = () => (audio.paused ? audio.play() : audio.pause());
+  audio.onplay = () => { play.textContent = '❚❚'; };
+  audio.onpause = () => { play.textContent = '▶'; };
+  audio.ontimeupdate = () => { el('song-bar').style.width = `${(audio.currentTime / (audio.duration || 30)) * 100}%`; };
+};
+
+// sugestões: autores e gêneros preferidos, rodízio e "não tenho interesse"
+let sugPool = [], sugOffset = 0;
+const sugPage = () => [...sugPool, ...sugPool].slice(sugOffset, sugOffset + Math.min(8, sugPool.length));
+loadForYou = async () => {
+  const liked = state.books.filter((b) => b.favorite || b.status === 'lido').sort((a, b) => (b.favorite - a.favorite) || (b.rating - a.rating));
+  const seeds = [...new Map(liked.filter((b) => b.author).map((b) => [normText(b.author), b])).values()].slice(0, 6);
+  const genres = liked.map((b) => normText(b.genre)).filter(Boolean);
+  const key = seeds.map((b) => b.author).join('|') + genres.join();
+  if (forYou && key === forYouKey) return;
+  forYouKey = key; forYou = null;
+  const groups = await Promise.all(seeds.map(async (seed) => {
+    const name = seed.author.split(',')[0];
+    return (await searchBooksOnline(name))
+      .filter((x) => x.coverUrl && normText(x.author).includes(normText(name)) && !/box|kit|resumo|colecao/.test(normText(x.title)))
+      .slice(0, 4).map((x) => ({ ...x, reason: `Porque você leu ${seed.title}` }));
+  }));
+  if (key !== forYouKey) return;
+  // intercala os autores para a lista não repetir o mesmo nome em sequência
+  const mixed = [0, 1, 2, 3].flatMap((i) => groups.map((g) => g[i]).filter(Boolean));
+  const byGenre = BOOK_SUGGESTIONS.filter((s) => genres.includes(normText(s.genre))).map((s) => ({ ...s, reason: `Você gosta de ${s.genre}` }));
+  const hidden = state.prefs.hiddenSug || [], owned = new Set(state.books.map((b) => mainName(b.title)));
+  sugPool = [...new Map([...mixed, ...byGenre].map((s) => [mainName(s.title), s])).values()]
+    .filter((s) => !owned.has(mainName(s.title)) && !hidden.includes(mainName(s.title)));
+  sugOffset = 0;
+  forYou = sugPage();
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  el('suggest-list').insertAdjacentHTML('afterend', '<button id="btn-more-sug" type="button" class="mt-2 w-full rounded-full border border-line py-2 text-xs font-semibold">Ver outras sugestões</button>');
+  el('btn-more-sug').onclick = () => {
+    if (suggestFilter !== 'paravoce' || !sugPool.length) return showToast('Disponível no filtro Para você.');
+    sugOffset = (sugOffset + 8) % sugPool.length;
+    forYou = sugPage();
+    renderSuggestions();
+  };
+  el('suggest-list').addEventListener('click', (e) => {
+    const x = e.target.closest('[data-hide-sug]');
+    if (!x) return;
+    const title = mainName(x.dataset.hideSug);
+    (state.prefs.hiddenSug ||= []).push(title);
+    sugPool = sugPool.filter((s) => mainName(s.title) !== title);
+    sugOffset = 0; forYou = sugPage();
+    saveState(); renderSuggestions();
   });
   renderMusic();
 });
