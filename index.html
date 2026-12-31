@@ -2784,7 +2784,14 @@
       ctx.fillText(topTag, W / 2, cardY + 95);
 
       if (storyState.mode === 'book' && book) {
-        const cw = 420, ch = 620, cx = (W - cw) / 2, cy = cardY + 150;
+        paintBookStory(ctx, W, H, book, mainImg, fontDisplay, accent);
+        if (drawId !== storyDrawId) return;
+        const view = document.getElementById('story-canvas');
+        view.width = W; view.height = H;
+        view.getContext('2d').drawImage(canvas, 0, 0);
+        return;
+        const ch = storyState.show.review && book.notes ? 620 : 760;
+        const cw = Math.round(ch * 420 / 620), cx = (W - cw) / 2, cy = cardY + 150;
         ctx.save();
         roundRectPath(ctx, cx, cy, cw, ch, 28);
         ctx.shadowColor = 'rgba(0,0,0,0.32)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
@@ -2800,9 +2807,10 @@
           g.addColorStop(0, accent); g.addColorStop(1, '#3B2C24');
           ctx.fillStyle = g; ctx.fillRect(cx, cy, cw, ch);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = `700 180px ${fontDisplay}`;
-          ctx.textBaseline = 'middle';
-          ctx.fillText((book.title || '?')[0].toUpperCase(), W / 2, cy + ch / 2);
+          ctx.font = `700 54px ${fontDisplay}`;
+          ctx.textAlign = 'center';
+          const lines = wrapCanvasLines(ctx, book.title, cw - 80, 5);
+          lines.forEach((line, i) => ctx.fillText(line, W / 2, cy + ch / 2 + (i - (lines.length - 1) / 2) * 68));
           ctx.textBaseline = 'alphabetic';
         }
         ctx.restore();
@@ -4350,6 +4358,278 @@ const statsBeforeMap = renderStats;
 renderStats = () => { statsBeforeMap(); drawMap(); };
 
 document.addEventListener('DOMContentLoaded', () => applyBackground());
+</script>
+<script>
+const BOX = 'card-surface rounded-3xl p-4 space-y-3 text-xs';
+const PILL = 'rounded-full border border-line px-3 py-1.5 font-semibold';
+
+// modo foco: o fim é guardado em horário real, então segue certo se o app ficar em segundo plano
+let focusEnd = 0, focusMin = 0, focusTick = 0, wake = null;
+function endFocus(completed) {
+  clearInterval(focusTick);
+  wake?.release().catch(() => {}); wake = null;
+  el('focus-screen').classList.add('hidden');
+  if (!completed) return;
+  const day = todayISO(), log = (state.prefs.focusLog ||= {});
+  log[day] = (log[day] || 0) + focusMin;
+  if (!new Set(getAllCheckedDates()).has(day)) {
+    const b = document.createElement('button');
+    b.dataset.toggleDay = day; document.body.append(b); b.click(); b.remove();
+  }
+  saveState(); renderCurrent(); celebrate();
+  showToast(`Foco concluído: ${focusMin} minutos de leitura!`);
+}
+function startFocus(min) {
+  focusMin = min; focusEnd = Date.now() + min * 60000;
+  el('focus-screen').classList.remove('hidden');
+  const tick = () => {
+    const left = Math.max(0, Math.round((focusEnd - Date.now()) / 1000));
+    el('focus-time').textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+    if (!left) endFocus(true);
+  };
+  clearInterval(focusTick); focusTick = setInterval(tick, 1000); tick();
+  navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {});
+}
+
+// lembrete diário pelo Calendário do aparelho (toca mesmo com o app fechado)
+async function addReminder() {
+  const [h, m] = (el('remind-time').value || '21:00').split(':');
+  const day = todayISO().replace(/-/g, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DiarioLeitura//PT', 'BEGIN:VEVENT', `UID:leitura-diaria@diario`, `DTSTAMP:${day}T000000Z`, `DTSTART:${day}T${h}${m}00`, 'DURATION:PT20M', 'RRULE:FREQ=DAILY', 'SUMMARY:📖 Hora de ler', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Hora de ler', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const file = new File([ics], 'lembrete-leitura.ics', { type: 'text/calendar' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  downloadFile(ics, 'lembrete-leitura.ics', 'text/calendar');
+}
+
+function drawBackupNotice() {
+  const last = state.prefs.lastBackup || 0, days = Math.floor((Date.now() - last) / 864e5);
+  const due = state.books.length > 0 && days > 15;
+  el('backup-notice').classList.toggle('hidden', !due);
+  el('backup-text').textContent = last ? `Seu último backup foi há ${days} dias.` : 'Você ainda não fez backup por aqui.';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.body.insertAdjacentHTML('beforeend', `<div id="focus-screen" class="hidden fixed inset-0 z-[80] flex flex-col items-center justify-center gap-6 text-white" style="background:#1d201a">
+    <p class="font-display text-lg">Só você e o livro</p><p id="focus-time" class="font-display text-7xl font-bold tabular-nums"></p>
+    <p class="text-xs opacity-70">Dica: ative o modo Não Perturbe.</p><button id="focus-stop" type="button" class="rounded-full border border-white/40 px-6 py-3 text-sm font-semibold">Encerrar</button></div>`);
+  el('focus-stop').onclick = () => endFocus(false);
+
+  el('btn-retro').insertAdjacentHTML('beforebegin', `<div class="${BOX}"><p class="font-display text-sm font-bold">Hora de focar</p>
+    <div class="flex gap-2">${[15, 25, 45].map((n) => `<button type="button" data-focus="${n}" class="${PILL} flex-1">${n} min</button>`).join('')}</div>
+    <div class="flex items-center gap-2"><span>Lembrar todo dia às</span><input id="remind-time" type="time" value="21:00" class="rounded-xl border border-line bg-cream px-2 py-1"><button id="btn-remind" type="button" class="${PILL} bg-accent text-white">Criar</button></div></div>`);
+  document.querySelectorAll('[data-focus]').forEach((b) => { b.onclick = () => startFocus(Number(b.dataset.focus)); });
+  el('btn-remind').onclick = addReminder;
+
+  // perfil: favoritos em destaque, "Meu gosto" e rótulos
+  const reactions = el('profile-top-reactions'), genres = el('profile-top-genres');
+  const rCard = reactions.closest('.card-surface'), gCard = genres.closest('.card-surface');
+  if (rCard !== gCard) {
+    rCard.insertAdjacentHTML('afterbegin', '<p class="font-display text-base font-bold">Meu gosto</p>');
+    [...gCard.children].forEach((c) => rCard.append(c));
+    gCard.remove();
+  }
+  const labels = [...document.querySelectorAll('p')];
+  const days = labels.find((p) => p.textContent === 'Dias');
+  if (days) days.textContent = 'Dias de leitura';
+
+  // lembrete de backup
+  document.querySelector('header').insertAdjacentHTML('afterend', `<div id="backup-notice" class="hidden mx-auto mt-3 max-w-md px-4"><div class="${BOX}"><p id="backup-text" class="font-semibold"></p><button id="btn-backup-now" type="button" class="${PILL} bg-accent text-white">Fazer backup agora</button></div></div>`);
+  el('btn-backup-now').onclick = () => el('btn-export-json').click();
+  el('btn-export-json').addEventListener('click', () => { state.prefs.lastBackup = Date.now(); saveState(); drawBackupNotice(); });
+  drawBackupNotice();
+});
+</script>
+<style>
+/* acabamento: lista compacta, botão + discreto, números alinhados */
+#books-container:not(.grid) > * { padding: .75rem !important; }
+#books-container:not(.grid) .book-cover-frame { width: 4rem !important; height: 6rem !important; }
+#currently-reading-list .book-cover-frame { width: 4.5rem !important; height: 6.75rem !important; }
+#btn-new-book.fab { width: 50px; height: 50px; right: 14px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+#shelf-filters-bar button, #shelf-filters-bar select { min-height: 38px; height: 38px; }
+main { padding-bottom: 4.5rem; }
+#annual-heatmap button, #goal-books, #goal-pages { font-variant-numeric: tabular-nums; }
+</style>
+<script>
+// Frequência: metas e ritmo primeiro; foco e retrospectiva depois
+document.addEventListener('DOMContentLoaded', () => {
+  const focus = document.querySelector('[data-focus]').closest('.card-surface');
+  el('extra-stats').after(focus, el('btn-retro'));
+});
+</script>
+<script>
+// animação ao marcar uma reação: o botão "pula" e os emojis sobem
+function reactionBurst(emoji, x, y) {
+  if (!document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement('span');
+    s.textContent = emoji;
+    s.className = 'reaction-fx';
+    s.style.cssText = `position:fixed;left:${x - 12}px;top:${y - 14}px;z-index:99;pointer-events:none;font-size:${i ? 16 + Math.random() * 14 : 56}px`;
+    document.body.append(s);
+    const dx = i ? (Math.random() - 0.5) * 180 : 0;
+    const dy = i ? -60 - Math.random() * 130 : -90;
+    s.animate([
+      { transform: 'translate(0, 0) scale(.3)', opacity: 1 },
+      { transform: `translate(${dx * 0.7}px, ${dy * 0.8}px) scale(1.2)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1) rotate(${dx / 4}deg)`, opacity: 0 }
+    ], { duration: 800 + Math.random() * 400, easing: 'ease-out', fill: 'forwards' }).onfinish = () => s.remove();
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  el('book-reactions-picker').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-react]');
+    if (!btn) return;
+    const id = btn.dataset.react, reaction = getAllReactions().find((r) => r.id === id);
+    if (!reaction || formReactions.includes(id)) return;
+    const box = btn.getBoundingClientRect();
+    reactionBurst(reaction.emoji, box.left + box.width / 2, box.top + box.height / 2);
+    // o botão é redesenhado logo depois do toque
+    setTimeout(() => document.querySelector(`#book-reactions-picker [data-react="${CSS.escape(id)}"]`)?.parentElement
+      .animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 350 }), 0);
+  }, true);
+});
+</script>
+<style>
+/* barra inferior flutuante, sem animações */
+#bottom-nav { padding: 0 16px calc(10px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+#bottom-nav .bottom-dock { pointer-events: auto; max-width: 420px; margin: 0 auto; gap: 4px; padding: 6px; border-radius: 999px; background: rgb(var(--bg-paper) / .94); border: 1px solid rgb(var(--border-line)); box-shadow: 0 8px 24px rgb(0 0 0 / .14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+#bottom-nav .nav-tab { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-height: 46px; height: 46px; margin: 0; padding: 0 8px; border-radius: 999px; transform: none; transition: none; animation: none; box-shadow: none; }
+#bottom-nav .nav-tab::before { display: none; }
+#bottom-nav .nav-tab svg { animation: none; transform: none; }
+#bottom-nav .nav-tab .nav-label { font-size: 12px; max-width: none; opacity: 1; margin: 0; transform: none; transition: none; }
+#bottom-nav .nav-tab.is-active { background: rgb(var(--color-accent, 99 114 73)); color: #fff; }
+#bottom-nav .nav-tab.is-active .nav-label { color: #fff; }
+#btn-new-book.fab { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+</style>
+<style>
+/* Estúdio de Story: download discreto e abas em controle único */
+#btn-download-story { flex: 0 0 auto; margin-right: auto; border: 0; background: transparent; padding: .35rem .25rem; font-size: 11px; font-weight: 500; color: rgb(var(--text-muted)); opacity: .85; }
+#btn-share-story { width: 2.25rem; height: 2.25rem; }
+.story-tabs { gap: 2px !important; padding: 3px; border-radius: 999px; background: rgb(var(--border-line) / .55); }
+.story-tabs .story-mode-btn { border: 1px solid transparent; border-radius: 999px; background: transparent; transition: background-color .3s ease, color .3s ease, box-shadow .3s ease; }
+.story-tabs .story-mode-btn.bg-accent { background: rgb(var(--bg-paper)); color: rgb(var(--color-accent)); box-shadow: 0 1px 4px rgb(0 0 0 / .14); }
+#story-canvas { transition: opacity .3s ease; }
+#story-canvas.switching { opacity: .35; }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tabs = document.querySelector('.story-mode-btn').parentElement;
+  tabs.classList.add('story-tabs');
+  tabs.addEventListener('click', () => {
+    el('story-canvas').classList.add('switching');
+    setTimeout(() => el('story-canvas').classList.remove('switching'), 220);
+  });
+});
+</script>
+<style>
+/* Estúdio de Story: palco para a prévia, fundos em bolinhas e opções em pílulas */
+.story-stage { background: radial-gradient(circle at 50% 30%, rgb(var(--color-accent) / .2), rgb(var(--color-accent) / .05) 70%); border-radius: 28px; padding: 14px; }
+.story-stage #story-canvas { display: block; margin: 0 auto; box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
+.story-swatches { display: flex !important; justify-content: space-between; gap: 4px !important; }
+.story-swatches .story-bg-btn { flex: 1; flex-direction: column; gap: 5px; padding: 0; border: 0; background: transparent; font-size: 10px; color: inherit; }
+.story-swatches .story-bg-btn > span:first-child { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgb(var(--border-line)); }
+.story-swatches .story-bg-btn.bg-accent > span:first-child { box-shadow: 0 0 0 2px rgb(var(--bg-paper)), 0 0 0 4px rgb(var(--color-accent)); }
+#story-show-options:not(.hidden) { gap: 6px; }
+#story-show-options label { border: 1px solid rgb(var(--border-line)); border-radius: 999px; padding: 7px 12px; cursor: pointer; opacity: .6; }
+#story-show-options label:has(input:checked) { opacity: 1; border-color: rgb(var(--color-accent)); background: rgb(var(--color-accent) / .12); }
+#story-show-options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  el('story-canvas').parentElement.classList.add('story-stage');
+  const buttons = [...document.querySelectorAll('.story-bg-btn')];
+  buttons[0].parentElement.classList.add('story-swatches');
+  buttons.forEach((b) => {
+    if (b.dataset.storyBg === 'capa') b.insertAdjacentHTML('afterbegin', '<span style="background:linear-gradient(#7a4a68,#17110e)"></span>');
+  });
+});
+</script>
+<style>
+.story-stage { width: 100%; box-sizing: border-box; border: 0 !important; box-shadow: none !important; }
+.story-stage #story-canvas { height: 46vh; width: auto !important; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 18px; }
+</style>
+<script>
+// Story do livro: tela cheia, capa grande e tudo centralizado
+function paintBookStory(ctx, W, H, book, img, font, accent) {
+  const mode = storyState.bg, show = storyState.show, mid = W / 2;
+  const hue = [...String(book.title)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) % 360, 7);
+  let tone = [`hsl(${hue}, 35%, 34%)`, '#16100E'];
+  if (img) {
+    try {
+      const one = document.createElement('canvas');
+      one.width = one.height = 1;
+      one.getContext('2d').drawImage(img, 0, 0, 1, 1);
+      const [r, g, b] = one.getContext('2d').getImageData(0, 0, 1, 1).data;
+      tone = [`rgb(${r * 0.7 | 0}, ${g * 0.7 | 0}, ${b * 0.7 | 0})`, '#16100E'];
+    } catch { /* capa bloqueada */ }
+  }
+  const fills = { paper: ['#F8F3EA', '#EBE1CF'], dark: ['#241E1B', '#0F0C0B'], accent: [accent, '#2A1D17'], capa: tone, blur: tone };
+  const light = mode === 'paper', ink = light ? '#2B211C' : '#FFFFFF', soft = light ? 'rgba(43,33,28,.62)' : 'rgba(255,255,255,.75)';
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  (fills[mode] || fills.paper).forEach((c, i) => g.addColorStop(i, c));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (mode === 'blur' && img) {
+    ctx.drawImage(softBlur(img, W, H, storyState.blurAmount || 30), 0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, W, H);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+
+  ctx.font = `700 68px ${font}`;
+  const title = wrapCanvasLines(ctx, book.title, W - 180, 2);
+  const reactions = show.reactions ? getAllReactions().filter((r) => (book.reactions || []).includes(r.id)).slice(0, 3) : [];
+  ctx.font = `italic 500 34px ${font}`;
+  const review = show.review && book.notes ? wrapCanvasLines(ctx, `“${book.notes}”`, W - 220, 3) : [];
+  const reading = book.status === 'lendo', stars = show.rating && book.rating > 0, date = show.date && book.finishDate;
+  const below = 100 + title.length * 80 + (book.author ? 56 : 0) + (stars ? 80 : 0) + (reading ? 100 : 0) + (reactions.length ? 100 : 0) + (date ? 56 : 0) + (review.length ? review.length * 48 + 30 : 0);
+  const ch = Math.max(460, Math.min(960, 1520 - below)), cw = Math.round(ch * 0.66);
+  let y = Math.max(170, (H - (70 + ch + below)) / 2);
+
+  ctx.fillStyle = soft; ctx.font = '700 28px Inter, sans-serif';
+  ctx.fillText(reading ? 'LENDO AGORA' : book.status === 'lido' ? 'LEITURA CONCLUÍDA' : 'QUERO LER', mid, y);
+  y += 60;
+  const x = mid - cw / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 30;
+  roundRectPath(ctx, x, y, cw, ch, 26); ctx.fillStyle = `hsl(${hue}, 35%, 36%)`; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  roundRectPath(ctx, x, y, cw, ch, 26); ctx.clip();
+  if (img) drawCoverCropped(ctx, img, x, y, cw, ch);
+  else {
+    ctx.fillStyle = '#FFFFFF'; ctx.font = `700 60px ${font}`;
+    wrapCanvasLines(ctx, book.title, cw - 80, 5).forEach((line, i, all) => ctx.fillText(line, mid, y + ch / 2 + (i - (all.length - 1) / 2) * 74));
+  }
+  ctx.restore();
+  y += ch + 110;
+
+  ctx.fillStyle = ink; ctx.font = `700 68px ${font}`;
+  title.forEach((line) => { ctx.fillText(line, mid, y); y += 80; });
+  if (book.author) { ctx.fillStyle = soft; ctx.font = '500 34px Inter, sans-serif'; ctx.fillText(book.author, mid, y - 14); y += 56; }
+  if (stars) { ctx.fillStyle = '#E2B04A'; ctx.font = '52px Inter, sans-serif'; ctx.fillText('★'.repeat(book.rating) + '☆'.repeat(5 - book.rating), mid, y + 14); y += 80; }
+  if (reading) {
+    const pct = getProgressPercent(book), bw = 560;
+    ctx.fillStyle = light ? 'rgba(43,33,28,.14)' : 'rgba(255,255,255,.22)'; roundRectPath(ctx, mid - bw / 2, y, bw, 16, 8); ctx.fill();
+    if (pct > 0) { ctx.fillStyle = light ? accent : '#FFFFFF'; roundRectPath(ctx, mid - bw / 2, y, Math.max(16, bw * pct / 100), 16, 8); ctx.fill(); }
+    ctx.fillStyle = soft; ctx.font = '600 30px Inter, sans-serif'; ctx.fillText(`${pct}% lido`, mid, y + 62); y += 100;
+  }
+  if (reactions.length) {
+    ctx.font = '600 30px Inter, sans-serif';
+    const pills = reactions.map((r) => { const text = `${r.emoji}  ${r.label}`; return [text, ctx.measureText(text).width + 56]; });
+    let px = mid - (pills.reduce((t, p) => t + p[1], 0) + 16 * (pills.length - 1)) / 2;
+    pills.forEach(([text, w]) => {
+      ctx.fillStyle = light ? 'rgba(43,33,28,.08)' : 'rgba(255,255,255,.16)'; roundRectPath(ctx, px, y - 10, w, 66, 33); ctx.fill();
+      ctx.fillStyle = ink; ctx.fillText(text, px + w / 2, y + 33); px += w + 16;
+    });
+    y += 100;
+  }
+  ctx.fillStyle = soft;
+  if (date) { ctx.font = '500 30px Inter, sans-serif'; ctx.fillText(`Lido em ${new Date(book.finishDate + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}`, mid, y + 16); y += 56; }
+  ctx.font = `italic 500 34px ${font}`;
+  review.forEach((line) => { ctx.fillText(line, mid, y + 36); y += 48; });
+  ctx.fillStyle = soft; ctx.font = '600 26px Inter, sans-serif';
+  ctx.fillText(state.profile.handle || 'Meu Diário de Leitura', mid, H - 90);
+}
 </script>
 </body>
 </html>
