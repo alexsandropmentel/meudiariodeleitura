@@ -454,13 +454,15 @@
               <h2 id="profile-name-display" class="font-display text-xl sm:text-2xl font-bold leading-tight tracking-tight truncate">Leitor(a)</h2>
               <span id="profile-handle-display" class="hidden text-xs font-medium text-muted"></span>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span id="profile-level-badge" class="rounded-full bg-accent/12 border border-accent/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">Leitor Iniciante</span>
-              <span id="profile-favgenre-badge" class="hidden rounded-full bg-cream border border-line px-2.5 py-0.5 text-[10px] font-semibold text-ink/80"></span>
-              <span id="profile-streak-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-accent/10 border border-accent/20 px-2.5 py-0.5 text-[10px] font-semibold text-accent"></span>
-              <span id="profile-avg-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/25 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300"></span>
-            </div>
+            <p class="text-[11px] font-medium text-muted">Diário pessoal de leitura</p>
           </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-nowrap">
+          <span id="profile-level-badge" class="rounded-full bg-accent/12 border border-accent/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent whitespace-nowrap shrink-0">Leitor Iniciante</span>
+          <span id="profile-favgenre-badge" class="hidden rounded-full bg-cream border border-line px-2.5 py-0.5 text-[10px] font-semibold text-ink/80 whitespace-nowrap shrink-0"></span>
+          <span id="profile-streak-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-accent/10 border border-accent/20 px-2.5 py-0.5 text-[10px] font-semibold text-accent whitespace-nowrap shrink-0"></span>
+          <span id="profile-avg-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/25 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap shrink-0"></span>
         </div>
 
         <p id="profile-bio-display" class="text-xs leading-relaxed text-muted">Configure sua bio literária.</p>
@@ -1003,16 +1005,6 @@
             <label class="block text-[11px] font-semibold mb-1">Gênero favorito</label>
             <input id="profile-favgenre-input" type="text" maxlength="24" placeholder="Ex.: Suspense" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
           </div>
-        </div>
-        <div class="space-y-1.5">
-          <label class="block text-[11px] font-semibold">Estilo do banner do perfil</label>
-          <div id="profile-banner-picker" class="grid grid-cols-4 gap-1.5 text-[10px]">
-            <button type="button" data-banner-style="dots" class="rounded-xl border border-line bg-cream py-2 font-semibold transition">Pontilhado</button>
-            <button type="button" data-banner-style="gradient" class="rounded-xl border border-line bg-cream py-2 font-semibold transition">Degradê</button>
-            <button type="button" data-banner-style="solid" class="rounded-xl border border-line bg-cream py-2 font-semibold transition">Suave</button>
-            <button type="button" data-banner-style="minimal" class="rounded-xl border border-line bg-cream py-2 font-semibold transition">Minimal</button>
-          </div>
-          <input id="profile-banner-style-input" type="hidden" value="dots" />
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-line px-5 py-3 shrink-0 bg-paper">
@@ -1898,15 +1890,15 @@
       const monthHeaderHtml = weeks.map((week) => {
         const firstValid = week.find((c) => !c.isFuture) || week[0];
         const m = firstValid.d.getMonth();
-        const show = m !== lastMonth && firstValid.d.getDate() <= 7;
+        const show = m !== lastMonth && firstValid.d.getDate() <= 10;
         if (show) lastMonth = m;
-        return `<div class="w-4 sm:w-[18px] shrink-0 text-[9px] font-semibold text-muted leading-none">${show ? monthNames[m] : ''}</div>`;
+        return `<div class="w-3.5 sm:w-[18px] shrink-0 text-[9px] font-semibold text-muted leading-none overflow-visible whitespace-nowrap">${show ? monthNames[m] : ''}</div>`;
       }).join('');
 
       const columnsHtml = weeks.map((week) => `
         <div class="flex flex-col gap-1 shrink-0">
           ${week.map((c) => {
-            if (c.isFuture) return `<span class="h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-[5px]"></span>`;
+            if (c.isFuture) return `<span class="h-3.5 w-3.5 sm:h-[18px] sm:w-[18px] rounded-[4px]"></span>`;
             const levelClass = c.intensity >= 2
               ? 'bg-accent border-accent text-white shadow-xs'
               : c.intensity === 1
@@ -1914,7 +1906,7 @@
                 : 'bg-cream border-line/80 hover:border-accent';
             const todayRing = c.isToday ? 'ring-2 ring-accent/50 ring-offset-1 ring-offset-paper' : '';
             const label = `${c.d.getDate()} ${monthNames[c.d.getMonth()].toLowerCase()}${c.isChecked ? ' · Lido' : ''}`;
-            return `<button type="button" data-toggle-day="${c.iso}" title="${label}" aria-label="${label}" class="h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-[5px] border transition ${levelClass} ${todayRing}"></button>`;
+            return `<button type="button" data-toggle-day="${c.iso}" title="${label}" aria-label="${label}" class="h-3.5 w-3.5 sm:h-[18px] sm:w-[18px] rounded-[4px] border transition ${levelClass} ${todayRing}"></button>`;
           }).join('')}
         </div>`).join('');
 
@@ -1925,7 +1917,7 @@
         </div>
         <div class="flex items-start gap-2">
           <div class="flex flex-col gap-1 w-3 shrink-0 text-[9px] font-semibold text-muted">
-            ${dayLabels.map((lbl, i) => `<span class="h-4 sm:h-[18px] flex items-center justify-center leading-none">${i === 1 || i === 3 || i === 5 ? lbl : ''}</span>`).join('')}
+            ${dayLabels.map((lbl, i) => `<span class="h-3.5 sm:h-[18px] flex items-center justify-center leading-none">${i === 1 || i === 3 || i === 5 ? lbl : ''}</span>`).join('')}
           </div>
           <div class="flex gap-1">${columnsHtml}</div>
         </div>`;
@@ -1936,26 +1928,6 @@
     // --- RENDER: PERFIL ---
     function renderProfile() {
       const p = state.profile;
-      const bannerBg = document.getElementById('profile-banner-bg');
-      const bannerPat = document.getElementById('profile-banner-pattern');
-      const bStyle = p.bannerStyle || 'dots';
-      if (bannerBg && bannerPat) {
-        bannerBg.className = 'relative h-20 sm:h-24 rounded-t-3xl border-b border-line/40';
-        if (bStyle === 'minimal') {
-          bannerBg.classList.add('bg-cream/60');
-          bannerPat.classList.add('hidden');
-        } else if (bStyle === 'solid') {
-          bannerBg.classList.add('bg-accent/15');
-          bannerPat.classList.add('hidden');
-        } else if (bStyle === 'gradient') {
-          bannerBg.classList.add('profile-banner');
-          bannerPat.classList.add('hidden');
-        } else {
-          bannerBg.classList.add('profile-banner');
-          bannerPat.classList.remove('hidden');
-        }
-      }
-
       const avBox = document.getElementById('profile-avatar-box');
       const avInitial = esc((p.name || 'L')[0].toUpperCase());
       if (p.avatarUrl) avBox.innerHTML = `<img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" class="absolute inset-0 h-full w-full object-cover object-center" onerror="this.parentElement.textContent='${avInitial}'" />`;
@@ -2129,14 +2101,11 @@
 
       // Último backup
       const lb = document.getElementById('last-backup-label');
-      const dot = document.getElementById('backup-warn-dot');
       if (state.lastBackupAt) {
         const days = Math.floor((Date.now() - Number(state.lastBackupAt)) / 86400000);
         lb.textContent = days <= 0 ? 'Último backup: hoje' : `Último backup: há ${days} ${days === 1 ? 'dia' : 'dias'}`;
-        if (dot) dot.classList.toggle('hidden', days < 30);
       } else {
         lb.textContent = 'Nenhum backup feito';
-        if (dot) dot.classList.remove('hidden');
       }
       refreshIcons(document.getElementById('tab-profile'));
     }
@@ -2155,7 +2124,10 @@
       const box = document.getElementById('book-reactions-picker');
       box.innerHTML = getAllReactions().map((r) => {
         const on = formReactions.includes(r.id);
-        return `<button type="button" data-react="${esc(r.id)}" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold border transition ${on ? 'bg-accent text-white border-accent' : 'bg-cream border-line text-ink hover:border-accent'}">${esc(r.emoji)} ${esc(r.label)}</button>`;
+        const delBtn = r.custom
+          ? `<button type="button" data-del-react="${esc(r.id)}" title="Remover reação" aria-label="Remover reação ${esc(r.label)}" class="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] leading-none hover:bg-black/15 transition">×</button>`
+          : '';
+        return `<span class="inline-flex items-center rounded-full border transition ${on ? 'bg-accent text-white border-accent' : 'bg-cream border-line text-ink hover:border-accent'}"><button type="button" data-react="${esc(r.id)}" class="inline-flex items-center gap-1 py-1.5 text-[11px] font-semibold ${r.custom ? 'pl-3 pr-1' : 'px-3'}">${esc(r.emoji)} ${esc(r.label)}</button>${delBtn ? `<span class="pr-1.5">${delBtn}</span>` : ''}</span>`;
       }).join('');
       box.querySelectorAll('[data-react]').forEach((btn) => {
         btn.onclick = () => {
@@ -2163,6 +2135,21 @@
           if (formReactions.includes(id)) formReactions = formReactions.filter((x) => x !== id);
           else formReactions.push(id);
           renderReactionsPicker();
+        };
+      });
+      box.querySelectorAll('[data-del-react]').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.delReact;
+          state.customReactions = (state.customReactions || []).filter((r) => r.id !== id);
+          formReactions = formReactions.filter((x) => x !== id);
+          state.books.forEach((b) => {
+            if (Array.isArray(b.reactions)) b.reactions = b.reactions.filter((x) => x !== id);
+          });
+          saveState();
+          renderReactionsPicker();
+          populateShelfFilters();
+          showToast('Reação removida.');
         };
       });
     }
@@ -2408,7 +2395,7 @@
       canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext('2d');
       const pal = PALETTES.find((p) => p.id === state.profile.palette) || PALETTES[0];
-      const accent = pal.hex;
+      const accent = state.profile.customAccentHex || pal.hex;
       const fontDisplay = `'${state.profile.font || 'Fraunces'}', Georgia, serif`;
       storyState.tainted = false;
       document.getElementById('story-cors-hint').classList.add('hidden');
@@ -2900,6 +2887,42 @@
     function initEvents() {
       document.querySelectorAll('.nav-tab').forEach((btn) => { btn.onclick = () => switchTab(btn.dataset.tab); });
 
+      // Fecha qualquer modal pelo botão [data-close], tocando fora ou com Esc
+      document.addEventListener('click', (e) => {
+        const closeBtn = e.target.closest('[data-close]');
+        if (closeBtn) {
+          closeModal(closeBtn.dataset.close);
+          return;
+        }
+        if (e.target.classList && e.target.classList.contains('modal-backdrop')) {
+          e.target.classList.add('hidden');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => m.classList.add('hidden'));
+        }
+      });
+      document.getElementById('btn-confirm-cancel').onclick = () => { confirmCallback = null; closeModal('confirm-modal'); };
+      document.getElementById('btn-confirm-ok').onclick = () => {
+        const fn = confirmCallback;
+        confirmCallback = null;
+        closeModal('confirm-modal');
+        if (typeof fn === 'function') fn();
+      };
+      document.getElementById('toast-undo').onclick = () => {
+        if (typeof undoCallback === 'function') {
+          const fn = undoCallback;
+          undoCallback = null;
+          fn();
+        }
+      };
+      document.getElementById('btn-theme-toggle').onclick = () => {
+        state.profile.darkMode = !state.profile.darkMode;
+        saveState();
+        applyTheme();
+      };
+
       // Oculta/exibe a barra inferior suavemente ao rolar
       const bottomNav = document.getElementById('bottom-nav');
       let lastScrollY = window.scrollY || 0;
@@ -3292,18 +3315,6 @@
         document.getElementById('profile-bio-input').value = state.profile.bio || '';
         document.getElementById('profile-title-input').value = state.profile.readerTitle || '';
         document.getElementById('profile-favgenre-input').value = state.profile.favoriteGenre || '';
-        const bInput = document.getElementById('profile-banner-style-input');
-        bInput.value = state.profile.bannerStyle || 'dots';
-        const paintBannerOpts = () => {
-          document.querySelectorAll('#profile-banner-picker [data-banner-style]').forEach((btn) => {
-            const on = btn.dataset.bannerStyle === bInput.value;
-            btn.className = `rounded-xl border py-2 font-semibold transition ${on ? 'border-accent bg-accent text-white' : 'border-line bg-cream text-muted hover:border-accent/60'}`;
-          });
-        };
-        paintBannerOpts();
-        document.querySelectorAll('#profile-banner-picker [data-banner-style]').forEach((btn) => {
-          btn.onclick = () => { bInput.value = btn.dataset.bannerStyle; paintBannerOpts(); };
-        });
 
         const prev = document.getElementById('profile-avatar-preview');
         const prevInit = document.getElementById('profile-avatar-preview-initial');
@@ -3344,7 +3355,6 @@
         state.profile.bio = document.getElementById('profile-bio-input').value.trim();
         state.profile.readerTitle = document.getElementById('profile-title-input').value.trim();
         state.profile.favoriteGenre = document.getElementById('profile-favgenre-input').value.trim();
-        state.profile.bannerStyle = document.getElementById('profile-banner-style-input').value || 'dots';
         saveState(); closeModal('profile-modal'); renderProfile(); showToast('Perfil salvo!');
       };
 
