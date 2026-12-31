@@ -71,6 +71,15 @@
       background-image: linear-gradient(to bottom, transparent 27px, rgb(var(--border-line) / 0.55) 28px);
       background-size: 100% 28px;
     }
+    body.paper-grid {
+      background-image:
+        linear-gradient(to right, rgb(var(--border-line) / 0.42) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(var(--border-line) / 0.42) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    body.font-scale-sm { font-size: 14px; }
+    body.font-scale-md { font-size: 16px; }
+    body.font-scale-lg { font-size: 17.5px; }
 
     .card-surface {
       background-color: rgb(var(--bg-paper));
@@ -118,16 +127,29 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    .nav-tab {
+      position: relative;
+      border-radius: 9999px;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    .nav-tab.is-active {
+      background-color: rgb(var(--color-accent) / 0.14);
+      color: rgb(var(--color-accent));
+    }
+    .nav-tab:active {
+      transform: scale(0.96);
+    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="paper-smooth pb-24">
+<body class="paper-smooth pb-28">
   <!-- Cabeçalho -->
   <header class="sticky top-0 z-30 border-b border-line/80 bg-cream/90 backdrop-blur-md">
     <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
       <div class="min-w-0">
-        <h1 class="font-display text-lg sm:text-xl font-bold leading-tight tracking-tight truncate">Meu Diário de Leitura</h1>
+        <h1 id="app-header-title" class="font-display text-lg sm:text-xl font-bold leading-tight tracking-tight truncate">Meu Diário de Leitura</h1>
         <p id="app-header-subtitle" class="text-[11px] text-muted truncate">Sua estante, seu ritmo e suas memórias literárias</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -326,7 +348,10 @@
       <!-- Mapa de Calor Anual -->
       <div class="card-surface rounded-3xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-display text-sm font-bold">Mapa de leitura anual</h3>
+          <div>
+            <h3 class="font-display text-sm font-bold">Mapa de leitura</h3>
+            <p id="heatmap-summary" class="text-[11px] text-muted">Últimos 6 meses · toque para marcar</p>
+          </div>
           <div class="flex items-center gap-1.5 text-[10px] text-muted">
             <span>Menos</span>
             <span class="h-3 w-3 rounded-[3px] bg-cream border border-line"></span>
@@ -335,7 +360,9 @@
             <span>Mais</span>
           </div>
         </div>
-        <div id="annual-heatmap" class="flex flex-wrap gap-1 overflow-x-auto pb-1"></div>
+        <div id="annual-heatmap-scroll" class="overflow-x-auto no-scrollbar pb-1">
+          <div id="annual-heatmap" class="inline-flex flex-col gap-1.5 min-w-full"></div>
+        </div>
       </div>
     </section>
 
@@ -343,8 +370,8 @@
     <section id="tab-profile" class="hidden space-y-4 tab-fade-in">
       <!-- Banner Editorial de Perfil -->
       <div class="card-surface rounded-3xl">
-        <div class="profile-banner relative h-20 sm:h-24 rounded-t-3xl border-b border-line/40">
-          <div class="absolute inset-0 overflow-hidden rounded-t-3xl opacity-25" style="background-image: radial-gradient(rgb(var(--color-accent)) 1px, transparent 1px); background-size: 16px 16px;"></div>
+        <div id="profile-banner-bg" class="profile-banner relative h-20 sm:h-24 rounded-t-3xl border-b border-line/40">
+          <div id="profile-banner-pattern" class="absolute inset-0 overflow-hidden rounded-t-3xl opacity-25" style="background-image: radial-gradient(rgb(var(--color-accent)) 1px, transparent 1px); background-size: 16px 16px;"></div>
           <div class="absolute right-3 top-3 flex items-center gap-1.5 z-30">
             <button id="btn-share-profile-story" type="button" title="Compartilhar Story" aria-label="Compartilhar Story" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-paper/90 backdrop-blur border border-line/90 shadow-sm hover:border-accent transition">
               <i data-lucide="share-2" class="h-3.5 w-3.5 text-accent"></i>
@@ -352,7 +379,6 @@
             <div class="relative">
               <button id="btn-profile-settings" type="button" title="Configurações" aria-label="Configurações" aria-expanded="false" class="relative inline-flex h-8 w-8 items-center justify-center rounded-full bg-paper/90 backdrop-blur border border-line/90 shadow-sm hover:border-accent transition">
                 <i data-lucide="settings" class="h-3.5 w-3.5 text-ink"></i>
-                <span id="backup-warn-dot" class="hidden absolute top-1 right-1 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-paper"></span>
               </button>
               <div id="profile-settings-menu" class="hidden absolute right-0 top-10 z-40 w-52 card-surface rounded-2xl p-1.5 shadow-xl space-y-0.5 text-xs">
                 <button id="btn-edit-profile" type="button" class="w-full flex items-center gap-2 rounded-xl px-3 py-2 font-semibold hover:bg-cream transition text-left">
@@ -378,24 +404,27 @@
           <div class="-mt-8 sm:-mt-10 flex flex-col sm:flex-row sm:items-end gap-3">
             <div id="profile-avatar-box" class="relative z-10 aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-full ring-4 ring-paper border border-accent/40 bg-gradient-to-br from-accent to-mustard text-white flex items-center justify-center font-display text-2xl sm:text-3xl font-bold shadow-md overflow-hidden shrink-0 mx-auto sm:mx-0">L</div>
             <div class="flex-1 min-w-0 text-center sm:text-left pb-0.5 space-y-1">
-              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-0.5">
                 <h2 id="profile-name-display" class="font-display text-2xl font-bold leading-tight tracking-tight">Leitor(a)</h2>
-                <span id="profile-level-badge" class="rounded-full bg-accent/15 border border-accent/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">Leitor Iniciante</span>
+                <span id="profile-handle-display" class="hidden text-xs font-medium text-muted"></span>
               </div>
-              <p id="profile-bio-display" class="text-xs leading-relaxed text-muted max-w-lg mx-auto sm:mx-0">Configure sua bio literária.</p>
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                <span id="profile-level-badge" class="rounded-full bg-accent/15 border border-accent/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">Leitor Iniciante</span>
+                <span id="profile-favgenre-badge" class="hidden rounded-full bg-cream border border-line px-2.5 py-0.5 text-[10px] font-semibold text-ink/80"></span>
+                <span id="profile-streak-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-accent/10 border border-accent/20 px-2.5 py-0.5 text-[10px] font-semibold text-accent"></span>
+                <span id="profile-avg-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/25 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300"></span>
+              </div>
+              <p id="profile-bio-display" class="text-xs leading-relaxed text-muted max-w-lg mx-auto sm:mx-0 pt-0.5">Configure sua bio literária.</p>
             </div>
           </div>
 
-          <div class="mt-3.5 flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
-            <span id="profile-streak-badge" class="inline-flex items-center gap-1 rounded-full bg-accent/15 border border-accent/20 px-2.5 py-1 text-[11px] font-semibold text-accent"></span>
-            <span id="profile-goal-badge" class="inline-flex items-center gap-1 rounded-full bg-cream border border-line px-2.5 py-1 text-[11px] font-semibold"></span>
-            <span id="profile-avg-badge" class="hidden inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/25 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300"></span>
-          </div>
-
-          <!-- Progresso visual da meta anual -->
-          <div class="mt-3.5 rounded-2xl border border-line/70 bg-cream/55 px-3.5 py-2.5 space-y-1.5">
-            <div class="flex items-center justify-between text-[11px] font-semibold text-muted">
-              <span class="inline-flex items-center gap-1.5"><i data-lucide="target" class="h-3.5 w-3.5 text-accent"></i> Progresso da meta anual</span>
+          <!-- Meta anual unificada -->
+          <div class="mt-4 rounded-2xl border border-line/70 bg-cream/55 px-3.5 py-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-semibold">
+              <span class="inline-flex items-center gap-1.5 text-ink">
+                <i data-lucide="target" class="h-3.5 w-3.5 text-accent"></i>
+                <span id="profile-goal-badge">Meta 2026: 0/12</span>
+              </span>
               <span id="profile-goal-pct" class="text-accent font-bold">0%</span>
             </div>
             <div class="h-2 w-full rounded-full bg-paper overflow-hidden border border-line/60">
@@ -477,17 +506,20 @@
     </section>
   </main>
 
-  <!-- Navegação Inferior (3 abas) -->
-  <nav class="fixed bottom-0 left-0 right-0 z-30 border-t border-line bg-paper/95 backdrop-blur-md">
-    <div class="mx-auto grid max-w-4xl grid-cols-3">
-      <button type="button" data-tab="shelf" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-semibold text-accent">
-        <i data-lucide="library" class="h-5 w-5"></i> Estante
+  <!-- Navegação Inferior Flutuante (3 abas) -->
+  <nav class="pointer-events-none fixed bottom-0 left-0 right-0 z-30 px-4 pb-[max(0.9rem,env(safe-area-inset-bottom))]">
+    <div class="pointer-events-auto mx-auto grid max-w-sm grid-cols-3 gap-1 rounded-full border border-line/90 bg-paper/92 p-1.5 backdrop-blur-xl shadow-[0_12px_32px_-8px_rgba(32,20,14,0.22)]">
+      <button type="button" data-tab="shelf" class="nav-tab is-active flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold">
+        <i data-lucide="library" class="h-[18px] w-[18px]"></i>
+        <span>Estante</span>
       </button>
-      <button type="button" data-tab="stats" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-semibold text-muted">
-        <i data-lucide="bar-chart-3" class="h-5 w-5"></i> Frequência
+      <button type="button" data-tab="stats" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-muted">
+        <i data-lucide="bar-chart-3" class="h-[18px] w-[18px]"></i>
+        <span>Frequência</span>
       </button>
-      <button type="button" data-tab="profile" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-semibold text-muted">
-        <i data-lucide="user" class="h-5 w-5"></i> Perfil
+      <button type="button" data-tab="profile" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-muted">
+        <i data-lucide="user" class="h-[18px] w-[18px]"></i>
+        <span>Perfil</span>
       </button>
     </div>
   </nav>
@@ -887,108 +919,214 @@
 
   <!-- MODAL: PERFIL -->
   <div id="profile-modal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-    <form id="profile-form" class="card-surface w-full max-w-sm rounded-3xl p-5 space-y-4 text-xs">
-      <h3 class="font-display text-base font-bold">Editar perfil</h3>
-      <div class="flex items-center gap-3">
-        <img id="profile-avatar-preview" src="" alt="Avatar" class="hidden h-14 w-14 rounded-full object-cover border border-line shrink-0" />
-        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-cream px-3.5 py-2 font-semibold hover:border-accent transition">
-          <i data-lucide="camera" class="h-4 w-4 text-accent"></i> Trocar foto
-          <input id="profile-avatar-file" type="file" accept="image/*" class="hidden" />
-        </label>
-        <button id="btn-remove-avatar" type="button" class="hidden rounded-full px-3 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-500/10">Remover</button>
+    <form id="profile-form" class="card-surface flex max-h-[90vh] w-full max-w-sm flex-col rounded-3xl overflow-hidden text-xs">
+      <div class="flex items-center justify-between border-b border-line px-5 py-3.5 shrink-0">
+        <h3 class="font-display text-base font-bold">Editar perfil</h3>
+        <button type="button" data-close="profile-modal" class="rounded-full p-1 hover:bg-cream"><i data-lucide="x" class="h-4 w-4"></i></button>
       </div>
-      <div>
-        <label class="block text-[11px] font-semibold mb-1">Nome</label>
-        <input id="profile-name-input" type="text" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
+        <div class="flex items-center gap-3">
+          <div id="profile-avatar-preview-wrap" class="relative h-14 w-14 rounded-full border border-accent/30 bg-gradient-to-br from-accent to-mustard text-white flex items-center justify-center font-display text-xl font-bold overflow-hidden shrink-0">
+            <img id="profile-avatar-preview" src="" alt="Avatar" class="hidden h-full w-full object-cover" />
+            <span id="profile-avatar-preview-initial">L</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-cream px-3.5 py-2 font-semibold hover:border-accent transition">
+              <i data-lucide="camera" class="h-4 w-4 text-accent"></i> Trocar foto
+              <input id="profile-avatar-file" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btn-remove-avatar" type="button" class="hidden rounded-full px-3 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-500/10">Remover</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Nome</label>
+            <input id="profile-name-input" type="text" placeholder="Seu nome" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">@usuário (opcional)</label>
+            <input id="profile-handle-input" type="text" placeholder="@seuperfil" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">Bio literária</label>
+          <textarea id="profile-bio-input" rows="2" placeholder="Conte um pouco sobre o que você gosta de ler..." class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Selo / Título (opcional)</label>
+            <input id="profile-title-input" type="text" maxlength="28" placeholder="Ex.: Devorador de thrillers" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Gênero favorito</label>
+            <input id="profile-favgenre-input" type="text" maxlength="24" placeholder="Ex.: Suspense" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-semibold">Estilo do banner do perfil</label>
+          <div id="profile-banner-picker" class="grid grid-cols-4 gap-1.5 text-[10px]">
+            <button type="button" data-banner-style="dots" class="rounded-xl border border-line bg-cream py-2 font-semibold transition">Pontilhado</button>
+            <button type="button" data-banner-style="gradient" class="rounded-xl border border-line bg-cream py-2 font-semibold transition">Degradê</button>
+            <button type="button" data-banner-style="solid" class="rounded-xl border border-line bg-cream py-2 font-semibold transition">Suave</button>
+            <button type="button" data-banner-style="minimal" class="rounded-xl border border-line bg-cream py-2 font-semibold transition">Minimal</button>
+          </div>
+          <input id="profile-banner-style-input" type="hidden" value="dots" />
+        </div>
       </div>
-      <div>
-        <label class="block text-[11px] font-semibold mb-1">Bio literária</label>
-        <textarea id="profile-bio-input" rows="2" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
+      <div class="flex justify-end gap-2 border-t border-line px-5 py-3 shrink-0 bg-paper">
         <button type="button" data-close="profile-modal" class="rounded-full border border-line px-4 py-2 font-semibold">Cancelar</button>
         <button type="submit" class="rounded-full bg-accent px-5 py-2 font-semibold text-white">Salvar</button>
       </div>
     </form>
   </div>
 
-  <!-- MODAL: APARÊNCIA E TEMA -->
-  <div id="theme-modal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-    <div class="card-surface w-full max-w-md rounded-3xl p-5 space-y-4 text-xs">
-      <div class="flex items-center justify-between">
-        <h3 class="font-display text-base font-bold">Aparência e Personalização</h3>
-        <button type="button" data-close="theme-modal" class="rounded-full p-1 hover:bg-cream"><i data-lucide="x" class="h-4 w-4"></i></button>
-      </div>
-      <div class="space-y-1.5">
-        <label class="block font-semibold text-[11px]">Paleta de cores</label>
-        <div id="palette-picker" class="grid grid-cols-3 gap-2"></div>
-      </div>
-      <div class="space-y-1.5">
-        <label class="block font-semibold text-[11px]">Fonte dos títulos</label>
-        <select id="theme-font-select" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent">
-          <option value="Fraunces">Fraunces (Editorial)</option>
-          <option value="Lora">Lora (Clássica)</option>
-          <option value="Playfair Display">Playfair Display (Elegante)</option>
-          <option value="Inter">Inter (Moderna)</option>
-        </select>
-      </div>
-      <div class="space-y-1.5">
-        <label class="block font-semibold text-[11px]">Estilo do papel</label>
-        <select id="theme-paper-select" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent">
-          <option value="smooth">Liso</option>
-          <option value="dotted">Caderno pontilhado</option>
-          <option value="lined">Pautado</option>
-        </select>
-      </div>
-      <div>
-        <label class="block font-semibold text-[11px] mb-1">Subtítulo do cabeçalho</label>
-        <input id="theme-subtitle-input" type="text" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
-      </div>
-      <div>
-        <label class="block font-semibold text-[11px] mb-1">Assinatura / @ no Story</label>
-        <input id="theme-handle-input" type="text" placeholder="@seuperfil" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" data-close="theme-modal" class="rounded-full border border-line px-4 py-2 font-semibold">Fechar</button>
-        <button id="btn-save-theme" type="button" class="rounded-full bg-accent px-5 py-2 font-semibold text-white">Aplicar</button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: BACKUP E IMPORTAÇÃO -->
   <div id="backup-modal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-    <div class="card-surface flex max-h-[90vh] w-full max-w-lg flex-col rounded-3xl overflow-hidden text-xs">
+    <div class="card-surface flex max-h-[90vh] w-full max-w-md flex-col rounded-3xl overflow-hidden text-xs">
       <div class="flex items-center justify-between border-b border-line px-5 py-3.5 shrink-0">
-        <h3 class="font-display text-base font-bold">Backup e Importação</h3>
+        <h3 class="font-display text-base font-bold flex items-center gap-2">
+          <i data-lucide="database" class="h-4 w-4 text-accent"></i> Backup e Importação
+        </h3>
         <button type="button" data-close="backup-modal" class="rounded-full p-1 hover:bg-cream"><i data-lucide="x" class="h-4 w-4"></i></button>
       </div>
-      <div class="flex-1 overflow-y-auto p-5 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <button id="btn-export-json" type="button" class="rounded-xl border border-line bg-cream py-2.5 px-3 font-semibold hover:border-accent">Exportar JSON</button>
-          <button id="btn-export-csv" type="button" class="rounded-xl border border-line bg-cream py-2.5 px-3 font-semibold hover:border-accent">Exportar CSV</button>
-          <button id="btn-export-md" type="button" class="rounded-xl border border-line bg-cream py-2.5 px-3 font-semibold hover:border-accent">Exportar .md</button>
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div class="rounded-2xl border border-line bg-cream/60 p-3.5 space-y-2.5">
+          <p class="font-display text-xs font-bold">Exportar seus dados</p>
+          <p class="text-[11px] text-muted">Salve uma cópia de segurança dos seus livros, metas, citações e histórico de leitura.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button id="btn-export-json" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 font-semibold text-white hover:opacity-90 transition">
+              <i data-lucide="download" class="h-3.5 w-3.5"></i> JSON
+            </button>
+            <button id="btn-export-csv" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-2 font-semibold hover:border-accent transition">
+              <i data-lucide="sheet" class="h-3.5 w-3.5 text-accent"></i> CSV
+            </button>
+            <button id="btn-export-md" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-2 font-semibold hover:border-accent transition">
+              <i data-lucide="file-text" class="h-3.5 w-3.5 text-accent"></i> Markdown
+            </button>
+          </div>
+          <p id="backup-modal-last-label" class="text-[10px] text-muted"></p>
         </div>
 
         <div class="rounded-2xl border border-line bg-cream/60 p-3.5 space-y-2.5">
-          <p class="font-semibold">Restaurar backup JSON</p>
-          <div class="flex items-center gap-3">
-            <label class="inline-flex items-center gap-1.5 cursor-pointer">
-              <input type="radio" name="restore-mode" value="merge" checked class="accent-orange-700" /> Mesclar (mais recente)
+          <p class="font-display text-xs font-bold">Restaurar backup (JSON)</p>
+          <div class="flex flex-wrap items-center gap-3 text-[11px]">
+            <label class="inline-flex cursor-pointer items-center gap-1.5 font-medium">
+              <input type="radio" name="restore-mode" value="merge" checked class="accent-orange-700" /> Mesclar com atual
             </label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <label class="inline-flex cursor-pointer items-center gap-1.5 font-medium">
               <input type="radio" name="restore-mode" value="replace" class="accent-orange-700" /> Substituir tudo
             </label>
           </div>
-          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent px-4 py-2 font-semibold text-white">
-            <i data-lucide="upload" class="h-3.5 w-3.5"></i> Selecionar arquivo .json
+          <label class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-accent/50 bg-paper py-3 font-semibold text-accent hover:bg-accent/5 transition">
+            <i data-lucide="upload" class="h-4 w-4"></i> Selecionar arquivo .json
             <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
           </label>
         </div>
 
         <div class="rounded-2xl border border-line bg-cream/60 p-3.5 space-y-2.5">
-          <p class="font-semibold">Importar CSV / Skoob em lote</p>
-          <textarea id="batch-import-text" rows="4" placeholder="Cole aqui seu CSV (título;autor;páginas;status;nota;gênero)..." class="w-full rounded-xl border border-line bg-paper p-2.5 outline-none focus:border-accent"></textarea>
-          <button id="btn-run-batch" type="button" class="rounded-full border border-line bg-paper px-4 py-2 font-semibold hover:border-accent">Importar lote</button>
+          <p class="font-display text-xs font-bold">Importar em lote (CSV / Skoob)</p>
+          <p class="text-[11px] text-muted">Cole linhas no formato: <span class="font-semibold text-ink">Título;Autor;Páginas;Status;Nota;Gênero</span></p>
+          <textarea id="batch-import-text" rows="4" placeholder="Dom Casmurro;Machado de Assis;256;lido;5;Clássico" class="w-full rounded-xl border border-line bg-paper px-3 py-2 text-[11px] outline-none focus:border-accent"></textarea>
+          <button id="btn-run-batch" type="button" class="w-full rounded-full bg-ink py-2 text-xs font-semibold text-cream hover:opacity-90 transition">Importar livros</button>
+        </div>
+      </div>
+      <div class="flex justify-end border-t border-line px-5 py-3 shrink-0 bg-paper">
+        <button type="button" data-close="backup-modal" class="rounded-full border border-line px-5 py-2 font-semibold">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: APARÊNCIA E TEMA -->
+  <div id="theme-modal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+    <div class="card-surface flex max-h-[88vh] w-full max-w-md flex-col rounded-3xl overflow-hidden text-xs">
+      <div class="flex items-center justify-between border-b border-line px-5 py-3.5 shrink-0">
+        <h3 class="font-display text-base font-bold">Aparência e Personalização</h3>
+        <button type="button" data-close="theme-modal" class="rounded-full p-1 hover:bg-cream"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <!-- Modo escuro -->
+        <div class="flex items-center justify-between rounded-2xl border border-line bg-cream/60 px-3.5 py-2.5">
+          <div class="flex items-center gap-2">
+            <i data-lucide="moon" class="h-4 w-4 text-accent"></i>
+            <span class="font-semibold">Modo escuro</span>
+          </div>
+          <label class="inline-flex cursor-pointer items-center">
+            <input id="theme-dark-toggle" type="checkbox" class="h-4 w-4 accent-orange-700 rounded" />
+          </label>
+        </div>
+
+        <!-- Paletas + Cor livre -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block font-semibold text-[11px]">Paleta de cores</label>
+            <label class="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-accent">
+              <span>Cor livre</span>
+              <input id="theme-custom-color" type="color" value="#b85c38" class="h-6 w-7 cursor-pointer rounded border border-line bg-transparent p-0" />
+            </label>
+          </div>
+          <div id="palette-picker" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Tom do papel -->
+        <div class="space-y-1.5">
+          <label class="block font-semibold text-[11px]">Tom do fundo (modo claro)</label>
+          <div id="tone-picker" class="grid grid-cols-3 sm:grid-cols-5 gap-1.5"></div>
+        </div>
+
+        <!-- Fonte + Estilo do papel -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="block font-semibold text-[11px]">Fonte dos títulos</label>
+            <select id="theme-font-select" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent">
+              <option value="Fraunces">Fraunces (Editorial)</option>
+              <option value="Lora">Lora (Clássica)</option>
+              <option value="Playfair Display">Playfair Display (Elegante)</option>
+              <option value="Georgia">Georgia (Tradicional)</option>
+              <option value="Inter">Inter (Moderna)</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="block font-semibold text-[11px]">Estilo do papel</label>
+            <select id="theme-paper-select" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent">
+              <option value="smooth">Liso</option>
+              <option value="dotted">Caderno pontilhado</option>
+              <option value="lined">Pautado</option>
+              <option value="grid">Quadriculado</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tamanho do texto -->
+        <div class="space-y-1.5">
+          <label class="block font-semibold text-[11px]">Tamanho da leitura</label>
+          <div class="grid grid-cols-3 gap-1.5" id="theme-font-scale-picker">
+            <button type="button" data-font-scale="sm" class="rounded-xl border border-line bg-cream py-2 font-semibold">Compacto</button>
+            <button type="button" data-font-scale="md" class="rounded-xl border border-line bg-cream py-2 font-semibold">Padrão</button>
+            <button type="button" data-font-scale="lg" class="rounded-xl border border-line bg-cream py-2 font-semibold">Confortável</button>
+          </div>
+        </div>
+
+        <!-- Textos -->
+        <div class="space-y-2.5">
+          <div>
+            <label class="block font-semibold text-[11px] mb-1">Título do diário</label>
+            <input id="theme-title-input" type="text" placeholder="Meu Diário de Leitura" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block font-semibold text-[11px] mb-1">Subtítulo do cabeçalho</label>
+            <input id="theme-subtitle-input" type="text" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block font-semibold text-[11px] mb-1">Assinatura / @ no Story</label>
+            <input id="theme-handle-input" type="text" placeholder="@seuperfil" class="w-full rounded-xl border border-line bg-cream px-3 py-2 outline-none focus:border-accent" />
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 border-t border-line px-5 py-3 shrink-0 bg-paper">
+        <button id="btn-reset-theme" type="button" class="rounded-full px-3 py-2 text-[11px] font-semibold text-muted hover:text-accent transition">Restaurar padrão</button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-close="theme-modal" class="rounded-full border border-line px-4 py-2 font-semibold">Fechar</button>
+          <button id="btn-save-theme" type="button" class="rounded-full bg-accent px-5 py-2 font-semibold text-white">Aplicar</button>
         </div>
       </div>
     </div>
@@ -1022,46 +1160,73 @@
       { id: 'ameixa', name: 'Ameixa', light: '126 78 134', dark: '180 132 188', hex: '#7e4e86' },
       { id: 'rose', name: 'Rosé', light: '176 86 108', dark: '220 130 152', hex: '#b0566c' },
       { id: 'oliva', name: 'Oliva', light: '96 116 68', dark: '148 172 112', hex: '#607444' },
-      { id: 'ardosia', name: 'Ardósia', light: '74 90 108', dark: '138 158 182', hex: '#4a5a6c' }
+      { id: 'ardosia', name: 'Ardósia', light: '74 90 108', dark: '138 158 182', hex: '#4a5a6c' },
+      { id: 'cafe', name: 'Café', light: '112 74 48', dark: '178 134 102', hex: '#704a30' },
+      { id: 'lavanda', name: 'Lavanda', light: '108 92 162', dark: '164 148 214', hex: '#6c5ca2' },
+      { id: 'cereja', name: 'Cereja', light: '162 56 72', dark: '218 108 124', hex: '#a23848' }
     ];
 
-    const REACTION_OPTIONS = [
-      { id: 'amei', emoji: '❤️', label: 'Amei' },
-      { id: 'chorei', emoji: '😭', label: 'Chorei' },
-      { id: 'ri', emoji: '😂', label: 'Ri muito' },
+    const PAPER_TONES = [
+      { id: 'creme', name: 'Creme', cream: '244 238 228', paper: '253 250 245', line: '224 214 199', hex: '#f4eee4' },
+      { id: 'branco', name: 'Branco', cream: '245 245 244', paper: '255 255 255', line: '226 226 224', hex: '#f5f5f4' },
+      { id: 'pergaminho', name: 'Pergaminho', cream: '238 226 202', paper: '249 242 227', line: '214 199 170', hex: '#eee2ca' },
+      { id: 'salvia', name: 'Sálvia', cream: '232 239 231', paper: '248 251 247', line: '204 216 202', hex: '#e8efe7' },
+      { id: 'lilac', name: 'Névoa', cream: '235 234 242', paper: '249 248 252', line: '211 209 224', hex: '#ebeaf2' }
+    ];
+
+    function hexToRgbTriplet(hex) {
+      const clean = String(hex || '').replace('#', '').trim();
+      if (!/^[0-9a-f]{6}$/i.test(clean)) return null;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `${r} ${g} ${b}`;
+    }
+
+    const DEFAULT_REACTIONS = [
+      { id: 'love', emoji: '❤️', label: 'Amei' },
       { id: 'twist', emoji: '🤯', label: 'Plot twist' },
-      { id: 'impactante', emoji: '🔥', label: 'Impactante' },
-      { id: 'conforto', emoji: '☕', label: 'Conforto' },
-      { id: 'tenso', emoji: '😱', label: 'Tenso' },
-      { id: 'reflexivo', emoji: '🤔', label: 'Reflexivo' }
+      { id: 'cozy', emoji: '☕', label: 'Conforto' },
+      { id: 'cry', emoji: '😭', label: 'Emocionante' },
+      { id: 'laugh', emoji: '😂', label: 'Divertido' },
+      { id: 'mind', emoji: '💡', label: 'Reflexivo' },
+      { id: 'tense', emoji: '😱', label: 'Tenso' },
+      { id: 'favorite_quote', emoji: '✨', label: 'Marcante' }
     ];
 
     const BOOK_SUGGESTIONS = [
-      { title: 'A Biblioteca da Meia-Noite', author: 'Matt Haig', pages: 308, genre: 'Ficção Contemporânea', mood: 'Inspirador', synopsis: 'Entre a vida e a morte existe uma biblioteca onde cada livro oferece a chance de experimentar outra versão da própria vida.' },
-      { title: 'Tudo é Rio', author: 'Carla Madeira', pages: 210, genre: 'Romance Brasileiro', mood: 'Intenso', synopsis: 'Uma narrativa poética e visceral sobre amor, perda, perdão e os caminhos inesperados da vida.' },
-      { title: 'Torto Arado', author: 'Itamar Vieira Junior', pages: 264, genre: 'Literatura Brasileira', mood: 'Intenso', synopsis: 'Duas irmãs ligadas por um segredo de infância crescem no sertão baiano lutando por terra e liberdade.' },
-      { title: 'Os Sete Maridos de Evelyn Hugo', author: 'Taylor Jenkins Reid', pages: 360, genre: 'Romance', mood: 'Leve', synopsis: 'Uma lendária estrela de Hollywood decide contar toda a verdade sobre sua vida glamorosa e escandalosa.' },
-      { title: 'O Paciente Silencioso', author: 'Alex Michaelides', pages: 350, genre: 'Suspense', mood: 'Misterioso', synopsis: 'Uma pintora famosa mata o marido e nunca mais diz uma palavra. Um psicoterapeuta fica obcecado em descobrir o motivo.' },
-      { title: 'Noites Brancas', author: 'Fiódor Dostoiévski', pages: 128, genre: 'Clássico', mood: 'Melancólico', synopsis: 'Em São Petersburgo, um sonhador solitário conhece Nástenka e vive quatro noites inesquecíveis.' },
-      { title: 'Daisy Jones & The Six', author: 'Taylor Jenkins Reid', pages: 360, genre: 'Ficção Histórica', mood: 'Leve', synopsis: 'A ascensão e queda de uma icônica banda de rock dos anos 70 contada em formato de entrevistas.' },
-      { title: 'O Homem de Giz', author: 'C. J. Tudor', pages: 272, genre: 'Suspense', mood: 'Misterioso', synopsis: 'Bonecos desenhados a giz serviam como código secreto de infância — até levarem os amigos até um corpo.' },
-      { title: 'Pequena Coreografia do Adeus', author: 'Aline Bei', pages: 280, genre: 'Literatura Brasileira', mood: 'Melancólico', synopsis: 'A história sensível e poética de Julia, narrada em ritmo próprio, sobre família e amadurecimento.' },
-      { title: 'Hábitos Atômicos', author: 'James Clear', pages: 320, genre: 'Não ficção', mood: 'Inspirador', synopsis: 'Pequenas mudanças diárias capazes de gerar transformações extraordinárias no longo prazo.' }
+      { title: 'A Biblioteca da Meia-Noite', author: 'Matt Haig', pages: 308, genre: 'Ficção Contemporânea', mood: 'Inspirador', synopsis: 'Entre a vida e a morte existe uma biblioteca com infinitos livros — cada um mostrando uma versão diferente da vida que você poderia ter vivido.' },
+      { title: 'Tudo é Rio', author: 'Carla Madeira', pages: 210, genre: 'Romance Brasileiro', mood: 'Intenso', synopsis: 'Um drama visceral sobre amor, perda, perdão e as curvas inesperadas que a vida faz como um rio.' },
+      { title: 'A Paciente Silenciosa', author: 'Alex Michaelides', pages: 364, genre: 'Suspense', mood: 'Misterioso', synopsis: 'Uma pintora famosa dispara cinco tiros no marido e nunca mais diz uma palavra. Um psicoterapeuta fica obcecado em descobrir o porquê.' },
+      { title: 'Pessoas Normais', author: 'Sally Rooney', pages: 264, genre: 'Romance', mood: 'Melancólico', synopsis: 'A conexão intensa e cheia de desencontros entre Connell e Marianne da escola até a universidade em Dublin.' },
+      { title: 'O Homem Chamado Ove', author: 'Fredrik Backman', pages: 320, genre: 'Ficção', mood: 'Leve', synopsis: 'Um senhor rabugento vê sua rotina virar de cabeça para baixo com a chegada de novos vizinhos barulhentos e cheios de vida.' },
+      { title: 'Jantar Secreto', author: 'Raphael Montes', pages: 368, genre: 'Thriller', mood: 'Intenso', synopsis: 'Quatro amigos no Rio de Janeiro se envolvem em jantares clandestinos cada vez mais sombrios para pagar as contas.' },
+      { title: 'Torto Arado', author: 'Itamar Vieira Junior', pages: 264, genre: 'Literatura Brasileira', mood: 'Intenso', synopsis: 'As irmãs Bibiana e Belonísia vivem no sertão baiano em uma história marcante sobre família, ancestralidade e resistência.' },
+      { title: 'Dias Perfeitos', author: 'Raphael Montes', pages: 280, genre: 'Suspense', mood: 'Misterioso', synopsis: 'Um estudante de medicina se apaixona de forma obsessiva e decide levar a jovem em uma viagem inesperada.' },
+      { title: 'É Assim que Acaba', author: 'Colleen Hoover', pages: 368, genre: 'Romance', mood: 'Intenso', synopsis: 'Lily enfrenta decisões difíceis entre o amor do presente e as marcas do passado.' },
+      { title: 'O Alquimista', author: 'Paulo Coelho', pages: 208, genre: 'Ficção', mood: 'Inspirador', synopsis: 'A jornada do jovem pastor Santiago em busca de seu tesouro e de sua Lenda Pessoal.' }
     ];
 
     const DEFAULT_STATE = {
       books: [],
       checkIns: {},
       sessions: [],
-      goals: {},
+      goals: { [String(new Date().getFullYear())]: 12 },
       customReactions: [],
       profile: {
         name: 'Leitor(a)',
         bio: 'Apaixonado por boas histórias, café quente e páginas marcadas.',
         avatarUrl: '',
+        readerTitle: '',
+        favoriteGenre: '',
+        bannerStyle: 'dots',
         palette: 'terracota',
+        customAccentHex: '',
+        paperTone: 'creme',
         font: 'Fraunces',
+        fontScale: 'md',
         paperStyle: 'smooth',
+        appTitle: 'Meu Diário de Leitura',
         subtitle: 'Sua estante, seu ritmo e suas memórias literárias',
         handle: '',
         darkMode: false
@@ -1073,7 +1238,7 @@
       lastBackupAt: null
     };
 
-    let state = loadState();
+    const suggestionCoverCache = new Map();
     let currentTab = 'shelf';
     let statusFilter = 'todos';
     let searchQuery = '';
@@ -1087,32 +1252,54 @@
     let suggestOnlineQuery = '';
     let suggestOnlineResults = [];
     let suggestOnlineLoading = false;
-    const suggestionCoverCache = new Map();
+    let storyState = { mode: 'book', bookId: '', quoteIdx: 0, bg: 'paper', year: new Date().getFullYear(), tainted: false };
     let toastTimer = null;
     let undoCallback = null;
-    let storyState = { mode: 'book', bookId: '', quoteIdx: 0, bg: 'paper', year: new Date().getFullYear(), tainted: false };
     let confirmCallback = null;
 
-    // Utilitários
-    const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-    const todayISO = () => {
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function todayISO() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const normText = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-    const safeUrl = (u) => {
-      const s = String(u || '').trim();
-      return /^(https?:|data:image\/)/i.test(s) ? s : '';
-    };
-    const getAllReactions = () => [...REACTION_OPTIONS, ...(Array.isArray(state.customReactions) ? state.customReactions : [])];
-    const reactionMeta = (id) => getAllReactions().find((r) => r.id === id);
+    }
+
+    function normText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function safeUrl(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      if (/^(https?:|data:image\/)/i.test(raw)) return raw;
+      return '';
+    }
 
     function refreshIcons(root = document) {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        try { window.lucide.createIcons({ root }); } catch {}
+        try { window.lucide.createIcons({ root }); } catch { window.lucide.createIcons(); }
       }
     }
+
+    function getAllReactions() {
+      return [...DEFAULT_REACTIONS, ...(Array.isArray(state?.customReactions) ? state.customReactions : [])];
+    }
+
+    function reactionMeta(id) {
+      return getAllReactions().find((r) => r.id === id) || null;
+    }
+
+    let state = loadState();
 
     function normalizeBook(b) {
       if (!b || typeof b !== 'object') return null;
@@ -1165,8 +1352,7 @@
         customReactions,
         profile: {
           ...DEFAULT_STATE.profile,
-          ...p,
-          avatarUrl: safeUrl(p.avatarUrl || p.avatarDataUrl || '')
+          ...p
         },
         prefs: {
           ...DEFAULT_STATE.prefs,
@@ -1227,11 +1413,30 @@
     function applyTheme() {
       const isDark = Boolean(state.profile.darkMode);
       document.documentElement.classList.toggle('dark', isDark);
+
+      const customTriplet = state.profile.customAccentHex ? hexToRgbTriplet(state.profile.customAccentHex) : null;
       const pal = PALETTES.find((p) => p.id === state.profile.palette) || PALETTES[0];
-      document.documentElement.style.setProperty('--color-accent', isDark ? pal.dark : pal.light);
+      document.documentElement.style.setProperty('--color-accent', customTriplet || (isDark ? pal.dark : pal.light));
+
+      if (!isDark) {
+        const tone = PAPER_TONES.find((t) => t.id === state.profile.paperTone) || PAPER_TONES[0];
+        document.documentElement.style.setProperty('--bg-cream', tone.cream);
+        document.documentElement.style.setProperty('--bg-paper', tone.paper);
+        document.documentElement.style.setProperty('--border-line', tone.line);
+      } else {
+        document.documentElement.style.removeProperty('--bg-cream');
+        document.documentElement.style.removeProperty('--bg-paper');
+        document.documentElement.style.removeProperty('--border-line');
+      }
+
       document.documentElement.style.setProperty('--font-display', `'${state.profile.font || 'Fraunces'}'`);
-      document.body.classList.remove('paper-smooth', 'paper-dotted', 'paper-lined');
+      document.body.classList.remove('paper-smooth', 'paper-dotted', 'paper-lined', 'paper-grid');
       document.body.classList.add(`paper-${state.profile.paperStyle || 'smooth'}`);
+      document.body.classList.remove('font-scale-sm', 'font-scale-md', 'font-scale-lg');
+      document.body.classList.add(`font-scale-${state.profile.fontScale || 'md'}`);
+
+      const titleEl = document.getElementById('app-header-title');
+      if (titleEl) titleEl.textContent = state.profile.appTitle || DEFAULT_STATE.profile.appTitle;
       const sub = document.getElementById('app-header-subtitle');
       if (sub) sub.textContent = state.profile.subtitle || DEFAULT_STATE.profile.subtitle;
       const tBtn = document.getElementById('btn-theme-toggle');
@@ -1351,30 +1556,31 @@
         const pct = getProgressPercent(b);
         const progTxt = b.progressMode === 'percent' ? `${pct}% Kindle` : (b.pages ? `${b.progress} de ${b.pages} págs.` : `pág. ${b.progress}`);
         return `
-          <div class="relative overflow-hidden card-surface rounded-3xl p-4 flex gap-3.5 border-accent/20 hover:border-accent/45 transition-all">
-            ${b.coverUrl ? `<img src="${esc(b.coverUrl)}" alt="" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.13] blur-xl scale-110" />` : `<div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-mustard/10"></div>`}
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-paper/75 via-paper/45 to-paper/65"></div>
-            <span class="pointer-events-none absolute right-4 top-0 h-6 w-3.5 bg-gradient-to-b from-accent to-mustard/90 shadow-sm" style="clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);"></span>
-            <div data-edit-book="${esc(b.id)}" class="relative z-10 cursor-pointer shrink-0 transition-transform hover:-translate-y-0.5">${renderCover(b, 'h-28 w-[74px] ring-1 ring-black/10')}</div>
-            <div class="relative z-10 flex-1 min-w-0 flex flex-col justify-between gap-2 py-0.5">
-              <div data-edit-book="${esc(b.id)}" class="cursor-pointer pr-5 space-y-0.5">
-                <span class="inline-block text-[9px] font-bold uppercase tracking-wider text-accent/90">Em leitura</span>
-                <h3 class="font-display text-base font-bold leading-tight truncate">${esc(b.title)}</h3>
-                <p class="text-[11px] text-muted truncate">${esc(b.author || 'Autor desconhecido')}</p>
+          <div class="relative overflow-hidden card-surface rounded-2xl p-3 flex gap-3 border-accent/25 shadow-[0_6px_18px_-10px_rgba(40,24,18,0.22)] hover:border-accent/50 transition-all">
+            ${b.coverUrl ? `<img src="${esc(b.coverUrl)}" alt="" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.22] blur-2xl scale-125" />` : `<div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-accent/15 via-transparent to-mustard/15"></div>`}
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-paper/85 via-paper/62 to-paper/82"></div>
+            <span class="pointer-events-none absolute right-3.5 top-0 h-5 w-3 bg-gradient-to-b from-accent to-accent/80 shadow-sm" style="clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);"></span>
+            <div data-edit-book="${esc(b.id)}" class="relative z-10 cursor-pointer shrink-0 transition-transform hover:-translate-y-0.5">
+              ${renderCover(b, 'h-24 w-[66px] rounded-lg ring-1 ring-black/15 shadow-md')}
+            </div>
+            <div class="relative z-10 flex-1 min-w-0 flex flex-col justify-between gap-2">
+              <div data-edit-book="${esc(b.id)}" class="cursor-pointer pr-5">
+                <h3 class="font-display text-sm sm:text-[15px] font-bold leading-snug line-clamp-1 text-ink">${esc(b.title)}</h3>
+                <p class="text-[11px] font-medium text-muted truncate">${esc(b.author || 'Autor desconhecido')}</p>
               </div>
-              <div class="space-y-2">
+              <div class="space-y-1.5">
                 <button type="button" data-quick-edit="${esc(b.id)}" class="w-full text-left group">
-                  <div class="flex items-center justify-between text-[10px] font-semibold mb-1.5">
+                  <div class="flex items-center justify-between text-[10px] font-semibold mb-1">
                     <span class="text-ink/85 group-hover:text-accent transition">${progTxt}</span>
-                    <span class="rounded-full bg-accent/15 text-accent px-2 py-0.5 font-bold">${pct}%</span>
+                    <span class="rounded-full bg-accent text-white px-1.5 py-0.5 text-[9px] font-bold leading-none">${pct}%</span>
                   </div>
-                  <div class="h-2 w-full rounded-full bg-cream/90 border border-line/60 overflow-hidden">
+                  <div class="h-1.5 w-full rounded-full bg-paper/90 border border-line/70 overflow-hidden">
                     <div class="h-full rounded-full bg-gradient-to-r from-accent to-mustard transition-all duration-500" style="width:${pct}%"></div>
                   </div>
                 </button>
                 <div class="flex items-center justify-between gap-2">
-                  <button type="button" data-step-book="${esc(b.id)}" class="inline-flex items-center gap-1 rounded-full border border-line bg-paper/95 px-3 py-1 text-[10px] font-semibold hover:border-accent hover:text-accent shadow-sm transition">${b.progressMode === 'percent' ? '+5%' : '+10 págs'}</button>
-                  <button type="button" data-story-book="${esc(b.id)}" title="Compartilhar Story" aria-label="Compartilhar Story" class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-accent hover:bg-accent/25 transition shrink-0">
+                  <button type="button" data-step-book="${esc(b.id)}" class="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-[10px] font-semibold text-white shadow-sm hover:opacity-90 transition">${b.progressMode === 'percent' ? '+5%' : '+10 págs'}</button>
+                  <button type="button" data-story-book="${esc(b.id)}" title="Compartilhar Story" aria-label="Compartilhar Story" class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-line/90 bg-paper/95 text-accent hover:border-accent shadow-sm transition shrink-0">
                     <i data-lucide="share-2" class="h-3.5 w-3.5"></i>
                   </button>
                 </div>
@@ -1517,98 +1723,209 @@
       document.getElementById('streak-current').textContent = `${streaks.current} ${streaks.current === 1 ? 'dia' : 'dias'}`;
       document.getElementById('streak-best').textContent = `Recorde: ${streaks.best}`;
 
-      const checked = getAllCheckedDates();
       const today = todayISO();
+      const checked = getAllCheckedDates();
       const ciBtn = document.getElementById('btn-checkin-today');
       if (checked.has(today)) {
-        ciBtn.innerHTML = `<i data-lucide="check" class="h-4 w-4"></i> Leitura marcada hoje!`;
-        ciBtn.classList.add('bg-sage'); ciBtn.classList.remove('bg-accent');
+        ciBtn.innerHTML = `<i data-lucide="check-circle-2" class="h-4 w-4"></i> Leitura registrada hoje`;
+        ciBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-full bg-sage px-5 py-2.5 text-xs font-semibold text-white hover:opacity-90 transition';
       } else {
         ciBtn.innerHTML = `<i data-lucide="check-circle-2" class="h-4 w-4"></i> Marcar que li hoje`;
-        ciBtn.classList.add('bg-accent'); ciBtn.classList.remove('bg-sage');
+        ciBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-xs font-semibold text-white hover:opacity-90 transition';
       }
 
       // Últimos 14 dias
       const q14 = document.getElementById('quick-14-days');
-      const dayBtns = [];
+      const days14 = [];
       for (let i = 13; i >= 0; i--) {
         const d = new Date(); d.setDate(d.getDate() - i);
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const on = checked.has(iso);
-        dayBtns.push(`<button type="button" data-toggle-day="${iso}" class="flex flex-col items-center justify-center rounded-xl py-1.5 text-[10px] font-semibold border transition ${on ? 'bg-accent text-white border-accent' : 'bg-cream border-line text-muted hover:border-accent'}"><span>${d.getDate()}</span><span class="text-[8px] opacity-80">${['D','S','T','Q','Q','S','S'][d.getDay()]}</span></button>`);
+        days14.push({ iso, day: d.getDate(), on: checked.has(iso), isToday: iso === today });
       }
-      q14.innerHTML = dayBtns.join('');
+      q14.innerHTML = days14.map((d) => `
+        <button type="button" data-toggle-day="${d.iso}" class="flex flex-col items-center justify-center rounded-xl py-2 text-[11px] font-bold border transition ${d.on ? 'bg-accent text-white border-accent' : 'bg-cream border-line text-muted hover:border-accent'} ${d.isToday ? 'ring-2 ring-accent/40' : ''}">
+          <span>${d.day}</span>
+        </button>`).join('');
 
-      // Meta Anual
-      const readInYear = state.books.filter((b) => b.status === 'lido' && (b.finishDate || '').startsWith(selectedYear));
+      // Meta Anual (Anel SVG)
+      const readYear = state.books.filter((b) => b.status === 'lido' && (b.finishDate || '').startsWith(selectedYear));
       const goal = Number(state.goals[selectedYear]) || 12;
-      const pct = Math.min(100, Math.round((readInYear.length / goal) * 100));
-      document.getElementById('goal-year-label').textContent = selectedYear;
-      document.getElementById('goal-text').textContent = `${readInYear.length} de ${goal} livros`;
-      document.getElementById('goal-ring-pct').textContent = `${pct}%`;
+      const pct = Math.min(100, Math.round((readYear.length / Math.max(1, goal)) * 100));
       const circ = 207.35;
-      document.getElementById('goal-ring-progress').style.strokeDashoffset = String(circ - (circ * pct) / 100);
-      document.getElementById('goal-subtext').textContent = readInYear.length >= goal ? 'Parabéns! Meta anual atingida 🎉' : `Faltam ${goal - readInYear.length} ${goal - readInYear.length === 1 ? 'livro' : 'livros'} para bater sua meta.`;
+      document.getElementById('goal-ring-progress').style.strokeDashoffset = String(circ * (1 - pct / 100));
+      document.getElementById('goal-ring-pct').textContent = `${pct}%`;
+      document.getElementById('goal-year-label').textContent = selectedYear;
+      document.getElementById('goal-text').textContent = `${readYear.length} de ${goal} livros`;
+      document.getElementById('goal-subtext').textContent = readYear.length >= goal ? 'Parabéns! Você atingiu sua meta anual.' : `Faltam ${goal - readYear.length} ${goal - readYear.length === 1 ? 'livro' : 'livros'} para bater a meta.`;
 
       // Métricas
-      const pagesYear = readInYear.reduce((s, b) => s + (Number(b.pages) || 0), 0);
+      const pagesYear = readYear.reduce((s, b) => s + (Number(b.pages) || 0), 0);
       const rated = state.books.filter((b) => b.rating > 0);
       const avg = rated.length ? (rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1) : '—';
-      document.getElementById('stat-read-year').textContent = String(readInYear.length);
+      document.getElementById('stat-read-year').textContent = String(readYear.length);
       document.getElementById('stat-pages-year').textContent = pagesYear.toLocaleString('pt-BR');
-      document.getElementById('stat-avg-rating').textContent = avg === '—' ? '—' : `★ ${avg}`;
+      document.getElementById('stat-avg-rating').textContent = avg;
       document.getElementById('stat-favorites').textContent = String(state.books.filter((b) => b.favorite).length);
 
       // Gráfico Mensal
-      const months = Array(12).fill(0);
-      readInYear.forEach((b) => {
-        const m = Number((b.finishDate || '').slice(5, 7)) - 1;
-        if (m >= 0 && m < 12) months[m]++;
+      const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const counts = Array(12).fill(0);
+      readYear.forEach((b) => {
+        const m = Number((b.finishDate || '').slice(5, 7));
+        if (m >= 1 && m <= 12) counts[m - 1]++;
       });
-      const maxM = Math.max(1, ...months);
-      const labels = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-      const curM = new Date().getMonth();
-      document.getElementById('monthly-total-label').textContent = `${readInYear.length} no ano`;
+      const maxC = Math.max(1, ...counts);
+      document.getElementById('monthly-total-label').textContent = `${readYear.length} no ano`;
+      const curMonthIdx = selectedYear === thisYear ? new Date().getMonth() : -1;
       document.getElementById('monthly-chart').innerHTML = `
-        <div class="absolute inset-0 top-4 bottom-6 flex flex-col justify-between pointer-events-none">
-          <div class="border-t border-dashed border-line/70"></div>
-          <div class="border-t border-dashed border-line/70"></div>
-          <div class="border-t border-line/70"></div>
+        <div class="pointer-events-none absolute inset-x-0 top-4 bottom-6 flex flex-col justify-between">
+          <div class="border-b border-dashed border-line/70"></div>
+          <div class="border-b border-dashed border-line/70"></div>
+          <div class="border-b border-line/80"></div>
         </div>
-        <div class="relative h-full flex items-end gap-1.5 pb-6">
-          ${months.map((v, i) => {
-            const h = v ? Math.max(12, Math.round((v / maxM) * 100)) : 3;
-            const isNow = selectedYear === thisYear && i === curM;
-            return `<div class="flex-1 h-full flex flex-col items-center justify-end gap-1">
-              <span class="text-[9px] font-semibold ${v ? 'text-ink' : 'text-transparent'}">${v}</span>
-              <div class="w-full max-w-[26px] rounded-t-md transition-all ${v ? (isNow ? 'bg-accent' : 'bg-accent/70') : 'bg-line/60'}" style="height:${h}%"></div>
-              <span class="absolute bottom-0 text-[10px] font-semibold ${isNow ? 'text-accent' : 'text-muted'}">${labels[i]}</span>
-            </div>`;
+        <div class="relative z-10 grid grid-cols-12 h-full gap-1 sm:gap-2">
+          ${counts.map((c, i) => {
+            const hPct = c > 0 ? Math.max(14, Math.round((c / maxC) * 82)) : 0;
+            const isNow = i === curMonthIdx;
+            return `
+              <div class="flex flex-col items-center h-full min-w-0">
+                <div class="flex-1 w-full flex flex-col justify-end items-center pb-1">
+                  ${c > 0 ? `<span class="text-[9px] font-bold text-ink/80 mb-0.5 leading-none">${c}</span>` : ''}
+                  <div class="w-full max-w-[20px] rounded-t-md transition-all duration-500 ${c > 0 ? 'bg-gradient-to-t from-accent to-accent/70' : 'bg-line/40'}" style="height:${c > 0 ? hPct + '%' : '3px'}"></div>
+                </div>
+                <span class="h-5 flex items-center text-[9px] sm:text-[10px] font-semibold leading-none ${isNow ? 'text-accent' : 'text-muted'}">
+                  <span class="sm:hidden">${months[i][0]}</span>
+                  <span class="hidden sm:inline">${months[i]}</span>
+                </span>
+              </div>`;
           }).join('')}
         </div>`;
 
-      // Mapa de Calor Anual
+      // Mapa de Calor Anual (grade por semanas com meses e dias da semana)
       const hm = document.getElementById('annual-heatmap');
-      const cells = [];
-      for (let i = 181; i >= 0; i--) {
-        const d = new Date(); d.setDate(d.getDate() - i);
-        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const on = checked.has(iso);
-        cells.push(`<button type="button" data-toggle-day="${iso}" title="${iso}" class="h-3.5 w-3.5 rounded-[4px] transition ${on ? 'bg-accent' : 'bg-cream border border-line/80 hover:border-accent'}"></button>`);
+      const hmScroll = document.getElementById('annual-heatmap-scroll');
+      const hmSummary = document.getElementById('heatmap-summary');
+      const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const dayLabels = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+      const finishCountByDate = {};
+      state.books.forEach((b) => {
+        if (b.status === 'lido' && b.finishDate) {
+          const dKey = b.finishDate.slice(0, 10);
+          finishCountByDate[dKey] = (finishCountByDate[dKey] || 0) + 1;
+        }
+      });
+      const sessionCountByDate = {};
+      (state.sessions || []).forEach((s) => {
+        if (s?.date) {
+          const dKey = String(s.date).slice(0, 10);
+          sessionCountByDate[dKey] = (sessionCountByDate[dKey] || 0) + 1;
+        }
+      });
+
+      const endDate = new Date();
+      endDate.setHours(12, 0, 0, 0);
+      const startDate = new Date(endDate);
+      startDate.setDate(startDate.getDate() - 181);
+      startDate.setDate(startDate.getDate() - startDate.getDay()); // alinha no domingo
+
+      const weeks = [];
+      let cursor = new Date(startDate);
+      let markedCount = 0;
+      while (cursor <= endDate) {
+        const week = [];
+        for (let dow = 0; dow < 7; dow++) {
+          const d = new Date(cursor);
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const isFuture = d > endDate;
+          const isToday = iso === today;
+          const isChecked = checked.has(iso);
+          const intensity = isChecked ? (1 + (finishCountByDate[iso] || 0) + (sessionCountByDate[iso] || 0)) : 0;
+          if (!isFuture && isChecked && d.getTime() >= endDate.getTime() - 181 * 86400000) markedCount++;
+          week.push({ d, iso, isFuture, isToday, isChecked, intensity });
+          cursor.setDate(cursor.getDate() + 1);
+        }
+        weeks.push(week);
       }
-      hm.innerHTML = cells.join('');
+
+      if (hmSummary) {
+        hmSummary.textContent = `${markedCount} ${markedCount === 1 ? 'dia marcado' : 'dias marcados'} nos últimos 6 meses · toque para alternar`;
+      }
+
+      let lastMonth = -1;
+      const monthHeaderHtml = weeks.map((week) => {
+        const firstValid = week.find((c) => !c.isFuture) || week[0];
+        const m = firstValid.d.getMonth();
+        const show = m !== lastMonth && firstValid.d.getDate() <= 7;
+        if (show) lastMonth = m;
+        return `<div class="w-4 sm:w-[18px] shrink-0 text-[9px] font-semibold text-muted leading-none">${show ? monthNames[m] : ''}</div>`;
+      }).join('');
+
+      const columnsHtml = weeks.map((week) => `
+        <div class="flex flex-col gap-1 shrink-0">
+          ${week.map((c) => {
+            if (c.isFuture) return `<span class="h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-[5px]"></span>`;
+            const levelClass = c.intensity >= 2
+              ? 'bg-accent border-accent text-white shadow-xs'
+              : c.intensity === 1
+                ? 'bg-accent/65 border-accent/65 hover:bg-accent'
+                : 'bg-cream border-line/80 hover:border-accent';
+            const todayRing = c.isToday ? 'ring-2 ring-accent/50 ring-offset-1 ring-offset-paper' : '';
+            const label = `${c.d.getDate()} ${monthNames[c.d.getMonth()].toLowerCase()}${c.isChecked ? ' · Lido' : ''}`;
+            return `<button type="button" data-toggle-day="${c.iso}" title="${label}" aria-label="${label}" class="h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-[5px] border transition ${levelClass} ${todayRing}"></button>`;
+          }).join('')}
+        </div>`).join('');
+
+      hm.innerHTML = `
+        <div class="flex items-end gap-2">
+          <div class="w-3 shrink-0"></div>
+          <div class="flex gap-1">${monthHeaderHtml}</div>
+        </div>
+        <div class="flex items-start gap-2">
+          <div class="flex flex-col gap-1 w-3 shrink-0 text-[9px] font-semibold text-muted">
+            ${dayLabels.map((lbl, i) => `<span class="h-4 sm:h-[18px] flex items-center justify-center leading-none">${i === 1 || i === 3 || i === 5 ? lbl : ''}</span>`).join('')}
+          </div>
+          <div class="flex gap-1">${columnsHtml}</div>
+        </div>`;
+      if (hmScroll) hmScroll.scrollLeft = hmScroll.scrollWidth;
       refreshIcons(ciBtn);
     }
 
     // --- RENDER: PERFIL ---
     function renderProfile() {
       const p = state.profile;
+      const bannerBg = document.getElementById('profile-banner-bg');
+      const bannerPat = document.getElementById('profile-banner-pattern');
+      const bStyle = p.bannerStyle || 'dots';
+      if (bannerBg && bannerPat) {
+        bannerBg.className = 'relative h-20 sm:h-24 rounded-t-3xl border-b border-line/40';
+        if (bStyle === 'minimal') {
+          bannerBg.classList.add('bg-cream/60');
+          bannerPat.classList.add('hidden');
+        } else if (bStyle === 'solid') {
+          bannerBg.classList.add('bg-accent/15');
+          bannerPat.classList.add('hidden');
+        } else if (bStyle === 'gradient') {
+          bannerBg.classList.add('profile-banner');
+          bannerPat.classList.add('hidden');
+        } else {
+          bannerBg.classList.add('profile-banner');
+          bannerPat.classList.remove('hidden');
+        }
+      }
+
       const avBox = document.getElementById('profile-avatar-box');
       const avInitial = esc((p.name || 'L')[0].toUpperCase());
       if (p.avatarUrl) avBox.innerHTML = `<img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" class="absolute inset-0 h-full w-full object-cover object-center" onerror="this.parentElement.textContent='${avInitial}'" />`;
       else avBox.textContent = (p.name || 'L')[0].toUpperCase();
 
       document.getElementById('profile-name-display').textContent = p.name || 'Leitor(a)';
+      const handleEl = document.getElementById('profile-handle-display');
+      if (handleEl) {
+        const h = String(p.handle || '').trim();
+        handleEl.textContent = h ? (h.startsWith('@') ? h : '@' + h) : '';
+        handleEl.classList.toggle('hidden', !h);
+      }
       document.getElementById('profile-bio-display').textContent = p.bio || 'Configure sua bio literária.';
 
       const readAll = state.books.filter((b) => b.status === 'lido');
@@ -1619,10 +1936,23 @@
       const rated = state.books.filter((b) => b.rating > 0);
       const favs = state.books.filter((b) => b.favorite);
 
-      document.getElementById('profile-level-badge').textContent =
+      const autoLevel =
         readAll.length >= 50 ? 'Mestre Literário' : readAll.length >= 25 ? 'Leitor Voraz' : readAll.length >= 10 ? 'Explorador de Mundos' : readAll.length >= 3 ? 'Leitor em Ritmo' : 'Leitor Iniciante';
-      document.getElementById('profile-streak-badge').textContent = streaks.current > 0 ? `🔥 ${streaks.current} ${streaks.current === 1 ? 'dia seguido' : 'dias seguidos'}` : '📖 Pronto para ler';
-      document.getElementById('profile-goal-badge').textContent = `Meta ${thisYear}: ${readThisYear}/${goal}`;
+      document.getElementById('profile-level-badge').textContent = (p.readerTitle || '').trim() || autoLevel;
+      const favGenreEl = document.getElementById('profile-favgenre-badge');
+      if (favGenreEl) {
+        const fg = String(p.favoriteGenre || '').trim();
+        favGenreEl.textContent = fg ? `♥ ${fg}` : '';
+        favGenreEl.classList.toggle('hidden', !fg);
+      }
+      const streakBadge = document.getElementById('profile-streak-badge');
+      if (streaks.current > 0) {
+        streakBadge.classList.remove('hidden');
+        streakBadge.textContent = `🔥 ${streaks.current} ${streaks.current === 1 ? 'dia seguido' : 'dias seguidos'}`;
+      } else {
+        streakBadge.classList.add('hidden');
+      }
+      document.getElementById('profile-goal-badge').textContent = `Meta ${thisYear}: ${readThisYear} de ${goal} livros`;
       const goalPct = Math.min(100, Math.round((readThisYear / Math.max(1, goal)) * 100));
       const goalBarEl = document.getElementById('profile-goal-bar');
       const goalPctEl = document.getElementById('profile-goal-pct');
@@ -1761,10 +2091,10 @@
       if (state.lastBackupAt) {
         const days = Math.floor((Date.now() - Number(state.lastBackupAt)) / 86400000);
         lb.textContent = days <= 0 ? 'Último backup: hoje' : `Último backup: há ${days} ${days === 1 ? 'dia' : 'dias'}`;
-        dot.classList.toggle('hidden', days < 30);
+        if (dot) dot.classList.toggle('hidden', days < 30);
       } else {
         lb.textContent = 'Nenhum backup feito';
-        dot.classList.remove('hidden');
+        if (dot) dot.classList.remove('hidden');
       }
       refreshIcons(document.getElementById('tab-profile'));
     }
@@ -2515,7 +2845,7 @@
       });
       document.querySelectorAll('.nav-tab').forEach((btn) => {
         const on = btn.dataset.tab === tab;
-        btn.classList.toggle('text-accent', on);
+        btn.classList.toggle('is-active', on);
         btn.classList.toggle('text-muted', !on);
       });
       if (tab === 'shelf') renderShelf();
@@ -2915,17 +3245,40 @@
       document.getElementById('btn-edit-profile').onclick = () => {
         closeSettingsMenu();
         document.getElementById('profile-name-input').value = state.profile.name || '';
+        document.getElementById('profile-handle-input').value = state.profile.handle || '';
         document.getElementById('profile-bio-input').value = state.profile.bio || '';
+        document.getElementById('profile-title-input').value = state.profile.readerTitle || '';
+        document.getElementById('profile-favgenre-input').value = state.profile.favoriteGenre || '';
+        const bInput = document.getElementById('profile-banner-style-input');
+        bInput.value = state.profile.bannerStyle || 'dots';
+        const paintBannerOpts = () => {
+          document.querySelectorAll('#profile-banner-picker [data-banner-style]').forEach((btn) => {
+            const on = btn.dataset.bannerStyle === bInput.value;
+            btn.className = `rounded-xl border py-2 font-semibold transition ${on ? 'border-accent bg-accent text-white' : 'border-line bg-cream text-muted hover:border-accent/60'}`;
+          });
+        };
+        paintBannerOpts();
+        document.querySelectorAll('#profile-banner-picker [data-banner-style]').forEach((btn) => {
+          btn.onclick = () => { bInput.value = btn.dataset.bannerStyle; paintBannerOpts(); };
+        });
+
         const prev = document.getElementById('profile-avatar-preview');
+        const prevInit = document.getElementById('profile-avatar-preview-initial');
         const rem = document.getElementById('btn-remove-avatar');
         prev.src = state.profile.avatarUrl || '';
         prev.classList.toggle('hidden', !state.profile.avatarUrl);
+        if (prevInit) {
+          prevInit.textContent = (state.profile.name || 'L')[0].toUpperCase();
+          prevInit.classList.toggle('hidden', Boolean(state.profile.avatarUrl));
+        }
         rem.classList.toggle('hidden', !state.profile.avatarUrl);
         openModal('profile-modal');
       };
       document.getElementById('btn-remove-avatar').onclick = () => {
         state.profile.avatarUrl = '';
         document.getElementById('profile-avatar-preview').classList.add('hidden');
+        const prevInit = document.getElementById('profile-avatar-preview-initial');
+        if (prevInit) prevInit.classList.remove('hidden');
         document.getElementById('btn-remove-avatar').classList.add('hidden');
       };
       document.getElementById('profile-avatar-file').onchange = (e) => {
@@ -2934,7 +3287,9 @@
         r.onload = () => {
           state.profile.avatarUrl = String(r.result || '');
           const prev = document.getElementById('profile-avatar-preview');
+          const prevInit = document.getElementById('profile-avatar-preview-initial');
           prev.src = state.profile.avatarUrl; prev.classList.remove('hidden');
+          if (prevInit) prevInit.classList.add('hidden');
           document.getElementById('btn-remove-avatar').classList.remove('hidden');
         };
         r.readAsDataURL(f);
@@ -2942,36 +3297,115 @@
       document.getElementById('profile-form').onsubmit = (e) => {
         e.preventDefault();
         state.profile.name = document.getElementById('profile-name-input').value.trim() || 'Leitor(a)';
+        state.profile.handle = document.getElementById('profile-handle-input').value.trim();
         state.profile.bio = document.getElementById('profile-bio-input').value.trim();
+        state.profile.readerTitle = document.getElementById('profile-title-input').value.trim();
+        state.profile.favoriteGenre = document.getElementById('profile-favgenre-input').value.trim();
+        state.profile.bannerStyle = document.getElementById('profile-banner-style-input').value || 'dots';
         saveState(); closeModal('profile-modal'); renderProfile(); showToast('Perfil salvo!');
       };
 
       document.getElementById('btn-open-theme').onclick = () => {
         closeSettingsMenu();
+        const darkToggle = document.getElementById('theme-dark-toggle');
+        darkToggle.checked = Boolean(state.profile.darkMode);
+        darkToggle.onchange = () => {
+          state.profile.darkMode = darkToggle.checked;
+          applyTheme();
+        };
+
+        const customColor = document.getElementById('theme-custom-color');
+        const activePal = PALETTES.find((p) => p.id === state.profile.palette) || PALETTES[0];
+        customColor.value = state.profile.customAccentHex || activePal.hex;
+        customColor.oninput = () => {
+          state.profile.customAccentHex = customColor.value;
+          applyTheme();
+          paintPalettes();
+        };
+
         const pp = document.getElementById('palette-picker');
-        pp.innerHTML = PALETTES.map((p) => `
-          <button type="button" data-pal="${p.id}" class="flex items-center gap-2 rounded-xl border p-2 text-left text-[11px] font-semibold ${state.profile.palette === p.id ? 'border-accent bg-accent/10' : 'border-line bg-cream'}">
-            <span class="h-4 w-4 rounded-full shrink-0" style="background:${p.hex}"></span>${p.name}
-          </button>`).join('');
-        pp.querySelectorAll('[data-pal]').forEach((btn) => {
+        const paintPalettes = () => {
+          pp.innerHTML = PALETTES.map((p) => {
+            const on = !state.profile.customAccentHex && state.profile.palette === p.id;
+            return `
+              <button type="button" data-pal="${p.id}" class="flex items-center gap-2 rounded-xl border p-2 text-left text-[11px] font-semibold transition ${on ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-cream hover:border-accent/60'}">
+                <span class="h-4 w-4 rounded-full shrink-0 border border-black/10" style="background:${p.hex}"></span>${p.name}
+              </button>`;
+          }).join('');
+          pp.querySelectorAll('[data-pal]').forEach((btn) => {
+            btn.onclick = () => {
+              state.profile.palette = btn.dataset.pal;
+              state.profile.customAccentHex = '';
+              const pObj = PALETTES.find((x) => x.id === state.profile.palette);
+              if (pObj) customColor.value = pObj.hex;
+              applyTheme();
+              paintPalettes();
+            };
+          });
+        };
+        paintPalettes();
+
+        const tp = document.getElementById('tone-picker');
+        const paintTones = () => {
+          tp.innerHTML = PAPER_TONES.map((t) => {
+            const on = (state.profile.paperTone || 'creme') === t.id;
+            return `
+              <button type="button" data-tone="${t.id}" class="flex flex-col items-center gap-1 rounded-xl border p-2 text-[10px] font-semibold transition ${on ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-cream hover:border-accent/60'}">
+                <span class="h-5 w-5 rounded-full border border-black/15" style="background:${t.hex}"></span>
+                <span>${t.name}</span>
+              </button>`;
+          }).join('');
+          tp.querySelectorAll('[data-tone]').forEach((btn) => {
+            btn.onclick = () => {
+              state.profile.paperTone = btn.dataset.tone;
+              applyTheme();
+              paintTones();
+            };
+          });
+        };
+        paintTones();
+
+        const scaleBox = document.getElementById('theme-font-scale-picker');
+        const paintScale = () => {
+          const cur = state.profile.fontScale || 'md';
+          scaleBox.querySelectorAll('[data-font-scale]').forEach((btn) => {
+            const on = btn.dataset.fontScale === cur;
+            btn.className = `rounded-xl border py-2 font-semibold transition ${on ? 'border-accent bg-accent text-white' : 'border-line bg-cream text-muted hover:border-accent/60'}`;
+          });
+        };
+        paintScale();
+        scaleBox.querySelectorAll('[data-font-scale]').forEach((btn) => {
           btn.onclick = () => {
-            state.profile.palette = btn.dataset.pal;
+            state.profile.fontScale = btn.dataset.fontScale;
             applyTheme();
-            pp.querySelectorAll('[data-pal]').forEach((b) => {
-              const on = b.dataset.pal === state.profile.palette;
-              b.className = `flex items-center gap-2 rounded-xl border p-2 text-left text-[11px] font-semibold ${on ? 'border-accent bg-accent/10' : 'border-line bg-cream'}`;
-            });
+            paintScale();
           };
         });
+
         document.getElementById('theme-font-select').value = state.profile.font || 'Fraunces';
         document.getElementById('theme-paper-select').value = state.profile.paperStyle || 'smooth';
+        document.getElementById('theme-title-input').value = state.profile.appTitle || DEFAULT_STATE.profile.appTitle;
         document.getElementById('theme-subtitle-input').value = state.profile.subtitle || '';
         document.getElementById('theme-handle-input').value = state.profile.handle || '';
         openModal('theme-modal');
       };
+      document.getElementById('btn-reset-theme').onclick = () => {
+        state.profile.palette = 'terracota';
+        state.profile.customAccentHex = '';
+        state.profile.paperTone = 'creme';
+        state.profile.font = 'Fraunces';
+        state.profile.fontScale = 'md';
+        state.profile.paperStyle = 'smooth';
+        state.profile.appTitle = DEFAULT_STATE.profile.appTitle;
+        state.profile.subtitle = DEFAULT_STATE.profile.subtitle;
+        state.profile.darkMode = false;
+        saveState(); applyTheme(); closeModal('theme-modal');
+        showToast('Aparência restaurada para o padrão!');
+      };
       document.getElementById('btn-save-theme').onclick = () => {
         state.profile.font = document.getElementById('theme-font-select').value;
         state.profile.paperStyle = document.getElementById('theme-paper-select').value;
+        state.profile.appTitle = document.getElementById('theme-title-input').value.trim() || DEFAULT_STATE.profile.appTitle;
         state.profile.subtitle = document.getElementById('theme-subtitle-input').value.trim() || DEFAULT_STATE.profile.subtitle;
         state.profile.handle = document.getElementById('theme-handle-input').value.trim();
         saveState(); applyTheme(); closeModal('theme-modal'); showToast('Aparência aplicada!');
@@ -2991,7 +3425,25 @@
 
       document.getElementById('btn-open-backup').onclick = () => {
         closeSettingsMenu();
+        const bLabel = document.getElementById('backup-modal-last-label');
+        if (bLabel) {
+          if (state.lastBackupAt) {
+            const days = Math.floor((Date.now() - Number(state.lastBackupAt)) / 86400000);
+            bLabel.textContent = days <= 0 ? 'Último backup JSON: hoje' : `Último backup JSON: há ${days} ${days === 1 ? 'dia' : 'dias'}`;
+          } else {
+            bLabel.textContent = 'Nenhum backup JSON exportado ainda.';
+          }
+        }
         openModal('backup-modal');
+      };
+      document.getElementById('btn-export-json').onclick = () => {
+        state.lastBackupAt = Date.now();
+        saveState();
+        downloadFile(JSON.stringify(state, null, 2), `diario-leitura-backup-${todayISO()}.json`, 'application/json;charset=utf-8');
+        const bLabel = document.getElementById('backup-modal-last-label');
+        if (bLabel) bLabel.textContent = 'Último backup JSON: hoje';
+        renderProfile();
+        showToast('Backup JSON exportado!');
       };
       document.getElementById('btn-export-csv').onclick = () => {
         const header = 'Título;Autor;Status;Nota;Páginas;Gênero;Conclusão';
