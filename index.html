@@ -968,7 +968,7 @@
       </div>
       <div class="flex-1 overflow-y-auto px-4 py-3 space-y-3">
         <!-- Prévia do Canvas 9:16 -->
-        <div class="mx-auto w-[210px] sm:w-[230px] aspect-[9/16] rounded-2xl overflow-hidden shadow-xl border border-line bg-cream relative">
+        <div class="mx-auto w-[240px] aspect-[9/16] rounded-2xl overflow-hidden shadow-xl border border-line bg-cream relative">
           <canvas id="story-canvas" class="w-full h-full block"></canvas>
         </div>
 
@@ -990,7 +990,7 @@
         </div>
 
         <!-- Fundo com amostras de cor -->
-        <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+        <div class="grid grid-cols-3 gap-1.5 text-[11px]">
           <button type="button" data-story-bg="paper" class="story-bg-btn flex items-center justify-center gap-1 rounded-xl py-1.5 font-semibold bg-accent text-white">
             <span class="h-3 w-3 rounded-full bg-[#f4eee4] border border-black/20"></span> Papel
           </button>
@@ -1003,6 +1003,13 @@
           <button type="button" data-story-bg="blur" class="story-bg-btn flex items-center justify-center gap-1 rounded-xl py-1.5 font-semibold bg-cream border border-line text-muted">
             <span class="h-3 w-3 rounded-full bg-gradient-to-tr from-accent to-amber-300"></span> Blur
           </button>
+          <button type="button" data-story-bg="capa" class="story-bg-btn flex items-center justify-center gap-1 rounded-xl py-1.5 font-semibold bg-cream border border-line text-muted">Cor da capa</button>
+        </div>
+        <div class="flex flex-wrap justify-center gap-3 text-[11px] font-semibold">
+          <label><input type="checkbox" data-story-show="rating" checked /> Nota</label>
+          <label><input type="checkbox" data-story-show="reactions" checked /> Reações</label>
+          <label><input type="checkbox" data-story-show="date" checked /> Data</label>
+          <label><input type="checkbox" data-story-show="review" /> Resenha</label>
         </div>
         <p id="story-cors-hint" class="hidden rounded-xl bg-amber-500/15 border border-amber-500/25 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
           Alguma capa externa bloqueou a exportação da imagem (CORS). O Story foi gerado com o card tipográfico seguro.
@@ -1396,7 +1403,7 @@
     let suggestOnlineQuery = '';
     let suggestOnlineResults = [];
     let suggestOnlineLoading = false;
-    let storyState = { mode: 'book', bookId: '', quoteIdx: 0, bg: 'paper', blurAmount: 34, year: new Date().getFullYear(), tainted: false };
+    let storyState = { mode: 'book', bookId: '', quoteIdx: 0, bg: 'paper', show: { rating: true, reactions: true, date: true, review: false }, blurAmount: 34, year: new Date().getFullYear(), tainted: false };
     let toastTimer = null;
     let pendingAvatar = '';
     let undoCallback = null;
@@ -2645,7 +2652,7 @@
 
       const book = state.books.find((b) => b.id === storyState.bookId) || state.books[0] || null;
       const bgMode = storyState.bg;
-      const isDarkBg = bgMode === 'dark' || bgMode === 'accent' || bgMode === 'blur';
+      const isDarkBg = bgMode === 'dark' || bgMode === 'accent' || bgMode === 'blur' || bgMode === 'capa';
       const inkColor = isDarkBg ? '#FAF5EE' : '#2B221C';
       const mutedColor = isDarkBg ? 'rgba(250,245,238,0.75)' : '#7A6C61';
 
@@ -2670,6 +2677,23 @@
         mainImg = await loadImageCORS(state.profile.avatarUrl);
       }
 
+      if (bgMode === 'capa') {
+        let color = accent;
+        if (mainImg) {
+          try {
+            const one = document.createElement('canvas');
+            one.width = one.height = 1;
+            const o = one.getContext('2d');
+            o.drawImage(mainImg, 0, 0, 1, 1);
+            const [cr, cg, cb] = o.getImageData(0, 0, 1, 1).data;
+            color = `rgb(${Math.round(cr * 0.75)}, ${Math.round(cg * 0.75)}, ${Math.round(cb * 0.75)})`;
+          } catch { /* capa bloqueada: usa a cor do tema */ }
+        }
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, color); g.addColorStop(1, '#17110E');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+
       if (bgMode === 'blur') {
         if (mainImg) {
           // Película de desfoque ajustável manualmente em alta resolução
@@ -2677,7 +2701,14 @@
           ctx.save();
           ctx.filter = blurPx > 0 ? `blur(${blurPx}px) saturate(1.18) brightness(0.95)` : 'saturate(1.06) brightness(0.96)';
           const pad = blurPx > 0 ? blurPx * 2.2 : 0;
-          drawCoverCropped(ctx, mainImg, -pad, -pad, W + pad * 2, H + pad * 2);
+          if (typeof ctx.filter === 'string' || !blurPx) drawCoverCropped(ctx, mainImg, -pad, -pad, W + pad * 2, H + pad * 2);
+          else {
+            const small = document.createElement('canvas');
+            small.width = Math.max(12, Math.round(W / blurPx / 1.2)); small.height = Math.round(small.width * H / W);
+            drawCoverCropped(small.getContext('2d'), mainImg, 0, 0, small.width, small.height);
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(small, 0, 0, W, H);
+          }
           ctx.restore();
 
           const veil = ctx.createLinearGradient(0, 0, W, H);
@@ -2760,7 +2791,7 @@
         ctx.fillText(book.author || '', W / 2, ty + 6);
         ty += 68;
 
-        if (book.rating > 0) {
+        if (storyState.show.rating && book.rating > 0) {
           ctx.font = '48px Inter, sans-serif';
           ctx.fillStyle = '#F5B041';
           ctx.fillText('★'.repeat(book.rating) + '☆'.repeat(5 - book.rating), W / 2, ty);
@@ -2784,12 +2815,24 @@
           ty += 92;
         }
 
-        const rList = (book.reactions || []).slice(0, 3).map((id) => reactionMeta(id)).filter(Boolean);
+        const rList = (storyState.show.reactions ? book.reactions || [] : []).slice(0, 3).map((id) => reactionMeta(id)).filter(Boolean);
         if (rList.length) {
           ctx.font = '600 28px Inter, sans-serif';
           const pillTxt = rList.map((r) => `${r.emoji} ${r.label}`).join('   •   ');
           ctx.fillStyle = isDarkBg ? '#FAF5EE' : '#2B221C';
           ctx.fillText(pillTxt, W / 2, ty + 14);
+          ty += 68;
+        }
+        ctx.fillStyle = mutedColor;
+        if (storyState.show.date && book.finishDate) {
+          ctx.font = '500 28px Inter, sans-serif';
+          ctx.fillText(`Lido em ${new Date(book.finishDate + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}`, W / 2, ty + 10);
+          ty += 56;
+        }
+        if (storyState.show.review && book.notes) {
+          ctx.font = `italic 500 30px ${fontDisplay}`;
+          const room = Math.min(3, Math.floor((cardY + cardH - 110 - ty) / 42));
+          if (room > 0) wrapCanvasLines(ctx, book.notes, cardW - 140, room).forEach((line) => { ctx.fillText(line, W / 2, ty + 12); ty += 42; });
         }
       } else if (storyState.mode === 'quote' && book) {
         const q = (book.quotes || [])[storyState.quoteIdx] || (book.quotes || [])[0] || { text: 'Adicione uma citação a este livro para compartilhar aqui.', page: '' };
@@ -2798,10 +2841,15 @@
         ctx.fillText('“', W / 2, cardY + 340);
 
         ctx.fillStyle = inkColor;
-        ctx.font = `500 50px ${fontDisplay}`;
-        const lines = wrapCanvasLines(ctx, q.text, cardW - 150, 9);
-        let qy = cardY + 460;
-        lines.forEach((line) => { ctx.fillText(line, W / 2, qy); qy += 72; });
+        let size = 66, lines = [];
+        do {
+          size -= 2;
+          ctx.font = `500 ${size}px ${fontDisplay}`;
+          lines = wrapCanvasLines(ctx, q.text, cardW - 150, 30);
+        } while (lines.length * size * 1.45 > 760 && size > 30);
+        const step = size * 1.45;
+        let qy = cardY + 790 - (lines.length * step) / 2 + size;
+        lines.forEach((line) => { ctx.fillText(line, W / 2, qy); qy += step; });
 
         ctx.fillStyle = mutedColor;
         ctx.font = '600 32px Inter, sans-serif';
@@ -2822,8 +2870,8 @@
         ctx.font = '600 32px Inter, sans-serif';
         ctx.fillText(`${list.length === 1 ? 'livro lido' : 'livros lidos'} · ${pages.toLocaleString('pt-BR')} págs.`, W / 2, cardY + 318);
 
-        const sample = list.slice(0, 6);
-        const cols = 3, cw = 210, ch = 305, gap = 28;
+        const sample = list.slice(0, 9);
+        const cols = 3, cw = 190, ch = 272, gap = 24;
         const gridW = cols * cw + (cols - 1) * gap;
         const startX = (W - gridW) / 2, startY = cardY + 400;
         for (let i = 0; i < sample.length; i++) {
@@ -2844,10 +2892,10 @@
           }
           ctx.restore();
         }
-        if (list.length > 6) {
+        if (list.length > 9) {
           ctx.fillStyle = mutedColor;
           ctx.font = '600 28px Inter, sans-serif';
-          ctx.fillText(`+ ${list.length - 6} livros neste ano`, W / 2, startY + 2 * (ch + gap) + 52);
+          ctx.fillText(`+ ${list.length - 9} livros neste ano`, W / 2, startY + 3 * (ch + gap) + 40);
         }
       } else if (storyState.mode === 'profile') {
         const avR = 112, avY = cardY + 280;
@@ -3782,6 +3830,9 @@
         if (valEl) valEl.textContent = `${storyState.blurAmount}px`;
         drawStoryCanvas();
       };
+      document.querySelectorAll('[data-story-show]').forEach((box) => {
+        box.onchange = () => { storyState.show[box.dataset.storyShow] = box.checked; drawStoryCanvas(); };
+      });
       document.getElementById('btn-download-story').onclick = downloadStory;
       document.getElementById('btn-share-story').onclick = shareStory;
 
