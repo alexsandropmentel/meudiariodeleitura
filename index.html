@@ -4759,5 +4759,17 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 });
 </script>
+<style>
+.profile-id { padding-top: 2.25rem !important; }
+</style>
+<script>
+// botão de modo escuro no cartão do perfil, junto de compartilhar e configurações
+document.addEventListener('DOMContentLoaded', () => {
+  const theme = el('btn-theme-toggle'), slot = el('btn-profile-settings').parentElement;
+  theme.className = slot.previousElementSibling.className;
+  theme.setAttribute('aria-label', 'Alternar modo escuro');
+  slot.parentElement.insertBefore(theme, slot.previousElementSibling);
+});
+</script>
 </body>
 </html>
