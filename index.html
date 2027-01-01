@@ -4001,10 +4001,10 @@
         if (!state.prefs.serifApplied) { state.profile.font = 'Fraunces'; state.prefs.serifApplied = true; saveState(); }
         applyTheme();
         initEvents();
-        const tried = new Set(state.prefs.pagesTried || []);
+        const tried = new Set(state.prefs.pagesTriedV2 || []);
         const pending = state.books.filter((b) => !b.pages && !tried.has(b.id));
         if (pending.length && navigator.onLine) {
-          autoFillPages(pending).then(() => { state.prefs.pagesTried = [...tried, ...pending.map((b) => b.id)]; saveState(); });
+          autoFillPages(pending).then(() => { state.prefs.pagesTriedV2 = [...tried, ...pending.map((b) => b.id)]; saveState(); });
         }
         const header = document.querySelector('header');
         window.addEventListener('scroll', () => {
@@ -4401,18 +4401,6 @@ function startFocus(min) {
   navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {});
 }
 
-// lembrete diário pelo Calendário do aparelho (toca mesmo com o app fechado)
-async function addReminder() {
-  const [h, m] = (el('remind-time').value || '21:00').split(':');
-  const day = todayISO().replace(/-/g, '');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DiarioLeitura//PT', 'BEGIN:VEVENT', `UID:leitura-diaria@diario`, `DTSTAMP:${day}T000000Z`, `DTSTART:${day}T${h}${m}00`, 'DURATION:PT20M', 'RRULE:FREQ=DAILY', 'SUMMARY:📖 Hora de ler', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Hora de ler', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const file = new File([ics], 'lembrete-leitura.ics', { type: 'text/calendar' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  downloadFile(ics, 'lembrete-leitura.ics', 'text/calendar');
-}
-
 function drawBackupNotice() {
   const last = state.prefs.lastBackup || 0, days = Math.floor((Date.now() - last) / 864e5);
   const due = state.books.length > 0 && days > 15;
@@ -4427,9 +4415,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   el('btn-retro').insertAdjacentHTML('beforebegin', `<div class="${BOX}"><p class="font-display text-sm font-bold">Hora de focar</p>
     <div class="flex gap-2">${[15, 25, 45].map((n) => `<button type="button" data-focus="${n}" class="${PILL} flex-1">${n} min</button>`).join('')}</div>
-    <div class="flex items-center gap-2"><span>Lembrar todo dia às</span><input id="remind-time" type="time" value="21:00" class="rounded-xl border border-line bg-cream px-2 py-1"><button id="btn-remind" type="button" class="${PILL} bg-accent text-white">Criar</button></div></div>`);
+    </div>`);
   document.querySelectorAll('[data-focus]').forEach((b) => { b.onclick = () => startFocus(Number(b.dataset.focus)); });
-  el('btn-remind').onclick = addReminder;
 
   // perfil: favoritos em destaque, "Meu gosto" e rótulos
   const reactions = el('profile-top-reactions'), genres = el('profile-top-genres');
@@ -4739,5 +4726,38 @@ document.addEventListener('click', (e) => {
 #btn-new-book.fab > :not(svg):not(i) { display: none; }
 #btn-new-book.fab svg { width: 24px; height: 24px; margin: 0; }
 </style>
+<script>
+// busca de páginas mais abrangente: título + autor no Open Library e no Google Books
+const pagesBefore = findPages;
+findPages = async (title, author, isbn) => {
+  const first = await pagesBefore(title, author, isbn);
+  if (first) return first;
+  const main = mainName(title), short = String(title).split(/[:(]/)[0].trim(), who = String(author || '').split(',')[0].trim();
+  const q = encodeURIComponent, same = (t) => { const x = mainName(t); return x === main || x.startsWith(`${main} `) || main.startsWith(`${x} `); };
+  const open = await getJSON(`https://openlibrary.org/search.json?title=${q(short)}${who ? `&author=${q(who)}` : ''}&limit=10&fields=title,number_of_pages_median`);
+  const a = (open?.docs || []).find((d) => d.number_of_pages_median > 0 && same(d.title));
+  if (a) return a.number_of_pages_median;
+  const google = await getJSON(`https://www.googleapis.com/books/v1/volumes?q=intitle:${q(short)}${who ? `+inauthor:${q(who)}` : ''}&maxResults=15`);
+  const b = (google?.items || []).map((i) => i.volumeInfo || {}).find((v) => v.pageCount > 0 && same(v.title));
+  if (b) return b.pageCount;
+  // títulos traduzidos: aceita o primeiro resultado do mesmo autor na busca geral
+  const c = who && (await searchBooksOnline(`${short} ${who}`)).find((x) => x.pages > 0 && same(x.title));
+  return c ? c.pages : 0;
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  el('btn-fix-covers').insertAdjacentHTML('afterend', '<button id="btn-fill-old" type="button" class="w-full rounded-full border border-line bg-paper py-2 font-semibold">Preencher páginas que faltam</button>');
+  const btn = el('btn-fill-old');
+  btn.onclick = async () => {
+    const before = state.books.filter((b) => !b.pages);
+    if (!before.length) return showToast('Todos os livros já têm páginas.');
+    btn.disabled = true; btn.textContent = `Buscando ${before.length} livro(s)...`;
+    await autoFillPages(before);
+    const left = state.books.filter((b) => !b.pages).length;
+    btn.disabled = false; btn.textContent = 'Preencher páginas que faltam';
+    showToast(`Preenchidos: ${before.length - left}. Sem resultado: ${left}.`);
+  };
+});
+</script>
 </body>
 </html>
